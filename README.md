@@ -12,8 +12,19 @@ powershell -ExecutionPolicy Bypass -File .\run-server.ps1
 ```
 
 Then open <http://localhost:8080>. Stop the server with Ctrl+C.
-Add `-Port 9000` to use another port. Needs JDK 25 in `~\.jdks` and the Maven libraries
-(open the project in IntelliJ once and reload Maven).
+Add `-Port 9000` to use another port.
+
+The project is built with Gradle through the wrapper, so only a Java 17+ is needed to start it.
+The first run downloads Gradle, the libraries and (if none is installed) a JDK 25.
+You can also use Gradle directly:
+
+| Command | Does |
+|---|---|
+| `.\gradlew run` | start the web server on port 8080 |
+| `.\gradlew run --args="9000"` | start it on another port |
+| `.\gradlew runConsole` | start the console app (`Main`) |
+| `.\gradlew test` | run the tests |
+| `.\gradlew build` | compile, test and package (`build/distributions/`) |
 
 ## What you can do
 
