@@ -17,6 +17,8 @@ final class DashboardView {
     /** Estimated FTP = this share of the best 20-minute power (the usual rule of thumb). */
     static final double FTP_FACTOR = 0.95;
     static final int FTP_TEST_SECONDS = 20 * 60;
+    /** The short effort Critical Power is fitted to, together with the 20 min one. */
+    static final int CP_SHORT_SECONDS = 3 * 60;
 
     /** A period of rides: the last N days, all time, or custom dates (both days included). */
     record Period(String kind, int days, LocalDate from, LocalDate to) {
@@ -77,8 +79,10 @@ final class DashboardView {
      * Everything the dashboard shows for {@code period}.
      *
      * @param rides all rides of the athlete
+     * @param threshold whether to show Critical Power or estimated FTP (the athlete's setting)
      */
-    static Map<String, Object> build(List<RideSummary> rides, Period period, ZoneId zone, Instant now) {
+    static Map<String, Object> build(List<RideSummary> rides, Period period, ZoneId zone, Instant now,
+                                     Athletes.Threshold threshold) {
         List<RideSummary> inPeriod = rides.stream().filter(ride -> period.contains(ride, zone, now)).toList();
         Map<Integer, Best> periodBests = bests(inPeriod);
         Map<Integer, Best> everBests = bests(rides);
@@ -99,22 +103,52 @@ final class DashboardView {
             rows.add(row);
         }
 
-        Best twenty = periodBests.get(FTP_TEST_SECONDS);
-        Map<String, Object> ftp = null;
-        if (twenty != null) {
-            ftp = new LinkedHashMap<>();
-            ftp.put("watts", Math.round(twenty.watts() * FTP_FACTOR));
-            ftp.put("factor", FTP_FACTOR);
-            ftp.put("fromSeconds", FTP_TEST_SECONDS);
-        }
-
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("period", period.toMap());
         result.put("totals", CalendarView.totals(inPeriod));
-        result.put("estimatedFtp", ftp);
+        result.put("threshold", threshold == Athletes.Threshold.CP ? criticalPower(periodBests) : estimatedFtp(periodBests));
         result.put("bests", rows);
         result.put("rideCount", rides.size());
         result.put("ridesWithPower", rides.stream().filter(RideSummary::hasPower).count());
+        return result;
+    }
+
+    /**
+     * {@code {"kind": "FTP", "watts", "available", "factor", "fromSeconds"}}: FTP_FACTOR × the best 20 min.
+     * {@code available} is false (and watts null) when no ride in the period has a 20 min effort.
+     */
+    private static Map<String, Object> estimatedFtp(Map<Integer, Best> bests) {
+        Best twenty = bests.get(FTP_TEST_SECONDS);
+        Map<String, Object> ftp = new LinkedHashMap<>();
+        ftp.put("kind", "FTP");
+        ftp.put("available", twenty != null);
+        ftp.put("watts", twenty == null ? null : Math.round(twenty.watts() * FTP_FACTOR));
+        ftp.put("factor", FTP_FACTOR);
+        ftp.put("fromSeconds", FTP_TEST_SECONDS);
+        return ftp;
+    }
+
+    /**
+     * {@code {"kind": "CP", "watts", "available", "wPrimeJoules", "fromSeconds": [180, 1200]}}: the
+     * two-parameter model fitted to the best 3 and 20 min of the period (see {@link CP.cp#calcCP}).
+     */
+    private static Map<String, Object> criticalPower(Map<Integer, Best> bests) {
+        Best three = bests.get(CP_SHORT_SECONDS);
+        Best twenty = bests.get(FTP_TEST_SECONDS);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("kind", "CP");
+        Long watts = null;
+        Long wPrime = null;
+        if (three != null && twenty != null && three.watts() > twenty.watts()) {
+            CP.cp model = new CP.cp();
+            double criticalPower = model.calcCP(twenty.watts(), three.watts(), 0);
+            watts = Math.round(criticalPower);
+            wPrime = Math.round(model.calcWPrime(criticalPower, three.watts(), CP_SHORT_SECONDS));
+        }
+        result.put("available", watts != null);
+        result.put("watts", watts);
+        result.put("wPrimeJoules", wPrime);
+        result.put("fromSeconds", List.of(CP_SHORT_SECONDS, FTP_TEST_SECONDS));
         return result;
     }
 

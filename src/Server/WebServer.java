@@ -183,7 +183,8 @@ public final class WebServer {
 
     /**
      * {@code GET /api/dashboard?athlete=&period=7|42|90|365|all} or {@code &from=YYYY-MM-DD&to=YYYY-MM-DD},
-     * with {@code &tz=}: totals, best power per duration, best ever and estimated FTP for that period.
+     * with {@code &tz=}: totals, best power per duration, best ever and the estimated FTP or Critical Power
+     * (whichever the athlete's settings choose) for that period.
      */
     private void handleDashboard(HttpExchange exchange) throws IOException {
         Athletes.Athlete athlete = athlete(exchange);
@@ -204,7 +205,8 @@ public final class WebServer {
             badRequest(exchange, "Use ?period=<days>|all or ?from=YYYY-MM-DD&to=YYYY-MM-DD");
             return;
         }
-        Map<String, Object> view = DashboardView.build(loaded(athlete).rides, period, zone(exchange), java.time.Instant.now());
+        Map<String, Object> view = DashboardView.build(loaded(athlete).rides, period, zone(exchange), java.time.Instant.now(),
+                athlete.settings.dashboardThreshold());
         sendJson(exchange, 200, JsonText.write(view));
     }
 
@@ -260,6 +262,10 @@ public final class WebServer {
      */
     private void handleAthletes(HttpExchange exchange) throws IOException {
         String path = exchange.getRequestURI().getPath();
+        if (path.equals("/api/athletes/settings")) {
+            handleSettings(exchange);
+            return;
+        }
         if ("GET".equals(exchange.getRequestMethod()) && path.equals("/api/athletes")) {
             sendJson(exchange, 200, JsonText.write(athletes.all().stream()
                     .map(athlete -> Map.of("id", athlete.id, "name", athlete.name)).toList()));
@@ -286,6 +292,50 @@ public final class WebServer {
         } catch (IllegalArgumentException exception) {
             sendJson(exchange, 400, JsonText.write(Map.of("error", exception.getMessage())));
         }
+    }
+
+    /**
+     * {@code GET /api/athletes/settings?athlete=} returns that athlete's settings;
+     * {@code POST /api/athletes/settings?athlete=&weightKg=&dashboardThreshold=FTP|CP&zonesThreshold=FTP|CP}
+     * saves them (an empty {@code weightKg} clears the weight; a left-out value keeps the current one).
+     */
+    private void handleSettings(HttpExchange exchange) throws IOException {
+        boolean get = "GET".equals(exchange.getRequestMethod());
+        if (!get && !allowedToWrite(exchange)) {
+            return;
+        }
+        Athletes.Athlete athlete = athlete(exchange);
+        if (athlete == null) {
+            return;
+        }
+        if (!get) {
+            Athletes.Settings current = athlete.settings;
+            String weightText = query(exchange, "weightKg");
+            String dashboardText = query(exchange, "dashboardThreshold");
+            String zonesText = query(exchange, "zonesThreshold");
+            Athletes.Threshold dashboard = Athletes.Settings.threshold(dashboardText);
+            Athletes.Threshold zones = Athletes.Settings.threshold(zonesText);
+            if ((dashboardText != null && dashboard == null) || (zonesText != null && zones == null)) {
+                badRequest(exchange, "Thresholds must be FTP or CP");
+                return;
+            }
+            try {
+                Double weight = current.weightKg();
+                if (weightText != null) {
+                    weight = weightText.isBlank() ? null : Double.valueOf(weightText.trim().replace(',', '.'));
+                }
+                athletes.updateSettings(athlete, new Athletes.Settings(weight,
+                        dashboard != null ? dashboard : current.dashboardThreshold(),
+                        zones != null ? zones : current.zonesThreshold()));
+            } catch (NumberFormatException exception) {
+                badRequest(exchange, "Weight must be a number in kg");
+                return;
+            } catch (IllegalArgumentException exception) {
+                badRequest(exchange, exception.getMessage());
+                return;
+            }
+        }
+        sendJson(exchange, 200, JsonText.write(athlete.settings.toMap()));
     }
 
     /**

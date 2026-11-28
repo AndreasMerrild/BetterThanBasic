@@ -235,7 +235,137 @@ const ICONS = {
     edit: '<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>',
     upload: '<svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zm7-16-5.5 5.5 1.42 1.42L11 7.84V16h2V7.84l3.08 3.08 1.42-1.42L12 4z"/></svg>',
     folder: '<svg viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>',
+    settings: '<svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>',
 };
+
+// ---------- Athlete settings ----------
+
+/** The current athlete's settings: {weightKg (null when not set), dashboardThreshold, zonesThreshold}. */
+async function loadAthleteSettings() {
+    const response = await fetch(`/api/athletes/settings?${new URLSearchParams({ athlete: currentAthleteId() })}`);
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || `Server answered ${response.status}`);
+    return body;
+}
+
+/** A pair of radio buttons choosing "CP" or "FTP". */
+function thresholdChoice(name, legendText, help, value) {
+    const fieldset = document.createElement("fieldset");
+    const legend = document.createElement("legend");
+    legend.textContent = legendText;
+    fieldset.append(legend);
+    for (const [option, label] of [["FTP", "FTP (Functional Threshold Power)"], ["CP", "Critical Power"]]) {
+        const row = document.createElement("label");
+        row.className = "choice";
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = name;
+        input.value = option;
+        input.checked = value === option;
+        const text = document.createElement("span");
+        text.textContent = label;
+        row.append(input, text);
+        fieldset.append(row);
+    }
+    const note = document.createElement("p");
+    note.className = "field-help";
+    note.textContent = help;
+    fieldset.append(note);
+    return fieldset;
+}
+
+/**
+ * Opens the Athlete settings dialog for {@code athlete} ({id, name}). {@code onSaved} runs after the
+ * settings were saved, so the page can show numbers that depend on them again.
+ */
+async function openAthleteSettings(athlete, onSaved) {
+    let settings;
+    try {
+        settings = await loadAthleteSettings();
+    } catch (error) {
+        showToast(`Could not load the athlete settings: ${error.message}`);
+        return;
+    }
+
+    const dialog = document.createElement("dialog");
+    dialog.className = "settings-dialog";
+    const form = document.createElement("form");
+    form.method = "dialog";
+
+    const title = document.createElement("h2");
+    title.textContent = `Athlete settings · ${athlete.name}`;
+
+    const weightLabel = document.createElement("label");
+    weightLabel.className = "field";
+    const weightText = document.createElement("span");
+    weightText.className = "field-label";
+    weightText.textContent = "Weight (kg)";
+    const weight = document.createElement("input");
+    weight.type = "number";
+    weight.name = "weightKg";
+    weight.min = "20";
+    weight.max = "250";
+    weight.step = "0.1";
+    weight.placeholder = "e.g. 72.5";
+    weight.value = settings.weightKg == null ? "" : String(settings.weightKg);
+    const weightHelp = document.createElement("span");
+    weightHelp.className = "field-help";
+    weightHelp.textContent = "Used for power to weight (W/kg). Leave empty if you don't want to set it.";
+    weightLabel.append(weightText, weight, weightHelp);
+
+    const dashboard = thresholdChoice("dashboardThreshold", "Shown on the dashboard",
+        "FTP is 95% of your best 20 min. Critical Power is fitted to your best 3 and 20 min efforts.",
+        settings.dashboardThreshold);
+    const zones = thresholdChoice("zonesThreshold", "Used for training zones",
+        "The threshold your power zones are worked out from.", settings.zonesThreshold);
+
+    const error = document.createElement("p");
+    error.className = "form-error";
+    error.hidden = true;
+
+    const buttons = document.createElement("div");
+    buttons.className = "dialog-buttons";
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "Cancel";
+    cancel.addEventListener("click", () => dialog.close());
+    const save = document.createElement("button");
+    save.type = "submit";
+    save.className = "primary";
+    save.textContent = "Save";
+    buttons.append(cancel, save);
+
+    form.append(title, weightLabel, dashboard, zones, error, buttons);
+    dialog.append(form);
+    document.body.append(dialog);
+    dialog.addEventListener("close", () => dialog.remove());
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        const data = new FormData(form);
+        save.disabled = true;
+        error.hidden = true;
+        try {
+            await apiPost("/api/athletes/settings", {
+                athlete: athlete.id,
+                weightKg: data.get("weightKg"),
+                dashboardThreshold: data.get("dashboardThreshold"),
+                zonesThreshold: data.get("zonesThreshold"),
+            });
+            dialog.close();
+            showToast("Athlete settings saved.");
+            if (onSaved) await onSaved();
+        } catch (failure) {
+            error.textContent = `Could not save: ${failure.message}`;
+            error.hidden = false;
+        } finally {
+            save.disabled = false;
+        }
+    });
+    dialog.showModal();
+    weight.focus();
+}
 
 function menuItem(label, icon, onClick, checked) {
     const item = document.createElement("button");
@@ -255,9 +385,10 @@ function menuItem(label, icon, onClick, checked) {
 /**
  * Wires the Athlete dropdown in the top bar: switch / add / rename athletes, and upload training files
  * or a whole folder. {@code onUploaded} runs after new trainings were added and should fetch the
- * page's data again (the server already includes the new rides).
+ * page's data again (the server already includes the new rides). {@code onSettingsChanged} runs after
+ * the athlete settings were saved; it defaults to {@code onUploaded}.
  */
-async function setupAthleteMenu(onUploaded) {
+async function setupAthleteMenu(onUploaded, onSettingsChanged = onUploaded) {
     const button = el("athlete-button");
     const dropdown = el("athlete-dropdown");
     const fileInput = el("upload-input");
@@ -332,6 +463,10 @@ async function setupAthleteMenu(onUploaded) {
             } catch (error) {
                 showToast(`Could not rename athlete: ${error.message}`);
             }
+        }));
+        dropdown.append(menuItem("Athlete settings…", ICONS.settings, () => {
+            setOpen(false);
+            openAthleteSettings(current, onSettingsChanged);
         }));
     }
     dropdown.append(document.createElement("hr"));

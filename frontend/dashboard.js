@@ -127,14 +127,12 @@ function render() {
 
 function renderTiles(view) {
     const totals = view.totals;
-    const ftp = view.estimatedFtp;
     const tiles = [
         ["Rides", wholeNumber.format(totals.rides), totals.ridesWithPower < totals.rides ? `${totals.ridesWithPower} with power` : ""],
         ["Riding time", formatDuration(totals.durationSeconds) || "0m:00s", ""],
         ["Distance", wholeNumber.format(totals.distanceKm), "km"],
         ["TSS", totals.tss == null ? "–" : wholeNumber.format(totals.tss), ""],
-        ["Estimated FTP", ftp ? wholeNumber.format(ftp.watts) : "–",
-            ftp ? `W · ${Math.round(ftp.factor * 100)}% of best ${formatDurationLabel(ftp.fromSeconds)}` : "needs a 20 min effort"],
+        thresholdTile(view.threshold),
     ];
     el("tiles").replaceChildren(...tiles.map(([label, value, note]) => {
         const tile = document.createElement("div");
@@ -151,6 +149,22 @@ function renderTiles(view) {
         tile.append(name, number, small);
         return tile;
     }));
+}
+
+/** [label, value, note] for the FTP or Critical Power tile, whichever the athlete settings choose. */
+function thresholdTile(threshold) {
+    const value = threshold.available ? wholeNumber.format(threshold.watts) : "–";
+    if (threshold.kind === "CP") {
+        const [short, long] = threshold.fromSeconds.map(formatDurationLabel);
+        const note = threshold.available
+            ? `W · W′ ${(threshold.wPrimeJoules / 1000).toFixed(1)} kJ · from best ${short} + ${long}`
+            : `needs ${short} and ${long} efforts`;
+        return ["Critical Power", value, note];
+    }
+    const note = threshold.available
+        ? `W · ${Math.round(threshold.factor * 100)}% of best ${formatDurationLabel(threshold.fromSeconds)}`
+        : `needs a ${formatDurationLabel(threshold.fromSeconds)} effort`;
+    return ["Estimated FTP", value, note];
 }
 
 function renderLegend(comparing) {

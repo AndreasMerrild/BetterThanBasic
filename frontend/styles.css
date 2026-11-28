@@ -144,6 +144,47 @@ button { font: inherit; cursor: pointer; }
 }
 .menu hr { border: none; border-top: 1px solid #e6e6e6; margin: 4px 0; }
 
+/* ---------- Athlete settings dialog ---------- */
+.settings-dialog {
+    width: min(440px, calc(100vw - 32px));
+    border: none;
+    border-top: 4px solid var(--red);
+    border-radius: 4px;
+    padding: 18px 22px 16px;
+    color: var(--ink);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .3);
+}
+.settings-dialog::backdrop { background: rgba(0, 0, 0, .35); }
+.settings-dialog h2 { margin: 0 0 14px; font-size: 17px; }
+.settings-dialog .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+.settings-dialog .field-label, .settings-dialog legend { font-weight: 600; font-size: 13px; }
+.settings-dialog input[type="number"] {
+    font: inherit;
+    width: 140px;
+    padding: 4px 6px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+}
+.settings-dialog input:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+.settings-dialog fieldset { border: none; padding: 0; margin: 0 0 14px; }
+.settings-dialog legend { padding: 0; margin-bottom: 4px; }
+.settings-dialog .choice { display: flex; align-items: center; gap: 8px; padding: 2px 0; cursor: pointer; }
+.settings-dialog input[type="radio"] { accent-color: var(--red); margin: 0; }
+.settings-dialog .field-help { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+.settings-dialog .form-error { color: var(--red-dark); font-size: 13px; margin: 0 0 10px; }
+.dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.dialog-buttons button {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 5px 14px;
+    color: var(--ink);
+}
+.dialog-buttons button:hover { border-color: var(--red); color: var(--red); }
+.dialog-buttons button.primary { background: var(--red); border-color: var(--red); color: #fff; }
+.dialog-buttons button.primary:hover { background: var(--red-dark); color: #fff; }
+.dialog-buttons button:disabled { opacity: .6; cursor: default; }
+
 /* ---------- Upload messages ---------- */
 .toast {
     position: fixed;
