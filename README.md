@@ -26,6 +26,23 @@ You can also use Gradle directly:
 | `.\gradlew test` | run the tests |
 | `.\gradlew build` | compile, test and package (`build/distributions/`) |
 
+### With Docker
+
+Needs only Docker (Docker Desktop on Windows); no Java on the computer.
+
+```powershell
+docker compose up -d --build
+```
+
+Then open <http://localhost:8080>. Stop it with `docker compose down`.
+
+- The container uses this project folder as its data folder, so it sees the same `training.db`,
+  `uploads/` and athletes as `run-server.ps1`. Don't run both at the same time.
+- Use another data folder: `$env:BTB_DATA = "D:\Rides"` before `docker compose up`.
+- Use another port: `$env:BTB_PORT = "9000"`.
+- The page is only reachable from this computer. To open it from other devices, change
+  `127.0.0.1:` in `compose.yaml` to nothing, but note the app has no login.
+
 ## What you can do
 
 - **Calendar** – your rides on their dates with distance, time, speed, power and heart rate,

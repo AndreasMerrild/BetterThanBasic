@@ -53,15 +53,22 @@ public final class WebServer {
             int added = athletes.get(Athletes.DEFAULT_ID).database.importDirectory(Path.of(args[1]));
             System.out.println("Imported " + added + " new FIT file(s).");
         }
-        new WebServer(athletes, Path.of("frontend")).start(port);
+        Path frontend = Path.of(env("BTB_FRONTEND_DIR", "frontend"));
+        new WebServer(athletes, frontend).start(env("BTB_BIND_ADDRESS", "127.0.0.1"), port);
+    }
+
+    /** The environment variable's value, or the fallback when it is not set. The Docker image sets these. */
+    private static String env(String name, String fallback) {
+        String value = System.getenv(name);
+        return value == null || value.isBlank() ? fallback : value;
     }
 
     /**
      * The JDK server runs one request at a time (no executor is set), so the athlete caches and the
      * SQLite files are never used by two requests at once.
      */
-    public void start(int port) throws IOException {
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+    public void start(String bindAddress, int port) throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress(bindAddress, port), 0);
         server.createContext("/api/athletes", safe(this::handleAthletes));
         server.createContext("/api/activities", safe(this::handleActivities));
         server.createContext("/api/calendar", safe(this::handleCalendar));

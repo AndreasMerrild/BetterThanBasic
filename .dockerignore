@@ -1,0 +1,14 @@
+# Only the build scripts, src/ and frontend/ are needed to build the image.
+.git
+.gradle
+.idea
+.run
+build
+target
+Test
+uploads
+athletes
+athletes.txt
+training.db
+*.md
+run-server.ps1

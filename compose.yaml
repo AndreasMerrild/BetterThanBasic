@@ -1,0 +1,12 @@
+services:
+  betterthanbasic:
+    build: .
+    image: betterthanbasic
+    ports:
+      - "127.0.0.1:${BTB_PORT:-8080}:8080"   # only reachable from this computer
+    volumes:
+      # The data folder: training.db, uploads/, athletes/ and athletes.txt.
+      # Defaults to this project folder, so Docker sees the same rides as run-server.ps1.
+      # Set BTB_DATA to use another folder, e.g.  $env:BTB_DATA = "D:\Rides"
+      - "${BTB_DATA:-.}:/data"
+    restart: unless-stopped
