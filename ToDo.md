@@ -77,11 +77,46 @@
 - Add a way to quickly get a Functional Threshold Power from the latest 90 days of training sessions.
 - Add a way to quickly get a Functional Threshold Power from the latest 30 days of training sessions.
 - Add a way to quickly get a Functional Threshold Power from the latest 7 days of training sessions.
-- Add a way to view the data as a graph in the graphical user interface.
-- Add a way to view the data as a table in the graphical user interface.
+- [Done] Add a way to view the data as a graph in the graphical user interface.
+- [Done] Add a way to view the data as a table in the graphical user interface.
 - Add a way to view the all data as a graph.
 - Add a way to view the all data in a table.
-- Add a way to load fit files and extract the data from them in the graphical user interface.
-- Add a way to view the powerdata from the fit files as a graph in the graphical user interface.
-- Add a way to view the best power graph with time on x axis and power on y axis in the graphical user interface.
+- [Done] Add a way to load fit files and extract the data from them in the graphical user interface.
+- [Done] Add a way to view the powerdata from the fit files as a graph in the graphical user interface. 
+- [Done] Add a way to view the best power graph with time on x axis and power on y axis in the graphical user interface.
 - Add a way to view the best power graph with time on x axis and power/weight on y axis in the graphical user interface.
+
+
+# Running the Application
+- Add an EXE file for the front end to run the application.
+- Make the application run through Docker so that it can be run on any platform, and on a server.
+- Make the application automatically download new Fit files from Garmin Connect, Wahoo
+- 
+
+# FrontEnd
+- Make the application use Data from wearables
+- Make the application show CTL, ATL, and TSB in the week summary. 
+- Make the dashboard show the CTL, ATL, and TSB as a graph over time.
+
+
+# Ride Analysis
+- Add a way to view the Lap data for each lap in the fit file. As a new tab. 
+- Add a way to show the power numbers for each duration of time for each lap in the fit file. As a new tab.
+- Add a view that shows all the metrics.
+  - avg. power
+  - max. power
+  - avg. cadence
+  - max. cadence
+  - avg. heart rate
+  - max. heart rate
+  - avg. speed
+  - max. speed
+  - distance
+  - time
+  - time paused
+  - normalized power
+  - intensity factor
+  - training stress score
+  - W' depletion score
+  - W' balance
+  - left/right balance
