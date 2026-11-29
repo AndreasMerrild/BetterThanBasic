@@ -40,8 +40,9 @@ Then open <http://localhost:8080>. Stop it with `docker compose down`.
   `uploads/` and athletes as `run-server.ps1`. Don't run both at the same time.
 - Use another data folder: `$env:BTB_DATA = "D:\Rides"` before `docker compose up`.
 - Use another port: `$env:BTB_PORT = "9000"`.
-- The page is only reachable from this computer. To open it from other devices, change
-  `127.0.0.1:` in `compose.yaml` to nothing, but note the app has no login.
+- The page is reachable from other devices on your local network at
+  `http://<computer-ip>:8080` (find the computer's local IP in your network settings).
+  The app has no login, so only use this on a trusted network.
 
 ## What you can do
 
