@@ -11,7 +11,7 @@ import java.io.IOException;
 
 /**
  * {@code GET /api/athletes/settings?athlete=} returns that athlete's settings;
- * {@code POST /api/athletes/settings?athlete=&weightKg=&dashboardThreshold=FTP|CP&zonesThreshold=FTP|CP}
+ * {@code POST /api/athletes/settings?athlete=&weightKg=&dashboardThreshold=FTP|CP&zonesThreshold=FTP|CP&thresholdDays=42|90|180|365|0}
  * saves them (an empty {@code weightKg} clears the weight; a left-out value keeps the current one).
  */
 final class SettingsHandler implements HttpHandler {
@@ -52,6 +52,10 @@ final class SettingsHandler implements HttpHandler {
             AthleteSettings settings = athlete.settings().with(dashboard, zones);
             if (weightText != null) {
                 settings = settings.withWeight(AthleteSettings.parseWeight(weightText));
+            }
+            String daysText = Http.query(exchange, "thresholdDays");
+            if (daysText != null) {
+                settings = settings.withThresholdDays(AthleteSettings.parseThresholdDays(daysText));
             }
             athlete.saveSettings(settings);
             return true;

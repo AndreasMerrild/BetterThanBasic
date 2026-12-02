@@ -135,7 +135,7 @@ function renderZones(zones, window) {
     table.replaceChildren();
     if (!zones.available) {
         note.textContent = zones.basedOn === "CP"
-            ? `Needs your best 3 and 20 minutes in the ${span} to work out Critical Power.`
+            ? `Needs efforts of 2–3:20 and 12–20 minutes in the ${span} to work out Critical Power.`
             : `Needs a 20 minute effort in the ${span} to work out FTP.`;
         return;
     }
@@ -204,15 +204,22 @@ function windowText(window) {
     return "all time";
 }
 
+/** A window [from, to] in seconds as minutes: [120, 200] → "2–3:20". */
+function windowMinutes([from, to]) {
+    const minutes = (seconds) => (seconds % 60 ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : `${seconds / 60}`);
+    return `${minutes(from)}–${minutes(to)}`;
+}
+
 /** [label, value, note] for the FTP or Critical Power tile, whichever the athlete settings choose. */
 function thresholdTile(threshold, window) {
     const value = threshold.available ? wholeNumber.format(threshold.watts) : "–";
     const span = windowText(window);
     if (threshold.kind === "CP") {
-        const [short, long] = threshold.fromSeconds.map(formatDurationLabel);
+        // GoldenCheetah's envelope fit: the curve touches the best effort in each window.
+        const windows = `${windowMinutes(threshold.anaerobicWindow)} + ${windowMinutes(threshold.aerobicWindow)} min`;
         const note = threshold.available
-            ? `W · W′ ${(threshold.wPrimeJoules / 1000).toFixed(1)} kJ · best ${short} + ${long}, ${span}`
-            : `needs ${short} and ${long} efforts in the ${span}`;
+            ? `W · W′ ${(threshold.wPrimeJoules / 1000).toFixed(1)} kJ · envelope of best ${windows}, ${span}`
+            : `needs efforts of ${windows} in the ${span}`;
         return ["Critical Power", value, note];
     }
     const note = threshold.available

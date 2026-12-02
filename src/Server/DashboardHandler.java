@@ -36,6 +36,7 @@ final class DashboardHandler implements HttpHandler {
             return;
         }
         Http.sendJson(exchange, 200, DashboardView.build(athlete.rides(), period, Http.zone(exchange), Instant.now(),
-                athlete.settings().dashboardThreshold(), athlete.settings().zonesThreshold()));
+                athlete.settings().dashboardThreshold(), athlete.settings().zonesThreshold(),
+                athlete.settings().thresholdDays()));
     }
 }

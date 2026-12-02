@@ -240,7 +240,10 @@ const ICONS = {
 
 // ---------- Athlete settings ----------
 
-/** The current athlete's settings: {weightKg (null when not set), dashboardThreshold, zonesThreshold}. */
+/**
+ * The current athlete's settings: {weightKg (null when not set), dashboardThreshold, zonesThreshold,
+ * thresholdDays (0 = no limit), thresholdDayChoices}.
+ */
 async function loadAthleteSettings() {
     const response = await fetch(`/api/athletes/settings?${new URLSearchParams({ athlete: currentAthleteId() })}`);
     const body = await response.json().catch(() => ({}));
@@ -314,10 +317,30 @@ async function openAthleteSettings(athlete, onSaved) {
     weightLabel.append(weightText, weight, weightHelp);
 
     const dashboard = thresholdChoice("dashboardThreshold", "Shown on the dashboard",
-        "FTP is 95% of your best 20 min. Critical Power is fitted to your best 3 and 20 min efforts.",
+        "FTP is 95% of your best 20 min. Critical Power is the 2-parameter curve touching your best 2–3:20 and 12–20 min efforts (GoldenCheetah's envelope method).",
         settings.dashboardThreshold);
     const zones = thresholdChoice("zonesThreshold", "Used for training zones",
         "The threshold your power zones are worked out from.", settings.zonesThreshold);
+
+    // How far back FTP and Critical Power (and so the zones) look within the chosen dashboard period.
+    const daysLabel = document.createElement("label");
+    daysLabel.className = "field";
+    const daysText = document.createElement("span");
+    daysText.className = "field-label";
+    daysText.textContent = "FTP and Critical Power use";
+    const days = document.createElement("select");
+    days.name = "thresholdDays";
+    for (const choice of settings.thresholdDayChoices || [42, 90, 180, 365, 0]) {
+        const option = document.createElement("option");
+        option.value = String(choice);
+        option.textContent = choice === 0 ? "The whole chosen period (no limit)" : `The last ${choice} days`;
+        option.selected = choice === settings.thresholdDays;
+        days.append(option);
+    }
+    const daysHelp = document.createElement("span");
+    daysHelp.className = "field-help";
+    daysHelp.textContent = "Only efforts from this many of the latest days of the dashboard period count, so old bests don't keep FTP and CP high. No limit works like GoldenCheetah's CP chart.";
+    daysLabel.append(daysText, days, daysHelp);
 
     const error = document.createElement("p");
     error.className = "form-error";
@@ -335,7 +358,7 @@ async function openAthleteSettings(athlete, onSaved) {
     save.textContent = "Save";
     buttons.append(cancel, save);
 
-    form.append(title, weightLabel, dashboard, zones, error, buttons);
+    form.append(title, weightLabel, dashboard, zones, daysLabel, error, buttons);
     dialog.append(form);
     document.body.append(dialog);
     dialog.addEventListener("close", () => dialog.remove());
@@ -352,6 +375,7 @@ async function openAthleteSettings(athlete, onSaved) {
                 weightKg: data.get("weightKg"),
                 dashboardThreshold: data.get("dashboardThreshold"),
                 zonesThreshold: data.get("zonesThreshold"),
+                thresholdDays: data.get("thresholdDays"),
             });
             dialog.close();
             showToast("Athlete settings saved.");

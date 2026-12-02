@@ -25,12 +25,6 @@ public final class DashboardView {
         }
     }
 
-    /**
-     * FTP, Critical Power and the zones only use rides from at most this many days (the last ones
-     * of the chosen period), so the threshold follows current form instead of old best efforts.
-     */
-    public static final int THRESHOLD_MAX_DAYS = 90;
-
     private DashboardView() {
     }
 
@@ -40,12 +34,14 @@ public final class DashboardView {
      * @param rides all rides of the athlete
      * @param threshold whether to show Critical Power or estimated FTP (the athlete's setting)
      * @param zonesThreshold whether the training zones are based on Critical Power or FTP (setting)
+     * @param thresholdDays FTP, Critical Power and the zones only use the last this many days of the period
+     *                      (setting; 0 = the whole period), so they can follow current form instead of old bests
      */
     public static Map<String, Object> build(List<RideSummary> rides, RidePeriod period, ZoneId zone, Instant now,
-                                            Threshold threshold, Threshold zonesThreshold) {
+                                            Threshold threshold, Threshold zonesThreshold, int thresholdDays) {
         List<RideSummary> inPeriod = rides.stream().filter(ride -> period.contains(ride, zone, now)).toList();
         Map<Integer, Best> periodBests = bests(inPeriod);
-        RidePeriod thresholdWindow = period.limitedTo(THRESHOLD_MAX_DAYS);
+        RidePeriod thresholdWindow = thresholdDays > 0 ? period.limitedTo(thresholdDays) : period;
         Map<Integer, Best> thresholdBests = thresholdWindow.equals(period) ? periodBests
                 : bests(rides.stream().filter(ride -> thresholdWindow.contains(ride, zone, now)).toList());
 
@@ -99,27 +95,31 @@ public final class DashboardView {
     }
 
     /**
-     * {@code {"kind": "CP", "watts", "available", "wPrimeJoules", "fromSeconds": [180, 1200]}}: the
-     * two-parameter model fitted to the best 3 and 20 min of the period (see {@link cp#calcCP}).
+     * {@code {"kind": "CP", "method": "envelope", "watts", "available", "wPrimeJoules", "anaerobicWindow",
+     * "aerobicWindow", "cpSeconds", "wPrimeSeconds"}}: the two-parameter model fitted with
+     * GoldenCheetah's envelope method to the best efforts of the period (see {@link cp#fit}). The
+     * windows are [from, to] in seconds; cpSeconds / wPrimeSeconds are the efforts the curve touches.
      */
     private static Map<String, Object> criticalPower(Map<Integer, Best> bests) {
-        Best three = bests.get(cp.SHORT_EFFORT_SECONDS);
-        Best twenty = bests.get(cp.LONG_EFFORT_SECONDS);
-        Long watts = null;
-        Long wPrime = null;
-        if (three != null && twenty != null && three.watts() > twenty.watts()) {
-            cp model = new cp();
-            double criticalPower = model.calcCP(twenty.watts(), three.watts(), 0);
-            watts = Math.round(criticalPower);
-            wPrime = Math.round(model.calcWPrime(criticalPower, three.watts(), cp.SHORT_EFFORT_SECONDS));
-        }
+        cp.Fit fit = cp.fit(bestPowers(bests));
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("kind", "CP");
-        result.put("available", watts != null);
-        result.put("watts", watts);
-        result.put("wPrimeJoules", wPrime);
-        result.put("fromSeconds", List.of(cp.SHORT_EFFORT_SECONDS, cp.LONG_EFFORT_SECONDS));
+        result.put("method", "envelope");
+        result.put("available", fit != null);
+        result.put("watts", fit == null ? null : Math.round(fit.criticalPower()));
+        result.put("wPrimeJoules", fit == null ? null : Math.round(fit.wPrime()));
+        result.put("anaerobicWindow", List.of(cp.ANAEROBIC_FROM_SECONDS, cp.ANAEROBIC_TO_SECONDS));
+        result.put("aerobicWindow", List.of(cp.AEROBIC_FROM_SECONDS, cp.AEROBIC_TO_SECONDS));
+        result.put("cpSeconds", fit == null ? null : fit.cpSeconds());
+        result.put("wPrimeSeconds", fit == null ? null : fit.wPrimeSeconds());
         return result;
+    }
+
+    /** Just the watts of each best, by duration in seconds. */
+    private static Map<Integer, Double> bestPowers(Map<Integer, Best> bests) {
+        Map<Integer, Double> powers = new TreeMap<>();
+        bests.forEach((seconds, best) -> powers.put(seconds, best.watts()));
+        return powers;
     }
 
     /**
@@ -163,14 +163,10 @@ public final class DashboardView {
         return twenty == null ? null : ftp.estimate(twenty.watts());
     }
 
-    /** Critical Power from the best 3 and 20 min, or null when they do not allow the model. */
+    /** Critical Power fitted to the period's efforts (see {@link cp#fit}), or null when it cannot be fitted. */
     private static Double criticalPowerWatts(Map<Integer, Best> bests) {
-        Best three = bests.get(cp.SHORT_EFFORT_SECONDS);
-        Best twenty = bests.get(cp.LONG_EFFORT_SECONDS);
-        if (three == null || twenty == null || three.watts() <= twenty.watts()) {
-            return null;
-        }
-        return new cp().calcCP(twenty.watts(), three.watts(), 0);
+        cp.Fit fit = cp.fit(bestPowers(bests));
+        return fit == null ? null : fit.criticalPower();
     }
 
     /** For every duration, the highest best power among {@code rides} and which ride it is from. */

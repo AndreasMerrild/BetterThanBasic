@@ -38,7 +38,7 @@ public record RideSummary(
      * Version of the summary saved in the database. Raise it whenever this record changes, so every
      * ride's summary is worked out again on the next load.
      */
-    public static final int VERSION = 1;
+    public static final int VERSION = 3; // 3: best power also at the Critical Power envelope samples
 
     public RideSummary {
         bestPower = Map.copyOf(bestPower);

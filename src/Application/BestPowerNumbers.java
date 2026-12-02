@@ -48,14 +48,25 @@ public final class BestPowerNumbers {
         return ftp.estimate(bestPowerHist(activities, ftp.TEST_SECONDS, days));
     }
 
-    /** Critical Power from the best 3 and 20 minutes of the last {@code days} days; 0 when either is missing. */
-    public static double criticalPowerHist(List<FitActivity> activities, int days) {
-        double threeMinute = bestPowerHist(activities, cp.SHORT_EFFORT_SECONDS, days);
-        double twentyMinute = bestPowerHist(activities, cp.LONG_EFFORT_SECONDS, days);
-        if (threeMinute <= 0 || twentyMinute <= 0) {
-            return 0.0;
+    /**
+     * Critical Power and W' from the envelope of the best 2 – 3:20 and 12 – 20 minute efforts of the last
+     * {@code days} days (see {@link cp#fit}); null when either window has no effort.
+     */
+    public static cp.Fit criticalPowerFit(List<FitActivity> activities, int days) {
+        Map<Integer, Double> bests = new LinkedHashMap<>();
+        for (int seconds : cp.ENVELOPE_SECONDS) {
+            double power = bestPowerHist(activities, seconds, days);
+            if (power > 0) {
+                bests.put(seconds, power);
+            }
         }
-        return new cp().calcCP(twentyMinute, threeMinute, 0);
+        return cp.fit(bests);
+    }
+
+    /** Critical Power of {@link #criticalPowerFit}; 0 when it cannot be fitted. */
+    public static double criticalPowerHist(List<FitActivity> activities, int days) {
+        cp.Fit fit = criticalPowerFit(activities, days);
+        return fit == null ? 0.0 : fit.criticalPower();
     }
 
     /** PMax from the best 1 second of the last {@code days} days; 0 when there is no power. */
@@ -64,14 +75,10 @@ public final class BestPowerNumbers {
         return oneSecond <= 0 ? 0.0 : new cp().calcPMax(oneSecond);
     }
 
-    /** W' from Critical Power and the best 3 minutes of the last {@code days} days; 0 when unavailable. */
+    /** W' of {@link #criticalPowerFit}; 0 when it cannot be fitted. */
     public static double wPrimeHist(List<FitActivity> activities, int days) {
-        double criticalPower = criticalPowerHist(activities, days);
-        double threeMinute = bestPowerHist(activities, cp.SHORT_EFFORT_SECONDS, days);
-        if (criticalPower <= 0 || threeMinute <= criticalPower) {
-            return 0.0;
-        }
-        return new cp().calcWPrime(criticalPower, threeMinute, cp.SHORT_EFFORT_SECONDS);
+        cp.Fit fit = criticalPowerFit(activities, days);
+        return fit == null ? 0.0 : fit.wPrime();
     }
 
     /** Highest average power over {@code intervalSeconds} among the activities of the last {@code days} days. */
@@ -202,13 +209,22 @@ public final class BestPowerNumbers {
     }
 
     /**
-     * Best average power (W) of one activity for every standard duration it is long enough for,
+     * Best average power (W) of one activity for every standard duration and every Critical Power
+     * envelope sample ({@link cp#ENVELOPE_SECONDS}) it is long enough for,
      * keyed by duration in seconds. Empty when the activity has no power data.
      */
     public static Map<Integer, Double> bestPowerCurve(FitActivity activity) {
         Map<Integer, Double> curve = new LinkedHashMap<>();
         List<PowerPoint> raw = rawPowerPoints(activity); // built once, reused for every duration
+        // The shown durations plus the Critical Power envelope samples (see cp#ENVELOPE_SECONDS).
+        java.util.SortedSet<Integer> durations = new java.util.TreeSet<>();
         for (int interval : BEST_POWER_INTERVALS_SECONDS) {
+            durations.add(interval);
+        }
+        for (int interval : cp.ENVELOPE_SECONDS) {
+            durations.add(interval);
+        }
+        for (int interval : durations) {
             Double power = bestAverage(raw, interval);
             if (power != null) {
                 curve.put(interval, power);
