@@ -38,6 +38,20 @@ public record RidePeriod(String kind, int days, LocalDate from, LocalDate to) {
         return null;
     }
 
+    /**
+     * At most the last {@code maxDays} days of this period: the period itself when it is that short,
+     * the last {@code maxDays} days for longer "last N days" and all time, and the last {@code maxDays}
+     * days up to the end date for longer custom periods. Used for FTP and Critical Power, so old
+     * efforts do not keep the threshold high.
+     */
+    public RidePeriod limitedTo(int maxDays) {
+        return switch (kind) {
+            case "days" -> days <= maxDays ? this : lastDays(maxDays);
+            case "custom" -> from.plusDays(maxDays - 1L).isBefore(to) ? between(to.minusDays(maxDays - 1L), to) : this;
+            default -> lastDays(maxDays);
+        };
+    }
+
     /** Whether the ride starts in this period. */
     public boolean contains(RideSummary ride, ZoneId zone, Instant now) {
         if (ride.start() == null) {

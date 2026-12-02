@@ -25,6 +25,12 @@ public final class DashboardView {
         }
     }
 
+    /**
+     * FTP, Critical Power and the zones only use rides from at most this many days (the last ones
+     * of the chosen period), so the threshold follows current form instead of old best efforts.
+     */
+    public static final int THRESHOLD_MAX_DAYS = 90;
+
     private DashboardView() {
     }
 
@@ -39,12 +45,17 @@ public final class DashboardView {
                                             Threshold threshold, Threshold zonesThreshold) {
         List<RideSummary> inPeriod = rides.stream().filter(ride -> period.contains(ride, zone, now)).toList();
         Map<Integer, Best> periodBests = bests(inPeriod);
+        RidePeriod thresholdWindow = period.limitedTo(THRESHOLD_MAX_DAYS);
+        Map<Integer, Best> thresholdBests = thresholdWindow.equals(period) ? periodBests
+                : bests(rides.stream().filter(ride -> thresholdWindow.contains(ride, zone, now)).toList());
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("period", period.toMap());
         result.put("totals", RideTotals.of(inPeriod));
-        result.put("threshold", threshold == Threshold.CP ? criticalPower(periodBests) : estimatedFtp(periodBests));
-        result.put("zones", zones(periodBests, zonesThreshold));
+        // The rides FTP, CP and the zones are worked out from: at most the last 90 days of the period.
+        result.put("thresholdWindow", thresholdWindow.toMap());
+        result.put("threshold", threshold == Threshold.CP ? criticalPower(thresholdBests) : estimatedFtp(thresholdBests));
+        result.put("zones", zones(thresholdBests, zonesThreshold));
         result.put("bests", bestRows(periodBests, bests(rides)));
         result.put("rideCount", rides.size());
         result.put("ridesWithPower", RideTotals.countWithPower(rides));

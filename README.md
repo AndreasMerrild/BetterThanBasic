@@ -53,8 +53,9 @@ Then open <http://localhost:8080>. Stop it with `docker compose down`.
 - **Dashboard** – your best power for every duration (1 s – 3 h) for the last 7, 42, 90 or
   365 days, all time or custom dates, compared with your best ever. Also shows an
   estimated FTP (95% of your best 20 minutes) or Critical Power, and a table of your seven
-  power zones plus the sweet spot (88–94%), worked out from FTP or CP for that period.
-  Which one is used for each is chosen in the Athlete settings.
+  Coggan power zones plus the sweet spot (88–94%), worked out from FTP or CP. FTP and CP only
+  use the last 90 days of the chosen period (or less for shorter periods), so old best efforts
+  don't keep them high. Which one is used for each is chosen in the Athlete settings.
 - **Upload** – in the Athlete menu (top right), upload `.fit` or `.json` files or a whole
   folder. Rides that are already stored are skipped.
 - **Athletes** – in the same menu, switch between athletes, add new ones or rename them.

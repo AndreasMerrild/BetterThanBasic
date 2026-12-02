@@ -123,22 +123,23 @@ function render() {
     renderLegend(comparing);
     renderCurve(view.bests, comparing);
     renderTable(view.bests, comparing);
-    renderZones(view.zones);
+    renderZones(view.zones, view.thresholdWindow);
 }
 
 /** The zone and sweet-spot table; the server works out every number from FTP or CP. */
-function renderZones(zones) {
+function renderZones(zones, window) {
+    const span = windowText(window);
     const basis = zones.basedOn === "CP" ? "Critical Power" : "FTP";
     const note = el("zones-note");
     const table = el("zones");
     table.replaceChildren();
     if (!zones.available) {
         note.textContent = zones.basedOn === "CP"
-            ? "Needs your best 3 and 20 minutes in this period to work out Critical Power."
-            : "Needs a 20 minute effort in this period to work out FTP.";
+            ? `Needs your best 3 and 20 minutes in the ${span} to work out Critical Power.`
+            : `Needs a 20 minute effort in the ${span} to work out FTP.`;
         return;
     }
-    note.textContent = `From ${basis} ${watts(zones.thresholdWatts)} in this period. Change the basis in Athlete settings.`;
+    note.textContent = `From ${basis} ${watts(zones.thresholdWatts)} (${span}). Change the basis in Athlete settings.`;
 
     const head = table.createTHead().insertRow();
     for (const heading of ["Zone", "Watts", `% of ${zones.basedOn}`]) {
@@ -174,7 +175,7 @@ function renderTiles(view) {
         ["Riding time", formatDuration(totals.durationSeconds) || "0m:00s", ""],
         ["Distance", wholeNumber.format(totals.distanceKm), "km"],
         ["TSS", totals.tss == null ? "–" : wholeNumber.format(totals.tss), ""],
-        thresholdTile(view.threshold),
+        thresholdTile(view.threshold, view.thresholdWindow),
     ];
     el("tiles").replaceChildren(...tiles.map(([label, value, note]) => {
         const tile = document.createElement("div");
@@ -193,19 +194,30 @@ function renderTiles(view) {
     }));
 }
 
+/**
+ * The rides FTP, CP and the zones are worked out from, as text: "last 90 days" or "1 Jan – 31 Mar 2025".
+ * The server caps this at the last 90 days of the period, so old efforts do not keep the threshold high.
+ */
+function windowText(window) {
+    if (window.kind === "days") return `last ${window.days} days`;
+    if (window.kind === "custom") return periodLabel(window);
+    return "all time";
+}
+
 /** [label, value, note] for the FTP or Critical Power tile, whichever the athlete settings choose. */
-function thresholdTile(threshold) {
+function thresholdTile(threshold, window) {
     const value = threshold.available ? wholeNumber.format(threshold.watts) : "–";
+    const span = windowText(window);
     if (threshold.kind === "CP") {
         const [short, long] = threshold.fromSeconds.map(formatDurationLabel);
         const note = threshold.available
-            ? `W · W′ ${(threshold.wPrimeJoules / 1000).toFixed(1)} kJ · from best ${short} + ${long}`
-            : `needs ${short} and ${long} efforts`;
+            ? `W · W′ ${(threshold.wPrimeJoules / 1000).toFixed(1)} kJ · best ${short} + ${long}, ${span}`
+            : `needs ${short} and ${long} efforts in the ${span}`;
         return ["Critical Power", value, note];
     }
     const note = threshold.available
-        ? `W · ${Math.round(threshold.factor * 100)}% of best ${formatDurationLabel(threshold.fromSeconds)}`
-        : `needs a ${formatDurationLabel(threshold.fromSeconds)} effort`;
+        ? `W · ${Math.round(threshold.factor * 100)}% of best ${formatDurationLabel(threshold.fromSeconds)}, ${span}`
+        : `needs a ${formatDurationLabel(threshold.fromSeconds)} effort in the ${span}`;
     return ["Estimated FTP", value, note];
 }
 
