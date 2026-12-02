@@ -5,14 +5,23 @@ It reads your FIT and GoldenCheetah JSON ride files and shows them in a web app.
 
 ## Start it
 
-From the project folder, in PowerShell:
+From the project folder.
+
+**Windows** (PowerShell):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\run-server.ps1
 ```
 
+**macOS / Linux** (Terminal):
+
+```sh
+./run-server.sh
+```
+
 Then open <http://localhost:8080>. Stop the server with Ctrl+C.
-Add `-Port 9000` to use another port.
+Add `-Port 9000` (Windows) or `--port 9000` (macOS/Linux) to use another port.
+On macOS/Linux, write `./gradlew` instead of `.\gradlew` in the commands below.
 
 The project is built with Gradle through the wrapper, so only a Java 17+ is needed to start it.
 The first run downloads Gradle, the libraries and (if none is installed) a JDK 25.

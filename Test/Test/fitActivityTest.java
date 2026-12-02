@@ -85,8 +85,11 @@ public class fitActivityTest {
 
     @Test
     void parserExposesLapSummaries() throws Exception {
-        FitActivity activity = new FitParser().parse(
-                java.nio.file.Path.of("Test", "Test", "2026-01-20-125514-ELEMNT ROAM EFB1-17-0.fit"));
+        java.nio.file.Path fitFile = java.nio.file.Path.of("Test", "Test", "2026-01-20-125514-ELEMNT ROAM EFB1-17-0.fit");
+        // The FIT recording is personal data and not in git, so skip on machines that don't have it.
+        org.junit.jupiter.api.Assumptions.assumeTrue(java.nio.file.Files.isRegularFile(fitFile),
+                "Local FIT recording " + fitFile + " not found");
+        FitActivity activity = new FitParser().parse(fitFile);
 
         assertEquals(1, activity.laps().getFirst().number());
         assertEquals(1, activity.laps().size());
