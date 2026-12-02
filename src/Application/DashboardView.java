@@ -33,9 +33,10 @@ public final class DashboardView {
      *
      * @param rides all rides of the athlete
      * @param threshold whether to show Critical Power or estimated FTP (the athlete's setting)
+     * @param zonesThreshold whether the training zones are based on Critical Power or FTP (setting)
      */
     public static Map<String, Object> build(List<RideSummary> rides, RidePeriod period, ZoneId zone, Instant now,
-                                            Threshold threshold) {
+                                            Threshold threshold, Threshold zonesThreshold) {
         List<RideSummary> inPeriod = rides.stream().filter(ride -> period.contains(ride, zone, now)).toList();
         Map<Integer, Best> periodBests = bests(inPeriod);
 
@@ -43,6 +44,7 @@ public final class DashboardView {
         result.put("period", period.toMap());
         result.put("totals", RideTotals.of(inPeriod));
         result.put("threshold", threshold == Threshold.CP ? criticalPower(periodBests) : estimatedFtp(periodBests));
+        result.put("zones", zones(periodBests, zonesThreshold));
         result.put("bests", bestRows(periodBests, bests(rides)));
         result.put("rideCount", rides.size());
         result.put("ridesWithPower", RideTotals.countWithPower(rides));
@@ -107,6 +109,57 @@ public final class DashboardView {
         result.put("wPrimeJoules", wPrime);
         result.put("fromSeconds", List.of(cp.SHORT_EFFORT_SECONDS, cp.LONG_EFFORT_SECONDS));
         return result;
+    }
+
+    /**
+     * The training zones and the sweet spot, worked out from the period's FTP or Critical Power:
+     * {@code {"basedOn": "FTP"|"CP", "available", "thresholdWatts", "zones": [...], "sweetSpot": {...}}}.
+     * Each zone is {@code {"number", "name", "fromPercent", "toPercent", "fromWatts", "toWatts", "openEnded"}}.
+     * {@code available} is false (zones empty) when the period has no effort to base the threshold on.
+     */
+    private static Map<String, Object> zones(Map<Integer, Best> bests, Threshold basedOn) {
+        Double threshold = basedOn == Threshold.CP ? criticalPowerWatts(bests) : ftpWatts(bests);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("basedOn", basedOn.name());
+        result.put("available", threshold != null);
+        result.put("thresholdWatts", threshold == null ? null : Math.round(threshold));
+        List<Map<String, Object>> zones = new ArrayList<>();
+        if (threshold != null) {
+            for (ftp.Zone zone : ftp.zones(threshold)) {
+                zones.add(zoneMap(zone));
+            }
+        }
+        result.put("zones", zones);
+        result.put("sweetSpot", threshold == null ? null : zoneMap(ftp.sweetSpot(threshold)));
+        return result;
+    }
+
+    private static Map<String, Object> zoneMap(ftp.Zone zone) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("number", zone.number());
+        map.put("name", zone.name());
+        map.put("fromPercent", Math.round(zone.fromShare() * 100));
+        map.put("toPercent", zone.openEnded() ? null : Math.round(zone.toShare() * 100));
+        map.put("fromWatts", Math.round(zone.fromWatts()));
+        map.put("toWatts", zone.openEnded() ? null : Math.round(zone.toWatts()));
+        map.put("openEnded", zone.openEnded());
+        return map;
+    }
+
+    /** Estimated FTP (95% of the best 20 min), or null without a 20 min effort. */
+    private static Double ftpWatts(Map<Integer, Best> bests) {
+        Best twenty = bests.get(ftp.TEST_SECONDS);
+        return twenty == null ? null : ftp.estimate(twenty.watts());
+    }
+
+    /** Critical Power from the best 3 and 20 min, or null when they do not allow the model. */
+    private static Double criticalPowerWatts(Map<Integer, Best> bests) {
+        Best three = bests.get(cp.SHORT_EFFORT_SECONDS);
+        Best twenty = bests.get(cp.LONG_EFFORT_SECONDS);
+        if (three == null || twenty == null || three.watts() <= twenty.watts()) {
+            return null;
+        }
+        return new cp().calcCP(twenty.watts(), three.watts(), 0);
     }
 
     /** For every duration, the highest best power among {@code rides} and which ride it is from. */

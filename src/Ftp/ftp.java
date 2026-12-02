@@ -14,8 +14,30 @@ public class ftp {
     /** Upper limit of the sprint zone. */
     private static final double MAX_SPRINT_POWER = 2000;
 
-    /** One training zone: its name and power range in watts. */
-    public record Zone(String name, double fromWatts, double toWatts) {
+    /** Sweet spot: the band just below threshold, as a share of FTP (or CP). */
+    public static final double SWEET_SPOT_FROM = 0.88;
+    public static final double SWEET_SPOT_TO = 0.94;
+
+    /**
+     * One training zone: its number (0 for the sweet spot), name and power range as a share of
+     * the threshold and in watts. The top zone has no real upper limit; its {@code toWatts} is a cap.
+     */
+    public record Zone(int number, String name, double fromShare, double toShare, double fromWatts, double toWatts,
+                       boolean openEnded) {
+        /** "Zone 3(Tempo)", as the console app prints it. */
+        public String label() {
+            return "Zone " + number + "(" + name + ")";
+        }
+    }
+
+    private static Zone zone(int number, String name, double threshold, double from, double to) {
+        return new Zone(number, name, from, to, threshold * from, threshold * to, false);
+    }
+
+    /** The sweet spot band for this FTP (or CP). */
+    public static Zone sweetSpot(double threshold) {
+        return new Zone(0, "Sweet spot", SWEET_SPOT_FROM, SWEET_SPOT_TO,
+                threshold * SWEET_SPOT_FROM, threshold * SWEET_SPOT_TO, false);
     }
 
     public String User;
@@ -78,20 +100,23 @@ public class ftp {
     /** Prints the seven training zones for this FTP. */
     public void printFTPZone(double ftp) {
         for (Zone zone : zones(ftp)) {
-            IO.println(String.format("%s: %.2f - %.2f", zone.name(), zone.fromWatts(), zone.toWatts()));
+            IO.println(String.format("%s: %.2f - %.2f", zone.label(), zone.fromWatts(), zone.toWatts()));
         }
     }
 
-    /** The seven training zones for this FTP. */
+    /**
+     * The seven training zones for this FTP (or CP: the same shares of the threshold), using
+     * Andrew Coggan's power levels.
+     */
     public static Zone[] zones(double ftp) {
         return new Zone[]{
-                new Zone("Zone 1(Rest)", ftp * 0.00, ftp * 0.75),
-                new Zone("Zone 2(Endurance)", ftp * 0.76, ftp * 0.90),
-                new Zone("Zone 3(Tempo)", ftp * 0.91, ftp * 1.05),
-                new Zone("Zone 4(Threshold)", ftp * 1.06, ftp * 1.20),
-                new Zone("Zone 5(VO2max)", ftp * 1.21, ftp * 1.50),
-                new Zone("Zone 6(Anaerobic)", ftp * 1.51, ftp * 2.00),
-                new Zone("Zone 7(Sprint)", ftp * 2.01, Math.min(ftp * 7.00, MAX_SPRINT_POWER)),
+                zone(1, "Recovery", ftp, 0.00, 0.55),
+                zone(2, "Endurance", ftp, 0.56, 0.75),
+                zone(3, "Tempo", ftp, 0.76, 0.90),
+                zone(4, "Threshold", ftp, 0.91, 1.05),
+                zone(5, "VO2max", ftp, 1.06, 1.20),
+                zone(6, "Anaerobic", ftp, 1.21, 1.50),
+                new Zone(7, "Sprint", 1.51, 7.00, ftp * 1.51, Math.min(ftp * 7.00, MAX_SPRINT_POWER), true),
         };
     }
 }

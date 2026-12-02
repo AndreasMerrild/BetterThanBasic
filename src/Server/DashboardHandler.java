@@ -13,7 +13,8 @@ import java.time.Instant;
 /**
  * {@code GET /api/dashboard?athlete=&period=7|42|90|365|all} or {@code &from=YYYY-MM-DD&to=YYYY-MM-DD},
  * with {@code &tz=}: totals, best power per duration, best ever and the estimated FTP or Critical Power
- * (whichever the athlete's settings choose) for that period (see {@link DashboardView}).
+ * (whichever the athlete's settings choose) and the training zones from FTP or CP (also a setting)
+ * for that period (see {@link DashboardView}).
  */
 final class DashboardHandler implements HttpHandler {
     private final Athletes athletes;
@@ -35,6 +36,6 @@ final class DashboardHandler implements HttpHandler {
             return;
         }
         Http.sendJson(exchange, 200, DashboardView.build(athlete.rides(), period, Http.zone(exchange), Instant.now(),
-                athlete.settings().dashboardThreshold()));
+                athlete.settings().dashboardThreshold(), athlete.settings().zonesThreshold()));
     }
 }

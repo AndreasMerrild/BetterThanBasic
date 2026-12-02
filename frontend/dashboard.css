@@ -86,3 +86,52 @@
 .bests a:hover { text-decoration: underline; }
 .bests .muted, .bests .empty { color: var(--muted); }
 .bests .record { color: var(--ink); font-weight: 600; }
+
+/* ---------- Layout: charts on the left, power zones on the right ---------- */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    gap: 16px;
+    align-items: start;
+}
+.dashboard-main { min-width: 0; }
+@media (max-width: 900px) {
+    .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- Power zones table ---------- */
+.zones-panel { position: sticky; top: 0; }
+.zones { border-collapse: collapse; width: 100%; font-size: 13px; }
+.zones th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+    padding: 6px 6px;
+}
+.zones th:not(:first-child) { text-align: right; }
+.zones td { padding: 6px 6px; border-bottom: 1px solid #efefef; white-space: nowrap; }
+.zones .num { text-align: right; font-variant-numeric: tabular-nums; }
+.zone-number {
+    display: inline-block;
+    min-width: 26px;
+    padding: 1px 4px;
+    margin-right: 4px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--ink);
+    background: #f1f1f1;
+}
+/* One red, getting stronger with intensity; the label text stays dark for contrast. */
+.zone-1 .zone-number { background: #fbeaea; }
+.zone-2 .zone-number { background: #f7d5d4; }
+.zone-3 .zone-number { background: #f2bdbb; }
+.zone-4 .zone-number { background: #eb9f9c; }
+.zone-5 .zone-number { background: #e3807c; }
+.zone-6 .zone-number { background: #d9605b; color: #fff; }
+.zone-7 .zone-number { background: #c43c37; color: #fff; }
+.zones .sweet-spot td { border-top: 2px solid var(--line); background: #fafafa; font-weight: 600; }
+.zones .sweet-spot .zone-number { background: var(--ink); color: #fff; }

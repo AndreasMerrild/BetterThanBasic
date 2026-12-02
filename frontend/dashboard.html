@@ -50,24 +50,36 @@
 <main class="dashboard">
     <section class="tiles" id="tiles" aria-label="Period summary"></section>
 
-    <section class="panel">
-        <header class="panel-head">
-            <h2>Power curve</h2>
-            <p>Best average power for each duration in the period<span id="compare-note"></span>.</p>
-        </header>
-        <div class="legend" id="legend"></div>
-        <div class="curve" id="curve"></div>
-    </section>
+    <div class="dashboard-grid">
+        <div class="dashboard-main">
+            <section class="panel">
+                <header class="panel-head">
+                    <h2>Power curve</h2>
+                    <p>Best average power for each duration in the period<span id="compare-note"></span>.</p>
+                </header>
+                <div class="legend" id="legend"></div>
+                <div class="curve" id="curve"></div>
+            </section>
 
-    <section class="panel">
-        <header class="panel-head">
-            <h2>Best numbers</h2>
-            <p>Click a date to open that ride.</p>
-        </header>
-        <div class="table-wrap">
-            <table class="bests" id="bests"></table>
+            <section class="panel">
+                <header class="panel-head">
+                    <h2>Best numbers</h2>
+                    <p>Click a date to open that ride.</p>
+                </header>
+                <div class="table-wrap">
+                    <table class="bests" id="bests"></table>
+                </div>
+            </section>
         </div>
-    </section>
+
+        <aside class="panel zones-panel" aria-labelledby="zones-title">
+            <header class="panel-head">
+                <h2 id="zones-title">Power zones</h2>
+                <p id="zones-note"></p>
+            </header>
+            <table class="zones" id="zones"></table>
+        </aside>
+    </div>
 </main>
 
 <footer class="footer">
