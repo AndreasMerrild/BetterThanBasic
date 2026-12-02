@@ -1,12 +1,11 @@
-package Server;
+package Application;
 
-import Application.BestPowerNumbers;
-import Application.MultiFileUsage;
 import Fit.FitActivity;
-import Fit.FitLap;
-import Fit.Json;
+import Fit.JsonReader;
+import Fit.JsonWriter;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -17,7 +16,7 @@ import java.util.TreeMap;
  * @param id         the ride's start time in epoch ms: the id used in links (-1 = no start time)
  * @param bestPower  best average power (W) per duration in seconds; empty without power data
  */
-record RideSummary(
+public record RideSummary(
         long id,
         String device,
         Long start,
@@ -35,18 +34,25 @@ record RideSummary(
         int laps,
         Map<Integer, Double> bestPower) {
 
-    RideSummary {
+    /**
+     * Version of the summary saved in the database. Raise it whenever this record changes, so every
+     * ride's summary is worked out again on the next load.
+     */
+    public static final int VERSION = 1;
+
+    public RideSummary {
         bestPower = Map.copyOf(bestPower);
     }
 
-    static RideSummary of(FitActivity activity) {
+    /** Works out the summary of a ride from all its records. */
+    public static RideSummary of(FitActivity activity) {
         Long start = activity.startTime() == null ? null : activity.startTime().toEpochMilli();
         return new RideSummary(
                 start == null ? -1 : start,
                 activity.deviceName(),
                 start,
                 activity.duration().toSeconds(),
-                distanceKilometers(activity),
+                activity.distanceKilometers(),
                 activity.averageSpeed(),
                 activity.averagePower(),
                 positive(activity.normalizedPower()),
@@ -60,12 +66,12 @@ record RideSummary(
                 BestPowerNumbers.bestPowerCurve(activity));
     }
 
-    boolean hasPower() {
+    public boolean hasPower() {
         return !bestPower.isEmpty();
     }
 
     /** The JSON object sent to the browser and saved in the database. */
-    Map<String, Object> toMap() {
+    public Map<String, Object> toMap() {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", id);
         map.put("device", device);
@@ -88,21 +94,18 @@ record RideSummary(
         return map;
     }
 
-    String toJson() {
-        return JsonText.write(toMap());
+    /** Every ride as its JSON object, in the same order. */
+    public static List<Map<String, Object>> toMaps(List<RideSummary> rides) {
+        return rides.stream().map(RideSummary::toMap).toList();
+    }
+
+    public String toJson() {
+        return JsonWriter.write(toMap());
     }
 
     /** Reads a summary saved by {@link #toJson()}. */
-    static RideSummary fromJson(String json) {
-        Map<?, ?> map = (Map<?, ?>) Json.parse(json);
-        Map<Integer, Double> best = new TreeMap<>();
-        if (map.get("bestPower") instanceof Map<?, ?> curve) {
-            for (Map.Entry<?, ?> entry : curve.entrySet()) {
-                if (entry.getValue() instanceof Double watts) {
-                    best.put(Integer.parseInt(entry.getKey().toString()), watts);
-                }
-            }
-        }
+    public static RideSummary fromJson(String json) {
+        Map<?, ?> map = (Map<?, ?>) JsonReader.parse(json);
         Double start = number(map.get("start"));
         return new RideSummary(
                 start == null ? -1 : start.longValue(),
@@ -120,17 +123,37 @@ record RideSummary(
                 number(map.get("intensityFactor")),
                 number(map.get("tss")),
                 orZero(map.get("laps")).intValue(),
-                best);
+                bestPowerFromJson(map.get("bestPower")));
     }
 
-    /** Uses the head unit's lap distances when present, otherwise integrates the recorded speed. */
-    private static double distanceKilometers(FitActivity activity) {
-        double lapMeters = activity.laps().stream()
-                .map(FitLap::distanceMeters)
-                .filter(meters -> meters != null)
-                .mapToDouble(Double::doubleValue)
-                .sum();
-        return lapMeters > 0 ? lapMeters / 1000.0 : MultiFileUsage.distanceKilometers(activity);
+    /** Position of the ride with this id in a start-time ordered list, or -1. */
+    public static int indexOf(List<RideSummary> rides, long id) {
+        int low = 0;
+        int high = rides.size() - 1;
+        while (low <= high) {
+            int middle = (low + high) >>> 1;
+            long start = rides.get(middle).id();
+            if (start < id) {
+                low = middle + 1;
+            } else if (start > id) {
+                high = middle - 1;
+            } else {
+                return middle;
+            }
+        }
+        return -1;
+    }
+
+    private static Map<Integer, Double> bestPowerFromJson(Object value) {
+        Map<Integer, Double> best = new TreeMap<>();
+        if (value instanceof Map<?, ?> curve) {
+            for (Map.Entry<?, ?> entry : curve.entrySet()) {
+                if (entry.getValue() instanceof Double watts) {
+                    best.put(Integer.parseInt(entry.getKey().toString()), watts);
+                }
+            }
+        }
+        return best;
     }
 
     private static Double positive(double value) {

@@ -1,6 +1,13 @@
 package CP;
 
+/**
+ * Critical Power (two-parameter model): CP, W' (the work that can be done above CP) and PMax.
+ */
 public class cp {
+    /** The short maximal effort CP is fitted to. */
+    public static final int SHORT_EFFORT_SECONDS = 3 * 60;
+    /** The long maximal effort CP is fitted to. */
+    public static final int LONG_EFFORT_SECONDS = 20 * 60;
 
     public cp() {
     }
@@ -61,6 +68,8 @@ public class cp {
 
         // P = CP + W'/t, so two efforts give:
         // CP = (P20 * 1200 - P3 * 180) / (1200 - 180).
-        return (twenty * 1200.0 - three * 180.0) / (1200.0 - 180.0);
+        double longSeconds = LONG_EFFORT_SECONDS;
+        double shortSeconds = SHORT_EFFORT_SECONDS;
+        return (twenty * longSeconds - three * shortSeconds) / (longSeconds - shortSeconds);
     }
 }

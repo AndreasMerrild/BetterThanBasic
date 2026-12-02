@@ -2,7 +2,6 @@ package Application;
 
 import Fit.FitActivity;
 import Fit.FitDatabase;
-import Fit.FitRecord;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -45,66 +44,45 @@ public class MultiFileUsage {
                 .reduce(Duration.ZERO, Duration::plus);
     }
 
-    /**
-     * Calculates distance by integrating the recorded speed over timestamp gaps.
-     * FIT speed is expressed in metres per second.
-     */
+    /** Distance of all activities, from their recorded speed. */
     public double totalDistanceKilometers() {
         return activities.stream()
-                .mapToDouble(MultiFileUsage::distanceKilometers)
+                .mapToDouble(FitActivity::recordedDistanceKilometers)
                 .sum();
     }
 
+    /** Prints one line per activity, then the totals. */
     public void printSummary() {
         if (activities.isEmpty()) {
             System.out.println("No FIT files found.");
             return;
         }
-
         for (int index = 0; index < activities.size(); index++) {
-            FitActivity activity = activities.get(index);
-            String intensityFactor = activity.functionalThresholdPower() == null
-                    ? "unavailable"
-                    : String.format(Locale.ROOT, "%.3f", activity.intensityFactor());
-            String trainingStressScore = activity.TSS() == 0.0
-                    ? "unavailable"
-                    : String.format(Locale.ROOT, "%.2f", activity.TSS());
-            System.out.printf("%d. Duration: %s, Distance: %.2f km, NP: %.2f W, IF: %s%n, TSS: %s%n",
-                    index + 1,
-                    FitFileUsage.formatDuration(activity.duration()),
-                    distanceKilometers(activity),
-                    activity.normalizedPower(),
-                    intensityFactor,
-                    trainingStressScore);
+            printActivity(index + 1, activities.get(index));
         }
-        System.out.println("Total time: " + FitFileUsage.formatDuration(totalDuration()));
-        System.out.printf("Total distance: %.2f km%n", totalDistanceKilometers());
-        System.out.printf("Average speed: %.2f km/h%n", totalDistanceKilometers() / (totalDuration().toSeconds() / 3600.0));
+        printTotals();
     }
 
-    public static double distanceKilometers(FitActivity activity) {
-        if (activity == null) {
-            throw new IllegalArgumentException("activity must not be null");
-        }
+    private static void printActivity(int number, FitActivity activity) {
+        String intensityFactor = activity.functionalThresholdPower() == null
+                ? "unavailable"
+                : String.format(Locale.ROOT, "%.3f", activity.intensityFactor());
+        String trainingStressScore = activity.TSS() == 0.0
+                ? "unavailable"
+                : String.format(Locale.ROOT, "%.2f", activity.TSS());
+        System.out.printf("%d. Duration: %s, Distance: %.2f km, NP: %.2f W, IF: %s, TSS: %s%n",
+                number,
+                FitFileUsage.formatDuration(activity.duration()),
+                activity.recordedDistanceKilometers(),
+                activity.normalizedPower(),
+                intensityFactor,
+                trainingStressScore);
+    }
 
-        double meters = 0.0;
-        List<FitRecord> records = activity.records();
-        for (int index = 1; index < records.size(); index++) {
-            FitRecord previous = records.get(index - 1);
-            FitRecord current = records.get(index);
-            if (previous.timestamp() == null || current.timestamp() == null
-                    || previous.speed() == null || current.speed() == null) {
-                continue;
-            }
-
-            long seconds = Duration.between(previous.timestamp(), current.timestamp()).toMillis();
-            if (seconds <= 0) {
-                continue;
-            }
-
-            double averageSpeed = (previous.speed() + current.speed()) / 2.0;
-            meters += averageSpeed * seconds / 1000.0;
-        }
-        return meters / 1000.0;
+    private void printTotals() {
+        double hours = totalDuration().toSeconds() / 3600.0;
+        System.out.println("Total time: " + FitFileUsage.formatDuration(totalDuration()));
+        System.out.printf("Total distance: %.2f km%n", totalDistanceKilometers());
+        System.out.printf("Average speed: %.2f km/h%n", totalDistanceKilometers() / hours);
     }
 }

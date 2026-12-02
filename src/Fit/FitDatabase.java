@@ -255,41 +255,9 @@ public final class FitDatabase {
     private static long insert(Connection connection, String source, FitActivity activity) throws SQLException {
         connection.setAutoCommit(false);
         try {
-            long id;
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "INSERT INTO activities (source, device_name, start_time, end_time, ftp) VALUES (?,?,?,?,?)",
-                    Statement.RETURN_GENERATED_KEYS)) {
-                statement.setString(1, source);
-                statement.setString(2, activity.deviceName());
-                set(statement, 3, millis(activity.startTime()));
-                set(statement, 4, millis(activity.endTime()));
-                set(statement, 5, activity.functionalThresholdPower());
-                statement.executeUpdate();
-                try (ResultSet keys = statement.getGeneratedKeys()) {
-                    keys.next();
-                    id = keys.getLong(1);
-                }
-            }
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "INSERT INTO records VALUES (?,?,?,?,?,?)")) {
-                for (FitRecord record : activity.records()) {
-                    set(statement, 1, id, millis(record.timestamp()), record.power(),
-                            record.heartRate(), record.speed(), record.cadence());
-                    statement.addBatch();
-                }
-                statement.executeBatch();
-            }
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "INSERT INTO laps VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
-                for (FitLap lap : activity.laps()) {
-                    set(statement, 1, id, lap.number(), millis(lap.startTime()), lap.duration().toMillis(),
-                            lap.distanceMeters(), lap.averageSpeed(), lap.maxSpeed(), lap.averagePower(),
-                            lap.maxPower(), lap.averageHeartRate(), lap.maxHeartRate(),
-                            lap.averageCadence(), lap.maxCadence());
-                    statement.addBatch();
-                }
-                statement.executeBatch();
-            }
+            long id = insertActivity(connection, source, activity);
+            insertRecords(connection, id, activity.records());
+            insertLaps(connection, id, activity.laps());
             connection.commit();
             return id;
         } catch (SQLException exception) {
@@ -300,41 +268,103 @@ public final class FitDatabase {
         }
     }
 
+    /** Stores the activity's own row and returns its new database id. */
+    private static long insertActivity(Connection connection, String source, FitActivity activity) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO activities (source, device_name, start_time, end_time, ftp) VALUES (?,?,?,?,?)",
+                Statement.RETURN_GENERATED_KEYS)) {
+            statement.setString(1, source);
+            statement.setString(2, activity.deviceName());
+            set(statement, 3, millis(activity.startTime()));
+            set(statement, 4, millis(activity.endTime()));
+            set(statement, 5, activity.functionalThresholdPower());
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                keys.next();
+                return keys.getLong(1);
+            }
+        }
+    }
+
+    private static void insertRecords(Connection connection, long id, List<FitRecord> records) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO records VALUES (?,?,?,?,?,?)")) {
+            for (FitRecord record : records) {
+                set(statement, 1, id, millis(record.timestamp()), record.power(),
+                        record.heartRate(), record.speed(), record.cadence());
+                statement.addBatch();
+            }
+            statement.executeBatch();
+        }
+    }
+
+    private static void insertLaps(Connection connection, long id, List<FitLap> laps) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO laps VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
+            for (FitLap lap : laps) {
+                set(statement, 1, id, lap.number(), millis(lap.startTime()), lap.duration().toMillis(),
+                        lap.distanceMeters(), lap.averageSpeed(), lap.maxSpeed(), lap.averagePower(),
+                        lap.maxPower(), lap.averageHeartRate(), lap.maxHeartRate(),
+                        lap.averageCadence(), lap.maxCadence());
+                statement.addBatch();
+            }
+            statement.executeBatch();
+        }
+    }
+
     /** Loads one activity by id, or all activities when {@code id} is null. */
     private static List<FitActivity> load(Connection connection, Long id) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            Map<Long, List<FitRecord>> records = loadRecords(statement, id);
+            Map<Long, List<FitLap>> laps = loadLaps(statement, id);
+            return loadActivities(statement, id, records, laps);
+        }
+    }
+
+    /** Recorded samples per activity id (of one activity, or of all when {@code id} is null). */
+    private static Map<Long, List<FitRecord>> loadRecords(Statement statement, Long id) throws SQLException {
         Map<Long, List<FitRecord>> records = new HashMap<>();
+        String filter = id == null ? "" : "WHERE activity_id = " + id;
+        try (ResultSet r = statement.executeQuery(
+                "SELECT * FROM records " + filter + " ORDER BY activity_id, timestamp")) {
+            while (r.next()) {
+                records.computeIfAbsent(r.getLong(1), key -> new ArrayList<>()).add(new FitRecord(
+                        instant(r, 2), integer(r, 3), integer(r, 4), decimal(r, 5), integer(r, 6)));
+            }
+        }
+        return records;
+    }
+
+    /** Laps per activity id (of one activity, or of all when {@code id} is null). */
+    private static Map<Long, List<FitLap>> loadLaps(Statement statement, Long id) throws SQLException {
         Map<Long, List<FitLap>> laps = new HashMap<>();
         String filter = id == null ? "" : "WHERE activity_id = " + id;
-        String where = id == null ? "" : "WHERE id = " + id;
-        try (Statement statement = connection.createStatement()) {
-            try (ResultSet r = statement.executeQuery(
-                    "SELECT * FROM records " + filter + " ORDER BY activity_id, timestamp")) {
-                while (r.next()) {
-                    records.computeIfAbsent(r.getLong(1), key -> new ArrayList<>()).add(new FitRecord(
-                            instant(r, 2), integer(r, 3), integer(r, 4), decimal(r, 5), integer(r, 6)));
-                }
+        try (ResultSet r = statement.executeQuery(
+                "SELECT * FROM laps " + filter + " ORDER BY activity_id, number")) {
+            while (r.next()) {
+                laps.computeIfAbsent(r.getLong(1), key -> new ArrayList<>()).add(new FitLap(
+                        r.getInt(2), instant(r, 3), Duration.ofMillis(r.getLong(4)),
+                        decimal(r, 5), decimal(r, 6), decimal(r, 7), integer(r, 8), integer(r, 9),
+                        integer(r, 10), integer(r, 11), integer(r, 12), integer(r, 13)));
             }
-            try (ResultSet r = statement.executeQuery(
-                    "SELECT * FROM laps " + filter + " ORDER BY activity_id, number")) {
-                while (r.next()) {
-                    laps.computeIfAbsent(r.getLong(1), key -> new ArrayList<>()).add(new FitLap(
-                            r.getInt(2), instant(r, 3), Duration.ofMillis(r.getLong(4)),
-                            decimal(r, 5), decimal(r, 6), decimal(r, 7), integer(r, 8), integer(r, 9),
-                            integer(r, 10), integer(r, 11), integer(r, 12), integer(r, 13)));
-                }
-            }
-            List<FitActivity> activities = new ArrayList<>();
-            try (ResultSet r = statement.executeQuery(
-                    "SELECT id, device_name, start_time, end_time, ftp FROM activities "
-                            + where + " ORDER BY start_time")) {
-                while (r.next()) {
-                    long activityId = r.getLong(1);
-                    activities.add(new FitActivity(r.getString(2), instant(r, 3), instant(r, 4), integer(r, 5),
-                            records.getOrDefault(activityId, List.of()), laps.getOrDefault(activityId, List.of())));
-                }
-            }
-            return activities;
         }
+        return laps;
+    }
+
+    /** The activities (one, or all when {@code id} is null) put together with their records and laps. */
+    private static List<FitActivity> loadActivities(Statement statement, Long id, Map<Long, List<FitRecord>> records,
+                                                    Map<Long, List<FitLap>> laps) throws SQLException {
+        List<FitActivity> activities = new ArrayList<>();
+        String filter = id == null ? "" : "WHERE id = " + id;
+        try (ResultSet r = statement.executeQuery(
+                "SELECT id, device_name, start_time, end_time, ftp FROM activities " + filter + " ORDER BY start_time")) {
+            while (r.next()) {
+                long activityId = r.getLong(1);
+                activities.add(new FitActivity(r.getString(2), instant(r, 3), instant(r, 4), integer(r, 5),
+                        records.getOrDefault(activityId, List.of()), laps.getOrDefault(activityId, List.of())));
+            }
+        }
+        return activities;
     }
 
     private static Long millis(Instant instant) {

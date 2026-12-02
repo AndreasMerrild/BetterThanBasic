@@ -1,13 +1,14 @@
 package Fit;
 
-import java.time.Instant;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 /**
- * The activity data extracted from a FIT file.
+ * The activity data extracted from a FIT (or GoldenCheetah) file, and the numbers worked out from it.
  */
 public record FitActivity(
         String deviceName,
@@ -18,6 +19,7 @@ public record FitActivity(
         List<FitLap> laps) {
 
     private static final double METERS_PER_SECOND_TO_KILOMETERS_PER_HOUR = 3.6;
+    private static final int NORMALIZED_POWER_WINDOW_SECONDS = 30;
 
     public FitActivity {
         records = List.copyOf(records);
@@ -40,56 +42,73 @@ public record FitActivity(
         return Duration.between(startTime, endTime);
     }
 
-    public double VI(){
-        if (functionalThresholdPower == null || functionalThresholdPower <= 0) {
-            return 0.0;
-        }
-        if (normalizedPower() <= 0) {
-            return 0.0;
-        }
-        return normalizedPower()/averagePower();
+    /** Distance in km from the head unit's laps when it recorded them, otherwise from the recorded speed. */
+    public double distanceKilometers() {
+        double lapMeters = laps.stream()
+                .map(FitLap::distanceMeters)
+                .filter(Objects::nonNull)
+                .mapToDouble(Double::doubleValue)
+                .sum();
+        return lapMeters > 0 ? lapMeters / 1000.0 : recordedDistanceKilometers();
     }
 
-    public double TSS(){
-        if (startTime == null || endTime == null) {
-            return 0.0;
+    /** Distance in km by integrating the recorded speed (m/s) over the time between samples. */
+    public double recordedDistanceKilometers() {
+        double meters = 0.0;
+        for (int index = 1; index < records.size(); index++) {
+            FitRecord previous = records.get(index - 1);
+            FitRecord current = records.get(index);
+            if (previous.timestamp() == null || current.timestamp() == null
+                    || previous.speed() == null || current.speed() == null) {
+                continue;
+            }
+            long millis = Duration.between(previous.timestamp(), current.timestamp()).toMillis();
+            if (millis <= 0) {
+                continue;
+            }
+            double averageSpeed = (previous.speed() + current.speed()) / 2.0;
+            meters += averageSpeed * millis / 1000.0;
         }
-        double trainingStressScore = 0.0;
-        if(averagePower()==null || averagePower()<=0){
-            return 0.0;
-        }
-        if (functionalThresholdPower != null && functionalThresholdPower > 0) {
-            trainingStressScore = ((duration().toSeconds()*normalizedPower()*intensityFactor())/(functionalThresholdPower*3600))*100;
-        }
-        return trainingStressScore;
+        return meters / 1000.0;
     }
 
-    public double intensityFactor(){
-        if (functionalThresholdPower == null || functionalThresholdPower <= 0) {
+    /** Variability index: normalized power / average power (0 without FTP or power data). */
+    public double VI() {
+        if (!hasFunctionalThresholdPower() || normalizedPower() <= 0) {
+            return 0.0;
+        }
+        return normalizedPower() / averagePower();
+    }
+
+    /** Training stress score (0 without FTP or power data). */
+    public double TSS() {
+        if (startTime == null || endTime == null || averagePower() == null || averagePower() <= 0
+                || !hasFunctionalThresholdPower()) {
+            return 0.0;
+        }
+        return ((duration().toSeconds() * normalizedPower() * intensityFactor())
+                / (functionalThresholdPower * 3600)) * 100;
+    }
+
+    /** Intensity factor: normalized power / FTP (0 without FTP). */
+    public double intensityFactor() {
+        if (!hasFunctionalThresholdPower()) {
             return 0.0;
         }
         return normalizedPower() / functionalThresholdPower;
     }
-    public double normalizedPower(){
-        if ((startTime == null || endTime == null)||(averagePower()==null)) {
+
+    /** Normalized power: the fourth-power mean of the 30-second rolling average power. */
+    public double normalizedPower() {
+        if (startTime == null || endTime == null || averagePower() == null) {
             return 0.0;
         }
-        records.stream().map(FitRecord::power).toList();
-
-            double normalizedPower = 0.0;
-            List<Double> rolling30sAveragePower = rolling30SecondAveragePower();
-            if (rolling30sAveragePower.isEmpty()) {
-                return 0.0;
-            }
-            List<Double> poweredValues = new ArrayList<>();
-            for (Double rollingAvgPwr : rolling30sAveragePower) {
-                rollingAvgPwr = Math.pow(rollingAvgPwr, 4);
-                poweredValues.add(rollingAvgPwr);
-            }
-            double rollingAvgPwrValues = average(poweredValues);
-            normalizedPower = Math.pow(rollingAvgPwrValues, 0.25);
-
-        return normalizedPower;
+        List<Double> rollingAverages = rolling30SecondAveragePower();
+        if (rollingAverages.isEmpty()) {
+            return 0.0;
+        }
+        List<Double> fourthPowers = rollingAverages.stream().map(power -> Math.pow(power, 4)).toList();
+        return Math.pow(average(fourthPowers), 0.25);
     }
 
     public Double averagePower() {
@@ -105,35 +124,33 @@ public record FitActivity(
                 .filter(record -> record.timestamp() != null && record.power() != null)
                 .sorted(Comparator.comparing(FitRecord::timestamp))
                 .toList();
-
         if (powerRecords.isEmpty()) {
             return List.of();
         }
 
+        Instant firstFullWindow = powerRecords.get(0).timestamp().plusSeconds(NORMALIZED_POWER_WINDOW_SECONDS);
         List<Double> averages = new ArrayList<>();
         for (int endIndex = 0; endIndex < powerRecords.size(); endIndex++) {
-            FitRecord end = powerRecords.get(endIndex);
-            Instant windowStart = end.timestamp().minusSeconds(30);
-            int startIndex = endIndex;
-
-            while (startIndex > 0
-                    && !powerRecords.get(startIndex - 1).timestamp().isBefore(windowStart)) {
-                startIndex--;
-            }
-
-            if (Duration.between(powerRecords.get(0).timestamp(), end.timestamp())
-                    .compareTo(Duration.ofSeconds(30)) < 0) {
+            Instant end = powerRecords.get(endIndex).timestamp();
+            if (end.isBefore(firstFullWindow)) {
                 continue;
             }
-
-            averages.add(average(
-                    powerRecords.subList(startIndex, endIndex + 1)
-                            .stream()
-                            .map(FitRecord::power)
-                            .toList()
-            ));
+            int startIndex = windowStartIndex(powerRecords, endIndex);
+            averages.add(average(powerRecords.subList(startIndex, endIndex + 1).stream()
+                    .map(FitRecord::power)
+                    .toList()));
         }
         return List.copyOf(averages);
+    }
+
+    /** First record that is at most 30 seconds before the record at {@code endIndex}. */
+    private static int windowStartIndex(List<FitRecord> powerRecords, int endIndex) {
+        Instant windowStart = powerRecords.get(endIndex).timestamp().minusSeconds(NORMALIZED_POWER_WINDOW_SECONDS);
+        int startIndex = endIndex;
+        while (startIndex > 0 && !powerRecords.get(startIndex - 1).timestamp().isBefore(windowStart)) {
+            startIndex--;
+        }
+        return startIndex;
     }
 
     public Double averageSpeed() {
@@ -150,12 +167,12 @@ public record FitActivity(
     }
 
     public Integer maxHeartRate() {
-        return records.stream().map(FitRecord::heartRate).filter(hr -> hr != null)
+        return records.stream().map(FitRecord::heartRate).filter(Objects::nonNull)
                 .max(Integer::compare).orElse(null);
     }
 
     public Integer minHeartRate() {
-        return records.stream().map(FitRecord::heartRate).filter(hr -> hr != null)
+        return records.stream().map(FitRecord::heartRate).filter(Objects::nonNull)
                 .min(Integer::compare).orElse(null);
     }
 
@@ -171,9 +188,13 @@ public record FitActivity(
                 .map(FitRecord::heartRate).min(Integer::compare).orElse(null);
     }
 
+    private boolean hasFunctionalThresholdPower() {
+        return functionalThresholdPower != null && functionalThresholdPower > 0;
+    }
+
     private static Double average(List<? extends Number> values) {
         return values.stream()
-                .filter(value -> value != null)
+                .filter(Objects::nonNull)
                 .mapToDouble(Number::doubleValue)
                 .average()
                 .stream()

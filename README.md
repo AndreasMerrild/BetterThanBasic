@@ -74,7 +74,16 @@ All of these are personal data and are ignored by git.
 ## How it is built
 
 - **Backend** (`src/`, Java, no web framework): reads ride files, stores them in SQLite and
-  does **all** calculations. The web server is in `src/Server`.
+  does **all** calculations. One folder per subject:
+
+  | Folder | Holds |
+  |---|---|
+  | `src/Fit` | reading FIT and GoldenCheetah files, the SQLite database, the ride numbers (NP, IF, TSS …), JSON |
+  | `src/Ftp` | FTP from the best 20 minutes, and training zones |
+  | `src/CP` | Critical Power, W′ and PMax |
+  | `src/Application` | best power per duration, ride summaries, graph data, calendar and dashboard, the console app |
+  | `src/Athlete` | the athletes, their data folders and settings, uploading rides |
+  | `src/Server` | only the web server: each handler reads the request, calls the folders above and sends the answer |
 - **Frontend** (`frontend/`, plain HTML/CSS/JavaScript, no packages): only fetches the
   results from the backend and draws them.
 

@@ -10,17 +10,17 @@ import java.util.Map;
  * Objects become {@code Map<String, Object>}, arrays {@code List<Object>}, numbers {@code Double},
  * plus {@code String}, {@code Boolean} and {@code null}.
  */
-public final class Json {
+public final class JsonReader {
     private final String text;
     private int position;
 
-    private Json(String text) {
+    private JsonReader(String text) {
         this.text = text;
     }
 
     /** Parses a whole JSON document (a leading byte-order mark is ignored). */
     public static Object parse(String text) {
-        Json json = new Json(text.startsWith("﻿") ? text.substring(1) : text);
+        JsonReader json = new JsonReader(text.startsWith("﻿") ? text.substring(1) : text);
         Object value = json.value();
         json.skipWhitespace();
         if (json.position != json.text.length()) {

@@ -41,7 +41,7 @@ public final class GoldenCheetahParser {
 
     @SuppressWarnings("unchecked")
     FitActivity parse(String json) {
-        if (!(Json.parse(json) instanceof Map<?, ?> root) || !(root.get("RIDE") instanceof Map<?, ?> rideMap)) {
+        if (!(JsonReader.parse(json) instanceof Map<?, ?> root) || !(root.get("RIDE") instanceof Map<?, ?> rideMap)) {
             throw new IllegalArgumentException("The file is not a GoldenCheetah ride (no RIDE object).");
         }
         Map<String, Object> ride = (Map<String, Object>) rideMap;

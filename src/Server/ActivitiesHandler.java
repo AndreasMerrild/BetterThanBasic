@@ -1,0 +1,74 @@
+package Server;
+
+import Application.RideGraph;
+import Application.RideSummary;
+import Athlete.Athlete;
+import Athlete.Athletes;
+import Fit.FitActivity;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpHandler;
+
+import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * {@code GET /api/activities} — every ride's summary, oldest first;
+ * {@code GET /api/activities/{id}} — one ride's summary with the ids of the rides before and after it;
+ * {@code GET /api/activities/{id}/graph?points=N} — its graph data (see {@link RideGraph}).
+ * The id is the ride's start time in epoch ms.
+ */
+final class ActivitiesHandler implements HttpHandler {
+    private static final int DEFAULT_GRAPH_POINTS = 1000;
+
+    private final Athletes athletes;
+
+    ActivitiesHandler(Athletes athletes) {
+        this.athletes = athletes;
+    }
+
+    @Override
+    public void handle(HttpExchange exchange) throws IOException {
+        Athlete athlete = Http.athlete(exchange, athletes);
+        if (athlete == null) {
+            return;
+        }
+        List<RideSummary> rides = athlete.rides();
+        String[] parts = exchange.getRequestURI().getPath().split("/");
+        if (parts.length == 3) {
+            Http.sendJson(exchange, 200, RideSummary.toMaps(rides));
+            return;
+        }
+        int index = parts.length >= 4 && parts[3].matches("\\d{1,18}")
+                ? RideSummary.indexOf(rides, Long.parseLong(parts[3])) : -1;
+        if (index < 0) {
+            Http.sendError(exchange, 404, "No such training");
+        } else if (parts.length == 4) {
+            sendRide(exchange, rides, index);
+        } else if (parts.length == 5 && parts[4].equals("graph")) {
+            sendGraph(exchange, athlete, rides.get(index));
+        } else {
+            Http.sendError(exchange, 404, "Not found");
+        }
+    }
+
+    private static void sendRide(HttpExchange exchange, List<RideSummary> rides, int index) throws IOException {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("ride", rides.get(index).toMap());
+        result.put("previousId", index > 0 ? rides.get(index - 1).id() : null);
+        result.put("nextId", index < rides.size() - 1 ? rides.get(index + 1).id() : null);
+        Http.sendJson(exchange, 200, result);
+    }
+
+    private static void sendGraph(HttpExchange exchange, Athlete athlete, RideSummary ride) throws IOException {
+        String points = Http.query(exchange, "points");
+        int count = points != null && points.matches("\\d{1,5}") ? Integer.parseInt(points) : DEFAULT_GRAPH_POINTS;
+        FitActivity activity = athlete.activity(ride);
+        if (activity == null) {
+            Http.sendError(exchange, 404, "Not found");
+            return;
+        }
+        Http.sendJson(exchange, 200, RideGraph.build(activity, count));
+    }
+}

@@ -3,20 +3,18 @@ package Application;
 import Fit.FitActivity;
 
 import javax.swing.BorderFactory;
-import javax.swing.JFrame;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
-import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.GraphicsEnvironment;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -31,17 +29,38 @@ import java.util.Objects;
 public final class TableBestPowerNumbers extends JPanel {
     private static final String[] COLUMN_NAMES = {"Duration", "Power", "Power to weight"};
 
+    /** Table over all activities. */
     public TableBestPowerNumbers(List<FitActivity> activities, int weight) {
-        this(activities, weight, null);
+        this(activities, weight, 0);
     }
 
-    public TableBestPowerNumbers(List<FitActivity> activities, int weight, Integer days) {
+    /** Table over the activities of the last {@code days} days (0 = all). */
+    public TableBestPowerNumbers(List<FitActivity> activities, int weight, int days) {
         super(new BorderLayout(0, 4));
-        if (weight <= 0) {
-            throw new IllegalArgumentException("Weight must be greater than zero.");
-        }
+        validateWeight(weight);
+        List<PowerPoint> points = BestPowerNumbers.bestPowerPoints(activities, days);
+        add(points.isEmpty() ? emptyMessage() : new JScrollPane(table(points, weight)), BorderLayout.CENTER);
+        setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        setBackground(Color.WHITE);
+    }
 
-        List<PowerPoint> points = bestPowerPoints(activities, days);
+    public static void showBestPowerTable(FitActivity activity, int weight) {
+        showBestPowerTable(Collections.singletonList(activity), weight);
+    }
+
+    public static void showBestPowerTable(List<FitActivity> activities, int weight) {
+        showBestPowerTable(activities, weight, 0);
+    }
+
+    /** Opens a window with the best power table of the last {@code days} days (0 = all). */
+    public static void showBestPowerTable(List<FitActivity> activities, int weight, int days) {
+        Objects.requireNonNull(activities, "activities");
+        validateWeight(weight);
+        Windows.open("Best power duration table", "the best power table",
+                () -> new TableBestPowerNumbers(activities, weight, days));
+    }
+
+    private static JTable table(List<PowerPoint> points, int weight) {
         JTable table = new JTable(new BestPowerTableModel(points, weight));
         table.setFillsViewportHeight(true);
         table.setRowHeight(22);
@@ -59,56 +78,29 @@ public final class TableBestPowerNumbers extends JPanel {
         rightAligned.setHorizontalAlignment(DefaultTableCellRenderer.RIGHT);
         table.getColumnModel().getColumn(1).setCellRenderer(rightAligned);
         table.getColumnModel().getColumn(2).setCellRenderer(rightAligned);
+        return table;
+    }
 
+    private static JComponent emptyMessage() {
         JLabel emptyLabel = new JLabel("No power data for the requested intervals available.");
         emptyLabel.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
         emptyLabel.setForeground(Color.DARK_GRAY);
-        add(points.isEmpty() ? emptyLabel : new JScrollPane(table), BorderLayout.CENTER);
-        setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
-        setBackground(Color.WHITE);
+        return emptyLabel;
     }
 
-    private static List<PowerPoint> bestPowerPoints(
-            List<FitActivity> activities, Integer days) {
-        return days == null
-                ? BestPowerNumbers.bestPowerPoints(activities)
-                : BestPowerNumbers.bestPowerPoints(activities, days);
-    }
-
-    public static void showBestPowerTable(FitActivity activity, int weight) {
-        showBestPowerTable(Collections.singletonList(activity), weight);
-    }
-
-    public static void showBestPowerTable(List<FitActivity> activities, int weight) {
-        showBestPowerTable(activities, weight, null);
-    }
-
-    public static void showBestPowerTable(List<FitActivity> activities, int weight, Integer days) {
-        Objects.requireNonNull(activities, "activities");
+    private static void validateWeight(int weight) {
         if (weight <= 0) {
             throw new IllegalArgumentException("Weight must be greater than zero.");
         }
-        if (GraphicsEnvironment.isHeadless()) {
-            System.out.println("Cannot display the best power table because Java is running in headless mode.");
-            return;
-        }
-
-        SwingUtilities.invokeLater(() -> {
-            JFrame frame = new JFrame("Best power duration table");
-            frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-            frame.setContentPane(new TableBestPowerNumbers(activities, weight, days));
-            frame.pack();
-            frame.setLocationByPlatform(true);
-            frame.setVisible(true);
-        });
     }
 
+    /** One row per duration: the duration, the power and the power per kg. */
     static final class BestPowerTableModel extends DefaultTableModel {
         BestPowerTableModel(List<PowerPoint> points, int weight) {
             super(COLUMN_NAMES, 0);
             for (PowerPoint point : points) {
                 addRow(new Object[]{
-                        formatDuration((int) point.seconds()),
+                        FitFileUsage.formatInterval((int) point.seconds()),
                         String.format("%.0f W", point.power()),
                         String.format("%.2f W/kg", point.power() / weight)
                 });
@@ -118,16 +110,6 @@ public final class TableBestPowerNumbers extends JPanel {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
-        }
-
-        static String formatDuration(int seconds) {
-            if (seconds < 60) {
-                return seconds + "s";
-            }
-            if (seconds % 3600 == 0) {
-                return seconds / 3600 + "h";
-            }
-            return seconds / 60 + "m";
         }
     }
 }

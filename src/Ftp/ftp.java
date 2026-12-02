@@ -1,74 +1,97 @@
 package Ftp;
 
+/**
+ * Functional Threshold Power: worked out as 95% of the best 20-minute power, plus the seven
+ * training zones based on it.
+ */
 public class ftp {
+    /** FTP = this share of the best 20-minute power (the usual rule of thumb). */
+    public static final double FTP_FACTOR = 0.95;
+    /** Length of the effort FTP is estimated from. */
+    public static final int TEST_SECONDS = 20 * 60;
+    /** Highest 20-minute power accepted as realistic. */
+    private static final double MAX_REALISTIC_POWER = 650;
+    /** Upper limit of the sprint zone. */
+    private static final double MAX_SPRINT_POWER = 2000;
+
+    /** One training zone: its name and power range in watts. */
+    public record Zone(String name, double fromWatts, double toWatts) {
+    }
+
     public String User;
     public Double weigth;
-    public ftp(String user, Double weight){
-        // Constructor for the Ftp.ftp c½lass
+
+    public ftp(String user, Double weight) {
         User = user;
         weigth = weight;
     }
-    public void setWeight(double weight){
-        // Set the weight of the user
+
+    public void setWeight(double weight) {
         weigth = weight;
     }
-    public double getWeight(){
-        // Get the weight of the user
+
+    public double getWeight() {
         return weigth;
     }
-    public void setUser(String user){
-        // Set the user name
+
+    public void setUser(String user) {
         User = user;
     }
-    public String getUser(){
-        // Get the user name
+
+    public String getUser() {
         return User;
     }
 
-    public double ftpCalc(double x){
-        // Take the FTP of the number x
-        if(x> 650||x < 0){
-            // Check if the power is actually possible might need to change as training and nutrition becomes better
+    /** FTP from a best 20-minute power, without any checks. */
+    public static double estimate(double twentyMinutePower) {
+        return twentyMinutePower * FTP_FACTOR;
+    }
+
+    /** Whether a 20-minute power is possible for a human (0 – 650 W). */
+    public static boolean isRealistic(double twentyMinutePower) {
+        return twentyMinutePower >= 0 && twentyMinutePower <= MAX_REALISTIC_POWER;
+    }
+
+    /**
+     * Prints and returns the FTP and zones for a 20-minute test power, or prints a warning and
+     * returns 0 when that power is not realistic.
+     */
+    public double ftpCalc(double twentyMinutePower) {
+        if (!isRealistic(twentyMinutePower)) {
             System.out.println("The specified power is not realistic:");
             return 0.00;
-        }else {
-            // The normal thinking is to take a 20 min test and multiply the amount with 0.95 to get the Functional Threshold Power
-            double ftp = x * 0.95;
-            // prints the FTP out
-            printFtp(ftp);
-            // Also gets the zones out
-            printFTPZone(ftp);
-            return ftp;
+        }
+        double ftp = estimate(twentyMinutePower);
+        printFtp(ftp);
+        printFTPZone(ftp);
+        return ftp;
+    }
+
+    /** Prints the FTP, and the FTP per kg when a weight is set. */
+    public void printFtp(double ftp) {
+        IO.println("The FTP of for " + User + " is " + ftp);
+        if (weigth != null && weigth > 0) {
+            IO.println("The FTP to Weigth ratio is " + ftp / weigth);
         }
     }
 
-    public void printFtp(double x){
-        // Print the FTP of the number x;
-        IO.println(String.format("The FTP of for " + User + " is " + x, x, User));
-        // When choosen without weight then it will be null and thus needs this.
-        if(weigth== null){
-        }
-        // Checks if the weight is larger than zero.
-        else if(weigth > 0) {
-            IO.println(String.format("The FTP to Weigth ratio is " + x / weigth, x / weigth));
+    /** Prints the seven training zones for this FTP. */
+    public void printFTPZone(double ftp) {
+        for (Zone zone : zones(ftp)) {
+            IO.println(String.format("%s: %.2f - %.2f", zone.name(), zone.fromWatts(), zone.toWatts()));
         }
     }
 
-    public void printFTPZone(double x){
-        // Print the FTP zones of the number x
-
-        double ftp = x;
-        double z7 = ftp*7.00;
-        if (z7>2000){
-            z7 = 2000;
-        }
-
-        IO.println(String.format("Zone 1(Rest): %.2f - %.2f", ftp * 0.00, ftp * 0.75));
-        IO.println(String.format("Zone 2(Endurance): %.2f - %.2f", ftp * 0.76, ftp * 0.90));
-        IO.println(String.format("Zone 3(Tempo): %.2f - %.2f", ftp * 0.91, ftp * 1.05));
-        IO.println(String.format("Zone 4(Threshold): %.2f - %.2f", ftp * 1.06, ftp * 1.20));
-        IO.println(String.format("Zone 5(VO2max): %.2f - %.2f", ftp * 1.21, ftp * 1.50));
-        IO.println(String.format("Zone 6(Anaerobic): %.2f - %.2f", ftp * 1.51, ftp * 2.00));
-        IO.println(String.format("Zone 7(Sprint): %.2f - %.2f", ftp * 2.01, z7));
+    /** The seven training zones for this FTP. */
+    public static Zone[] zones(double ftp) {
+        return new Zone[]{
+                new Zone("Zone 1(Rest)", ftp * 0.00, ftp * 0.75),
+                new Zone("Zone 2(Endurance)", ftp * 0.76, ftp * 0.90),
+                new Zone("Zone 3(Tempo)", ftp * 0.91, ftp * 1.05),
+                new Zone("Zone 4(Threshold)", ftp * 1.06, ftp * 1.20),
+                new Zone("Zone 5(VO2max)", ftp * 1.21, ftp * 1.50),
+                new Zone("Zone 6(Anaerobic)", ftp * 1.51, ftp * 2.00),
+                new Zone("Zone 7(Sprint)", ftp * 2.01, Math.min(ftp * 7.00, MAX_SPRINT_POWER)),
+        };
     }
 }

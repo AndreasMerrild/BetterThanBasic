@@ -3,65 +3,79 @@ package Application;
 import CP.cp;
 import Fit.FitActivity;
 import Fit.FitRecord;
+import Ftp.ftp;
 
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
+/**
+ * Best average power (and heart rate) per duration, from one or many activities, and the FTP,
+ * Critical Power, W' and PMax worked out from them. A {@code days} of 0 means all time.
+ */
 public final class BestPowerNumbers {
     private static final int[] BEST_POWER_INTERVALS_SECONDS = {
             1, 2, 3, 4, 5, 10, 15, 20, 25, 30, 45, 60, 90,
             120, 180, 240, 300, 600, 720, 1200, 1800, 2400,
             3600, 7200, 10800
     };
+    /** Power graphs are smoothed with a centred moving average this many seconds wide. */
+    private static final double POWER_SMOOTHING_SECONDS = 3;
 
     private BestPowerNumbers() {
     }
 
-    public static double bestTwentyHist(List<FitActivity> activity) {
-        return bestTwentyHist(activity, null);
+    /** The standard durations (seconds) that best-power numbers are calculated for. */
+    public static int[] intervalsSeconds() {
+        return BEST_POWER_INTERVALS_SECONDS.clone();
     }
 
+    // ---- Thresholds over many activities ----
+
+    /** Estimated FTP (95% of the best 20 minutes) over all activities. */
+    public static double bestTwentyHist(List<FitActivity> activities) {
+        return bestTwentyHist(activities, 0);
+    }
+
+    /** Estimated FTP (95% of the best 20 minutes) over the last {@code days} days. */
     public static double bestTwentyHist(List<FitActivity> activities, int days) {
-        return bestTwentyHist(activities, Integer.valueOf(days));
+        return ftp.estimate(bestPowerHist(activities, ftp.TEST_SECONDS, days));
     }
 
+    /** Critical Power from the best 3 and 20 minutes of the last {@code days} days; 0 when either is missing. */
     public static double criticalPowerHist(List<FitActivity> activities, int days) {
-        double threeMinute = bestPowerHist(activities, 3 * 60, Integer.valueOf(days));
-        double twentyMinute = bestPowerHist(activities, 20 * 60, Integer.valueOf(days));
+        double threeMinute = bestPowerHist(activities, cp.SHORT_EFFORT_SECONDS, days);
+        double twentyMinute = bestPowerHist(activities, cp.LONG_EFFORT_SECONDS, days);
         if (threeMinute <= 0 || twentyMinute <= 0) {
             return 0.0;
         }
         return new cp().calcCP(twentyMinute, threeMinute, 0);
     }
 
+    /** PMax from the best 1 second of the last {@code days} days; 0 when there is no power. */
     public static double pMaxHist(List<FitActivity> activities, int days) {
-        double oneSecond = bestPowerHist(activities, 1, Integer.valueOf(days));
+        double oneSecond = bestPowerHist(activities, 1, days);
         return oneSecond <= 0 ? 0.0 : new cp().calcPMax(oneSecond);
     }
 
+    /** W' from Critical Power and the best 3 minutes of the last {@code days} days; 0 when unavailable. */
     public static double wPrimeHist(List<FitActivity> activities, int days) {
         double criticalPower = criticalPowerHist(activities, days);
-        double threeMinute = bestPowerHist(activities, 3 * 60, Integer.valueOf(days));
+        double threeMinute = bestPowerHist(activities, cp.SHORT_EFFORT_SECONDS, days);
         if (criticalPower <= 0 || threeMinute <= criticalPower) {
             return 0.0;
         }
-        return new cp().calcWPrime(criticalPower, threeMinute, 3 * 60);
+        return new cp().calcWPrime(criticalPower, threeMinute, cp.SHORT_EFFORT_SECONDS);
     }
 
-    private static double bestTwentyHist(List<FitActivity> activities, Integer days) {
-        return bestPowerHist(activities, 20 * 60, days) * 0.95;
-    }
-
-    private static double bestPowerHist(
-            List<FitActivity> activities, int intervalSeconds, Integer days) {
+    /** Highest average power over {@code intervalSeconds} among the activities of the last {@code days} days. */
+    private static double bestPowerHist(List<FitActivity> activities, int intervalSeconds, int days) {
         double best = 0.0;
         for (FitActivity activity : selectActivities(activities, days)) {
             Double power = bestPowerWatts(activity, intervalSeconds);
@@ -72,102 +86,119 @@ public final class BestPowerNumbers {
         return best;
     }
 
-    public static double bestTwenty (FitActivity activity) {
-        double ftp = 0.0;
-        int twentyminutes = 20*60;
-        if(activity.averagePower()==null || activity.duration().toSeconds()<twentyminutes){
+    /** Best 20-minute power of one activity; 0 when it is shorter or has no power. */
+    public static double bestTwenty(FitActivity activity) {
+        if (activity.averagePower() == null || activity.duration().toSeconds() < ftp.TEST_SECONDS) {
             return 0.0;
         }
-        ftp = bestPowerWatts(activity, twentyminutes);
-        return ftp;
+        return bestPowerWatts(activity, ftp.TEST_SECONDS);
     }
 
+    // ---- Points over time, for graphs ----
+
+    /** Power over time (seconds from the start), smoothed over 3 seconds. */
     public static List<PowerPoint> powerPoints(FitActivity activity) {
-        if (activity == null || activity.startTime() == null) {
-            return List.of();
-        }
-
-        List<PowerPoint> points = new ArrayList<>();
-        for (FitRecord record : activity.records()) {
-            if (record.timestamp() != null && record.power() != null) {
-                double seconds = Duration.between(activity.startTime(), record.timestamp()).toMillis() / 1000.0;
-                points.add(new PowerPoint(Math.max(seconds, 0), record.power()));
-            }
-        }
-        points.sort(Comparator.comparingDouble(PowerPoint::seconds));
-        return smooth(points);
+        return smooth(pointsFromStart(activity, FitRecord::power));
     }
 
+    /** Heart rate over time (seconds from the start), as recorded. */
     public static List<PowerPoint> heartRatePoints(FitActivity activity) {
-        if (activity == null || activity.startTime() == null) {
-            return List.of();
-        }
-
-        List<PowerPoint> points = new ArrayList<>();
-        for (FitRecord record : activity.records()) {
-            if (record.timestamp() != null && record.heartRate() != null) {
-                double seconds = Duration.between(activity.startTime(), record.timestamp()).toMillis() / 1000.0;
-                points.add(new PowerPoint(Math.max(seconds, 0), record.heartRate()));
-            }
-        }
-        points.sort(Comparator.comparingDouble(PowerPoint::seconds));
-        return List.copyOf(points);
+        return pointsFromStart(activity, FitRecord::heartRate);
     }
 
+    /** Cadence over time (seconds from the start), as recorded. */
     public static List<PowerPoint> cadencePoints(FitActivity activity) {
+        return pointsFromStart(activity, FitRecord::cadence);
+    }
+
+    /** The recorded values of one measure, at their time from the start (never below 0), in time order. */
+    private static List<PowerPoint> pointsFromStart(FitActivity activity, Function<FitRecord, Integer> measure) {
+        return timedSamples(activity, measure).stream()
+                .map(point -> new PowerPoint(Math.max(point.seconds(), 0), point.power()))
+                .toList();
+    }
+
+    /** The recorded values of one measure at their time from the activity's start, in time order. */
+    private static List<PowerPoint> timedSamples(FitActivity activity, Function<FitRecord, Integer> measure) {
         if (activity == null || activity.startTime() == null) {
             return List.of();
         }
-
         List<PowerPoint> points = new ArrayList<>();
         for (FitRecord record : activity.records()) {
-            if (record.timestamp() != null && record.cadence() != null) {
-                double seconds = Duration.between(activity.startTime(), record.timestamp()).toMillis() / 1000.0;
-                points.add(new PowerPoint(Math.max(seconds, 0), record.cadence()));
+            Integer value = measure.apply(record);
+            if (record.timestamp() != null && value != null) {
+                points.add(new PowerPoint(secondsBetween(activity.startTime(), record.timestamp()), value));
             }
         }
         points.sort(Comparator.comparingDouble(PowerPoint::seconds));
-        return List.copyOf(points);
+        return points;
     }
 
+    private static double secondsBetween(Instant from, Instant to) {
+        return Duration.between(from, to).toMillis() / 1000.0;
+    }
+
+    /** Centred moving average over {@link #POWER_SMOOTHING_SECONDS}. */
+    private static List<PowerPoint> smooth(List<PowerPoint> rawPoints) {
+        List<PowerPoint> smoothed = new ArrayList<>(rawPoints.size());
+        double halfWindow = POWER_SMOOTHING_SECONDS / 2;
+        int left = 0;
+        int right = 0;
+        double powerSum = 0;
+        for (PowerPoint point : rawPoints) {
+            while (right < rawPoints.size() && rawPoints.get(right).seconds() <= point.seconds() + halfWindow) {
+                powerSum += rawPoints.get(right).power();
+                right++;
+            }
+            while (left < right && rawPoints.get(left).seconds() < point.seconds() - halfWindow) {
+                powerSum -= rawPoints.get(left).power();
+                left++;
+            }
+            smoothed.add(new PowerPoint(point.seconds(), powerSum / (right - left)));
+        }
+        return List.copyOf(smoothed);
+    }
+
+    // ---- Best values per duration ----
+
+    /** Best power per standard duration of one activity. */
     public static List<PowerPoint> bestPowerPoints(FitActivity activity) {
         return bestPowerPoints(Collections.singletonList(activity));
     }
 
+    /** Best power-to-weight per standard duration of one activity. */
     public static List<PowerPoint> bestPowerPointsWeight(FitActivity activity, int weight) {
-        if (weight <= 0) {
-            throw new IllegalArgumentException("Weight must be greater than zero.");
-        }
         return bestPowerPointsWeight(Collections.singletonList(activity), weight);
     }
 
+    /** Best power per standard duration over all activities. */
     public static List<PowerPoint> bestPowerPoints(List<FitActivity> activities) {
-        return bestPowerPoints(activities, null, 0);
+        return bestPowerPoints(activities, 0);
     }
 
-    /**
-     * Calculates best power using only activities from the last {@code days} days.
-     * A value of zero includes every activity. The existing overload without
-     * {@code days} remains the all-time calculation.
-     */
+    /** Best power per standard duration over the activities of the last {@code days} days (0 = all). */
     public static List<PowerPoint> bestPowerPoints(List<FitActivity> activities, int days) {
-        return bestPowerPoints(activities, Integer.valueOf(days), 0);
+        return bestPoints(selectActivities(activities, days), 1, BestPowerNumbers::rawPowerPoints);
     }
 
+    /** Best power-to-weight per standard duration over all activities. */
     public static List<PowerPoint> bestPowerPointsWeight(List<FitActivity> activities, int weight) {
-        validateWeight(weight);
-        return bestPowerPoints(activities, null, weight);
+        return bestPowerPointsWeight(activities, weight, 0);
     }
 
-    public static List<PowerPoint> bestPowerPointsWeight(
-            List<FitActivity> activities, int weight, int days) {
+    /** Best power-to-weight per standard duration over the activities of the last {@code days} days (0 = all). */
+    public static List<PowerPoint> bestPowerPointsWeight(List<FitActivity> activities, int weight, int days) {
         validateWeight(weight);
-        return bestPowerPoints(activities, Integer.valueOf(days), weight);
+        return bestPoints(selectActivities(activities, days), weight, BestPowerNumbers::rawPowerPoints);
     }
 
-    /** The standard durations (seconds) that best-power numbers are calculated for. */
-    public static int[] intervalsSeconds() {
-        return BEST_POWER_INTERVALS_SECONDS.clone();
+    /** Highest average heart rate for each standard duration, across all given activities. */
+    public static List<PowerPoint> bestHeartRatePoints(List<FitActivity> activities) {
+        return bestPoints(selectActivities(activities, 0), 1, BestPowerNumbers::heartRatePoints);
+    }
+
+    public static List<PowerPoint> bestHeartRatePoints(FitActivity activity) {
+        return bestHeartRatePoints(Collections.singletonList(activity));
     }
 
     /**
@@ -178,7 +209,7 @@ public final class BestPowerNumbers {
         Map<Integer, Double> curve = new LinkedHashMap<>();
         List<PowerPoint> raw = rawPowerPoints(activity); // built once, reused for every duration
         for (int interval : BEST_POWER_INTERVALS_SECONDS) {
-            Double power = bestPowerWatts(raw, interval);
+            Double power = bestAverage(raw, interval);
             if (power != null) {
                 curve.put(interval, power);
             }
@@ -186,55 +217,32 @@ public final class BestPowerNumbers {
         return curve;
     }
 
+    /** Best average power of one activity over {@code intervalSeconds}, or null when it is too short. */
     public static Double bestPowerWatts(FitActivity activity, int intervalSeconds) {
         if (activity == null || intervalSeconds <= 0) {
             return null;
         }
-        return bestPowerWatts(rawPowerPoints(activity), intervalSeconds);
+        return bestAverage(rawPowerPoints(activity), intervalSeconds);
     }
 
     private static List<PowerPoint> rawPowerPoints(FitActivity activity) {
-        if (activity == null || activity.startTime() == null) {
-            return List.of();
-        }
-        List<PowerPoint> raw = new ArrayList<>();
-        for (FitRecord record : activity.records()) {
-            if (record.timestamp() != null && record.power() != null) {
-                raw.add(new PowerPoint(
-                        Duration.between(activity.startTime(), record.timestamp()).toMillis() / 1000.0,
-                        record.power()));
-            }
-        }
-        raw.sort(Comparator.comparingDouble(PowerPoint::seconds));
-        return raw;
+        return timedSamples(activity, FitRecord::power);
     }
 
-    /** Highest average heart rate for each standard duration, across all given activities. */
-    public static List<PowerPoint> bestHeartRatePoints(List<FitActivity> activities) {
-        return combineBestPoints(selectActivities(activities, null), 0, BestPowerNumbers::heartRatePoints);
-    }
-
-    public static List<PowerPoint> bestHeartRatePoints(FitActivity activity) {
-        return bestHeartRatePoints(Collections.singletonList(activity));
-    }
-
-    private static List<PowerPoint> combineBestPowerPoints(List<FitActivity> activities, int weight) {
-        return combineBestPoints(activities, weight, BestPowerNumbers::rawPowerPoints);
-    }
-
-    private static List<PowerPoint> combineBestPoints(List<FitActivity> activities, int weight,
-                                                      Function<FitActivity, List<PowerPoint>> samples) {
-        if (activities == null || activities.isEmpty()) {
-            return List.of();
-        }
-        List<List<PowerPoint>> raw = activities.stream().map(samples).toList();
+    /**
+     * For every standard duration, the best average of the samples over all activities, divided by
+     * {@code divisor} (1 for watts, the weight for watts per kg). Durations no activity covers are left out.
+     */
+    private static List<PowerPoint> bestPoints(List<FitActivity> activities, int divisor,
+                                               Function<FitActivity, List<PowerPoint>> samples) {
+        List<List<PowerPoint>> perActivity = activities.stream().map(samples).toList();
         List<PowerPoint> result = new ArrayList<>();
         for (int interval : BEST_POWER_INTERVALS_SECONDS) {
             double best = Double.NEGATIVE_INFINITY;
-            for (List<PowerPoint> activityRaw : raw) {
-                Double power = bestPowerWatts(activityRaw, interval);
-                if (power != null) {
-                    best = Math.max(best, weight > 0 ? power / weight : power);
+            for (List<PowerPoint> activitySamples : perActivity) {
+                Double average = bestAverage(activitySamples, interval);
+                if (average != null) {
+                    best = Math.max(best, average / divisor);
                 }
             }
             if (best != Double.NEGATIVE_INFINITY) {
@@ -244,31 +252,25 @@ public final class BestPowerNumbers {
         return List.copyOf(result);
     }
 
-    private static List<PowerPoint> bestPowerPoints(
-            List<FitActivity> activities, Integer days, int weight) {
-        return combineBestPowerPoints(selectActivities(activities, days), weight);
-    }
-
     private static void validateWeight(int weight) {
         if (weight <= 0) {
             throw new IllegalArgumentException("Weight must be greater than zero.");
         }
     }
 
-    private static List<FitActivity> selectActivities(
-            List<FitActivity> activities, Integer days) {
-        if (days != null && days < 0) {
+    /** The activities that started within the last {@code days} days (all of them for 0). */
+    private static List<FitActivity> selectActivities(List<FitActivity> activities, int days) {
+        if (days < 0) {
             throw new IllegalArgumentException("Days must not be negative.");
         }
         if (activities == null || activities.isEmpty()) {
             return List.of();
         }
-        if (days == null || days == 0) {
+        if (days == 0) {
             return List.copyOf(activities);
         }
-        Clock clock = Clock.systemUTC();
-        Instant now = clock.instant();
-        Instant cutoff = now.minus(Duration.ofDays(days.longValue()));
+        Instant now = Instant.now();
+        Instant cutoff = now.minus(Duration.ofDays(days));
         return activities.stream()
                 .filter(activity -> activity != null
                         && activity.startTime() != null
@@ -277,66 +279,48 @@ public final class BestPowerNumbers {
                 .toList();
     }
 
-    private static Double bestPowerWatts(List<PowerPoint> raw, int intervalSeconds) {
-        if (raw.size() < 2 || raw.get(raw.size() - 1).seconds() < intervalSeconds) {
+    /**
+     * Highest time-weighted average of the samples over any window of {@code intervalSeconds}
+     * (each sample holds until the next one), or null when the samples cover less than that.
+     */
+    private static Double bestAverage(List<PowerPoint> samples, int intervalSeconds) {
+        if (samples.size() < 2 || samples.get(samples.size() - 1).seconds() < intervalSeconds) {
             return null;
         }
-
-        double[] integral = new double[raw.size()];
-        for (int index = 1; index < raw.size(); index++) {
-            PowerPoint previous = raw.get(index - 1);
-            PowerPoint current = raw.get(index);
-            integral[index] = integral[index - 1]
-                    + previous.power() * (current.seconds() - previous.seconds());
-        }
-
+        double[] integral = runningIntegral(samples);
         double best = Double.NEGATIVE_INFINITY;
         int startIndex = 0;
-        for (int endIndex = 0; endIndex < raw.size(); endIndex++) {
-            PowerPoint end = raw.get(endIndex);
+        for (int endIndex = 0; endIndex < samples.size(); endIndex++) {
+            PowerPoint end = samples.get(endIndex);
             double windowStart = end.seconds() - intervalSeconds;
-            if (windowStart < 0 || windowStart < raw.get(0).seconds()) {
+            if (windowStart < 0 || windowStart < samples.get(0).seconds()) {
                 continue;
             }
-
-            while (startIndex + 1 < raw.size()
-                    && raw.get(startIndex + 1).seconds() <= windowStart) {
+            while (startIndex + 1 < samples.size() && samples.get(startIndex + 1).seconds() <= windowStart) {
                 startIndex++;
             }
-            if (startIndex >= raw.size() - 1) {
+            if (startIndex >= samples.size() - 1) {
                 continue;
             }
-            PowerPoint sample = raw.get(startIndex);
-            double weightedPower = integral[endIndex]
-                    - integral[startIndex]
+            PowerPoint sample = samples.get(startIndex);
+            double area = integral[endIndex] - integral[startIndex]
                     - sample.power() * (windowStart - sample.seconds());
             double coveredSeconds = end.seconds() - windowStart;
             if (coveredSeconds >= intervalSeconds) {
-                best = Math.max(best, weightedPower / coveredSeconds);
+                best = Math.max(best, area / coveredSeconds);
             }
         }
         return best == Double.NEGATIVE_INFINITY ? null : best;
     }
 
-    private static List<PowerPoint> smooth(List<PowerPoint> rawPoints) {
-        List<PowerPoint> smoothed = new ArrayList<>(rawPoints.size());
-        double halfWindow = 1.5;
-        int left = 0;
-        int right = 0;
-        double powerSum = 0;
-        for (PowerPoint point : rawPoints) {
-            double lowerBound = point.seconds() - halfWindow;
-            double upperBound = point.seconds() + halfWindow;
-            while (right < rawPoints.size() && rawPoints.get(right).seconds() <= upperBound) {
-                powerSum += rawPoints.get(right).power();
-                right++;
-            }
-            while (left < right && rawPoints.get(left).seconds() < lowerBound) {
-                powerSum -= rawPoints.get(left).power();
-                left++;
-            }
-            smoothed.add(new PowerPoint(point.seconds(), powerSum / (right - left)));
+    /** integral[i] = the area under the samples from the first one up to sample i. */
+    private static double[] runningIntegral(List<PowerPoint> samples) {
+        double[] integral = new double[samples.size()];
+        for (int index = 1; index < samples.size(); index++) {
+            PowerPoint previous = samples.get(index - 1);
+            PowerPoint current = samples.get(index);
+            integral[index] = integral[index - 1] + previous.power() * (current.seconds() - previous.seconds());
         }
-        return List.copyOf(smoothed);
+        return integral;
     }
 }

@@ -120,3 +120,7 @@
   - W' depletion score
   - W' balance
   - left/right balance
+- Map the ride. use Leaflet to show the route on a map.
+  - use the gps data to show the route on a map.
+  - show the elevation profile of the ride.
+  - show the laps on the map when chosen to view the lap data.
