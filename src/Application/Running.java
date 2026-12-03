@@ -287,7 +287,7 @@ public class Running {
     private void printCriticalPower(List<FitActivity> activities, int days) {
         double criticalPower = BestPowerNumbers.criticalPowerHist(activities, days);
         if (criticalPower <= 0) {
-            System.out.println("Critical Power is unavailable: efforts of 2 - 3:20 minutes and 12 - 20 minutes are required.");
+            System.out.println("Critical Power is unavailable: both a 3-minute and 20-minute power effort are required.");
         } else {
             System.out.println("The Critical Power is: " + criticalPower + " W");
         }

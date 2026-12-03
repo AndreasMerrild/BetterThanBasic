@@ -49,24 +49,17 @@ public final class BestPowerNumbers {
     }
 
     /**
-     * Critical Power and W' from the envelope of the best 2 – 3:20 and 12 – 20 minute efforts of the last
-     * {@code days} days (see {@link cp#fit}); null when either window has no effort.
+     * Critical Power from the best 3 and 20 minutes of the last {@code days} days, as the console app
+     * has always worked it out ({@link cp#calcCP}); 0 when either effort is missing or the 3 minutes is
+     * not above the 20 minutes. (The dashboard uses the envelope fit, {@link cp#fit}, instead.)
      */
-    public static cp.Fit criticalPowerFit(List<FitActivity> activities, int days) {
-        Map<Integer, Double> bests = new LinkedHashMap<>();
-        for (int seconds : cp.ENVELOPE_SECONDS) {
-            double power = bestPowerHist(activities, seconds, days);
-            if (power > 0) {
-                bests.put(seconds, power);
-            }
-        }
-        return cp.fit(bests);
-    }
-
-    /** Critical Power of {@link #criticalPowerFit}; 0 when it cannot be fitted. */
     public static double criticalPowerHist(List<FitActivity> activities, int days) {
-        cp.Fit fit = criticalPowerFit(activities, days);
-        return fit == null ? 0.0 : fit.criticalPower();
+        double threeMinute = bestPowerHist(activities, cp.SHORT_EFFORT_SECONDS, days);
+        double twentyMinute = bestPowerHist(activities, cp.LONG_EFFORT_SECONDS, days);
+        if (threeMinute <= 0 || twentyMinute <= 0 || threeMinute <= twentyMinute) {
+            return 0.0;
+        }
+        return new cp().calcCP(twentyMinute, threeMinute, 0);
     }
 
     /** PMax from the best 1 second of the last {@code days} days; 0 when there is no power. */
@@ -75,10 +68,14 @@ public final class BestPowerNumbers {
         return oneSecond <= 0 ? 0.0 : new cp().calcPMax(oneSecond);
     }
 
-    /** W' of {@link #criticalPowerFit}; 0 when it cannot be fitted. */
+    /** W' from Critical Power and the best 3 minutes of the last {@code days} days; 0 when unavailable. */
     public static double wPrimeHist(List<FitActivity> activities, int days) {
-        cp.Fit fit = criticalPowerFit(activities, days);
-        return fit == null ? 0.0 : fit.wPrime();
+        double criticalPower = criticalPowerHist(activities, days);
+        double threeMinute = bestPowerHist(activities, cp.SHORT_EFFORT_SECONDS, days);
+        if (criticalPower <= 0 || threeMinute <= criticalPower) {
+            return 0.0;
+        }
+        return new cp().calcWPrime(criticalPower, threeMinute, cp.SHORT_EFFORT_SECONDS);
     }
 
     /** Highest average power over {@code intervalSeconds} among the activities of the last {@code days} days. */

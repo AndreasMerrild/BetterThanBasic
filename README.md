@@ -72,8 +72,19 @@ Then open <http://localhost:8080>. Stop it with `docker compose down`.
 - **Athletes** – in the same menu, switch between athletes, add new ones or rename them.
   Each athlete has their own rides.
 
-There is also an older console app (run `Main`) for FTP zones, single-ride analysis,
-best power numbers and Critical Power.
+### Console app
+
+The original console app (`Main`) still works on the same `training.db`: FTP zones from a
+20-minute test, analysing one ride (summary, laps, graphs and tables) and analysing every stored
+ride (best power, FTP, Critical Power from the best 3 + 20 min, PMax, W′, best heart rate).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run-console.ps1
+```
+
+Or `.\gradlew runConsole`, or the **FTPCalc** run configuration in IntelliJ. IntelliJ needs to
+know the project is built with Gradle: if it still shows it as a Maven project, open
+`build.gradle.kts` and choose **Load Gradle Project** (or right-click it → *Link Gradle Project*).
 
 ## Where your data is
 
