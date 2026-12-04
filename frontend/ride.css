@@ -47,3 +47,51 @@
 .ride-tooltip-row { display: flex; align-items: center; gap: 6px; line-height: 1.6; }
 .ride-tooltip-row .key { width: 12px; height: 2px; border-radius: 1px; }
 .ride-tooltip-row strong { color: var(--ink); font-variant-numeric: tabular-nums; min-width: 64px; }
+
+/* ---------- Tabs: Graphs | Laps ---------- */
+.ride-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 10px 20px 0;
+    border-bottom: 1px solid var(--line);
+}
+.ride-tabs button {
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    padding: 6px 14px 7px;
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: -1px;
+}
+.ride-tabs button:hover { color: var(--ink); }
+.ride-tabs button[aria-selected="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--red); }
+.ride-charts[hidden], .ride-laps[hidden] { display: none; }
+
+/* ---------- Laps table ---------- */
+.ride-laps { padding: 12px 20px 20px; }
+.ride-laps .table-wrap { overflow-x: auto; }
+.laps { border-collapse: collapse; width: 100%; font-size: 13px; }
+.laps th {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: right;
+    border-bottom: 1px solid var(--line);
+    padding: 6px 10px;
+    white-space: nowrap;
+}
+.laps th:first-child, .laps td:first-child { text-align: left; }
+.laps td {
+    text-align: right;
+    padding: 6px 10px;
+    border-bottom: 1px solid #efefef;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.laps tbody tr:hover { background: #fafafa; }
+.laps th small { font-weight: 400; }
+.laps .group-start { border-left: 1px solid #e6e6e6; }
+.laps tfoot td { border-top: 2px solid var(--line); border-bottom: none; font-weight: 600; background: #fafafa; }
+.laps .muted { color: #bbb; }
+.laps-note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }

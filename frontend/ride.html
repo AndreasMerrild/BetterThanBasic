@@ -41,7 +41,17 @@
 
 <main class="ride-page">
     <dl class="ride-stats" id="ride-stats"></dl>
-    <section class="ride-charts" id="ride-charts"></section>
+    <nav class="ride-tabs" role="tablist" aria-label="Ride views">
+        <button type="button" role="tab" id="tab-graphs" aria-controls="ride-charts" data-pane="graphs">Graphs</button>
+        <button type="button" role="tab" id="tab-laps" aria-controls="pane-laps" data-pane="laps">Laps</button>
+    </nav>
+    <section class="ride-charts" id="ride-charts" role="tabpanel" aria-labelledby="tab-graphs"></section>
+    <section class="ride-laps" id="pane-laps" role="tabpanel" aria-labelledby="tab-laps" hidden>
+        <div class="table-wrap">
+            <table class="laps" id="laps-table"></table>
+        </div>
+        <p class="laps-note" id="laps-note"></p>
+    </section>
 </main>
 
 <footer class="footer">

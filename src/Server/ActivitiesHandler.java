@@ -1,6 +1,7 @@
 package Server;
 
 import Application.RideGraph;
+import Application.RideLaps;
 import Application.RideSummary;
 import Athlete.Athlete;
 import Athlete.Athletes;
@@ -16,7 +17,8 @@ import java.util.Map;
 /**
  * {@code GET /api/activities} — every ride's summary, oldest first;
  * {@code GET /api/activities/{id}} — one ride's summary with the ids of the rides before and after it;
- * {@code GET /api/activities/{id}/graph?points=N} — its graph data (see {@link RideGraph}).
+ * {@code GET /api/activities/{id}/graph?points=N} — its graph data (see {@link RideGraph});
+ * {@code GET /api/activities/{id}/laps} — its lap breakdown (see {@link RideLaps}).
  * The id is the ride's start time in epoch ms.
  */
 final class ActivitiesHandler implements HttpHandler {
@@ -48,6 +50,8 @@ final class ActivitiesHandler implements HttpHandler {
             sendRide(exchange, rides, index);
         } else if (parts.length == 5 && parts[4].equals("graph")) {
             sendGraph(exchange, athlete, rides.get(index));
+        } else if (parts.length == 5 && parts[4].equals("laps")) {
+            sendLaps(exchange, athlete, rides.get(index));
         } else {
             Http.sendError(exchange, 404, "Not found");
         }
@@ -70,5 +74,14 @@ final class ActivitiesHandler implements HttpHandler {
             return;
         }
         Http.sendJson(exchange, 200, RideGraph.build(activity, count));
+    }
+
+    private static void sendLaps(HttpExchange exchange, Athlete athlete, RideSummary ride) throws IOException {
+        FitActivity activity = athlete.activity(ride);
+        if (activity == null) {
+            Http.sendError(exchange, 404, "Not found");
+            return;
+        }
+        Http.sendJson(exchange, 200, RideLaps.build(activity));
     }
 }

@@ -58,7 +58,8 @@ Then open <http://localhost:8080>. Stop it with `docker compose down`.
 - **Calendar** – your rides on their dates with distance, time, speed, power and heart rate,
   plus weekly totals. Scroll to load earlier or later weeks.
 - **Ride page** – click a ride to see all its numbers and graphs of power, heart rate,
-  speed and cadence. Hover a graph to read the values.
+  speed and cadence. Hover a graph to read the values. The **Laps** tab breaks the ride
+  down lap by lap: time, distance, speed, power (average, NP, max), IF, TSS, heart rate and cadence.
 - **Dashboard** – your best power for every duration (1 s – 3 h) for the last 7, 42, 90 or
   365 days, all time or custom dates, compared with your best ever. Also shows an
   estimated FTP (95% of your best 20 minutes) or Critical Power (GoldenCheetah's envelope
@@ -128,6 +129,7 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `GET /api/activities` | all ride summaries |
 | `GET /api/activities/{id}` | one ride, with the previous and next ride |
 | `GET /api/activities/{id}/graph?points=N` | graph data for one ride |
+| `GET /api/activities/{id}/laps` | lap breakdown for one ride |
 | `POST /api/upload?name=<file>` | upload a `.fit` or `.json` file |
 | `POST /api/reload` | re-read the database |
 | `POST /api/athletes?name=` | add an athlete |
