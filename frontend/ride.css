@@ -95,3 +95,53 @@
 .laps tfoot td { border-top: 2px solid var(--line); border-bottom: none; font-weight: 600; background: #fafafa; }
 .laps .muted { color: #bbb; }
 .laps-note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+
+/* Lap rows can be selected to zoom the graph below the table. */
+.laps tbody tr, .laps tfoot tr { cursor: pointer; }
+.laps tbody tr:focus-visible, .laps tfoot tr:focus-visible { outline: 2px solid var(--red); outline-offset: -2px; }
+.laps tr.selected td { background: #fdecef; }
+.laps tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--red); font-weight: 600; }
+
+/* ---------- One graph for the selected lap (or the whole ride) ---------- */
+.lap-graph { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+.lap-graph-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.lap-graph-head h2 { margin: 0; font-size: 15px; }
+.lap-graph-reset {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 2px 10px;
+    font-size: 12px;
+    color: var(--ink);
+}
+.lap-graph-reset:hover { border-color: var(--red); color: var(--red); }
+.lap-graph-hint { font-size: 12px; color: var(--muted); }
+
+.metric-toggles { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
+.metric-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 3px 10px 3px 8px;
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+    background: #fff;
+}
+.metric-toggle input { margin: 0; accent-color: var(--ink); }
+.metric-toggle .swatch { width: 14px; height: 3px; border-radius: 2px; }
+.metric-toggle.off { color: var(--muted); }
+.metric-toggle.off .swatch { opacity: .35; }
+.metric-toggle small { color: var(--muted); }
+
+.combined-chart { position: relative; min-height: 80px; color: var(--muted); font-size: 13px; }
+.combined-chart svg { display: block; overflow: visible; }
+.combined-chart .grid { stroke: #ececec; stroke-width: 1; }
+.combined-chart .baseline { stroke: #bdbdbd; stroke-width: 1; }
+.combined-chart .lap { stroke: #9a9a9a; stroke-width: 1; stroke-dasharray: 3 3; }
+.combined-chart .tick { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.combined-chart .crosshair { stroke: #333; stroke-width: 1; }
+.combined-chart .hover-dot { stroke: #fff; stroke-width: 2; }
+.combined-chart .hit { cursor: crosshair; }

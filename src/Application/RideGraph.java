@@ -24,6 +24,8 @@ public final class RideGraph {
     public static final int MIN_POINTS = 50;
     public static final int MAX_POINTS = 4000;
     private static final int POWER_SMOOTHING_SECONDS = 3;
+    /** Holes in the recording up to this long are drawn as a line; longer ones (real pauses) break it. */
+    private static final double BRIDGE_SECONDS = 10;
 
     private RideGraph() {
     }
@@ -42,33 +44,64 @@ public final class RideGraph {
      * @param points how many points to return per series (usually the graph's width in pixels)
      */
     public static Map<String, Object> build(FitActivity activity, int points) {
+        return build(activity, points, null, null);
+    }
+
+    /**
+     * Graph data for part of the ride, e.g. one lap: only the time from {@code fromSeconds} to
+     * {@code toSeconds} after the start (null = from the start / to the end). Point times stay in
+     * seconds from the start of the ride, and the averages and maxima are for that part only.
+     * Power is smoothed over the whole ride first, so the part's first seconds are smoothed correctly.
+     */
+    public static Map<String, Object> build(FitActivity activity, int points, Double fromSeconds, Double toSeconds) {
         List<FitRecord> records = timedRecords(activity);
         if (records.isEmpty()) {
-            return graph(0, List.of(), List.of(), List.of());
+            return graph(0, 0, 0, List.of(), List.of(), List.of());
         }
 
         Instant first = records.get(0).timestamp();
-        double[] seconds = secondsFrom(first, records);
-        double total = Math.max(seconds[seconds.length - 1], 1);
-        int count = pointCount(points, records.size());
-        int[] bucket = buckets(seconds, total, count);
+        double[] allSeconds = secondsFrom(first, records);
+        double total = Math.max(allSeconds[allSeconds.length - 1], 1);
+        double from = fromSeconds == null ? 0 : Math.max(0, Math.min(fromSeconds, total));
+        double to = toSeconds == null ? total : Math.max(from, Math.min(toSeconds, total));
+        double span = Math.max(to - from, 1);
+
+        // The records inside the window: one run, since they are in time order.
+        int lo = 0;
+        while (lo < allSeconds.length && allSeconds[lo] < from) {
+            lo++;
+        }
+        int hi = lo;
+        while (hi < allSeconds.length && (allSeconds[hi] < to || (toSeconds == null && allSeconds[hi] <= to))) {
+            hi++;
+        }
+        if (hi - lo < 2) {
+            return graph(total, from, to, List.of(), lapStarts(activity, first, from, to), List.of());
+        }
+        double[] seconds = Arrays.copyOfRange(allSeconds, lo, hi);
+        int count = pointCount(points, hi - lo);
+        int[] bucket = buckets(seconds, from, span, count);
 
         List<Map<String, Object>> series = new ArrayList<>();
         for (Measure measure : MEASURES) {
-            Double[] raw = values(records, measure);
+            Double[] allRaw = values(records, measure);
+            Double[] raw = Arrays.copyOfRange(allRaw, lo, hi);
             if (Arrays.stream(raw).noneMatch(v -> v != null && v > 0)) {
-                continue; // nothing recorded for this measure (e.g. no power meter)
+                continue; // nothing recorded for this measure here (e.g. no power meter)
             }
-            Double[] shown = measure.key().equals("power") ? smooth(seconds, raw, POWER_SMOOTHING_SECONDS) : raw;
-            series.add(series(measure, raw, shown, bucket, count));
+            Double[] shown = measure.key().equals("power")
+                    ? Arrays.copyOfRange(smooth(allSeconds, allRaw, POWER_SMOOTHING_SECONDS), lo, hi) : raw;
+            series.add(series(measure, raw, shown, seconds, bucket, count));
         }
-        return graph(total, pointTimes(total, count), lapStarts(activity, first, total), series);
+        return graph(total, from, to, pointTimes(from, span, count), lapStarts(activity, first, from, to), series);
     }
 
-    private static Map<String, Object> graph(double durationSeconds, List<Double> times, List<Double> lapStarts,
-                                             List<Map<String, Object>> series) {
+    private static Map<String, Object> graph(double durationSeconds, double from, double to, List<Double> times,
+                                             List<Double> lapStarts, List<Map<String, Object>> series) {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("durationSeconds", durationSeconds);
+        result.put("from", from); // the shown part, in seconds from the start of the ride
+        result.put("to", to);
         result.put("t", times);
         result.put("lapStarts", lapStarts);
         result.put("series", series);
@@ -97,20 +130,20 @@ public final class RideGraph {
         return Math.min(count, Math.max(2, recordCount));
     }
 
-    /** Point i covers the time from i/count to (i+1)/count of the ride; its time is the middle of that. */
-    private static List<Double> pointTimes(double total, int count) {
+    /** Point i covers the time from i/count to (i+1)/count of the shown part; its time is the middle of that. */
+    private static List<Double> pointTimes(double from, double span, int count) {
         List<Double> times = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            times.add((i + 0.5) * total / count);
+            times.add(from + (i + 0.5) * span / count);
         }
         return times;
     }
 
     /** Which point each record belongs to. */
-    private static int[] buckets(double[] seconds, double total, int count) {
+    private static int[] buckets(double[] seconds, double from, double span, int count) {
         int[] bucket = new int[seconds.length];
         for (int i = 0; i < seconds.length; i++) {
-            bucket[i] = Math.min(count - 1, (int) (seconds[i] / total * count));
+            bucket[i] = Math.max(0, Math.min(count - 1, (int) ((seconds[i] - from) / span * count)));
         }
         return bucket;
     }
@@ -123,13 +156,13 @@ public final class RideGraph {
         return raw;
     }
 
-    /** Where each lap after the first starts, in seconds from the start of the ride. */
-    private static List<Double> lapStarts(FitActivity activity, Instant first, double total) {
+    /** Where each lap starts inside the shown part (not at its very edges), in seconds from the start of the ride. */
+    private static List<Double> lapStarts(FitActivity activity, Instant first, double from, double to) {
         List<Double> lapStarts = new ArrayList<>();
         for (FitLap lap : activity.laps()) {
             if (lap.startTime() != null) {
                 double at = Duration.between(first, lap.startTime()).toMillis() / 1000.0;
-                if (at > 0 && at < total) {
+                if (at > from && at < to) {
                     lapStarts.add(at);
                 }
             }
@@ -137,8 +170,9 @@ public final class RideGraph {
         return lapStarts;
     }
 
-    private static Map<String, Object> series(Measure measure, Double[] raw, Double[] shown, int[] bucket, int count) {
-        List<Double> values = bucketAverages(shown, bucket, count, measure.digits());
+    private static Map<String, Object> series(Measure measure, Double[] raw, Double[] shown, double[] seconds,
+                                              int[] bucket, int count) {
+        List<Double> values = bucketAverages(shown, seconds, bucket, count, measure.digits());
         List<Double> drawn = values.stream().filter(Objects::nonNull).toList();
 
         Map<String, Object> map = new LinkedHashMap<>();
@@ -155,21 +189,53 @@ public final class RideGraph {
         return map;
     }
 
-    /** The average value in each point (null = nothing recorded there: the line breaks). */
-    private static List<Double> bucketAverages(Double[] shown, int[] bucket, int count, int digits) {
+    /**
+     * The average value in each point. A point with no samples in it is bridged (drawn on a straight
+     * line between its neighbours) when the samples on either side are at most {@link #BRIDGE_SECONDS}
+     * apart: that is just a dropped sample, or a point narrower than the recording interval. Longer
+     * holes are real pauses in the recording and stay null, so the line breaks there.
+     */
+    private static List<Double> bucketAverages(Double[] shown, double[] seconds, int[] bucket, int count, int digits) {
         double[] sum = new double[count];
         int[] samples = new int[count];
+        double[] firstSecond = new double[count];
+        double[] lastSecond = new double[count];
         for (int i = 0; i < shown.length; i++) {
             if (shown[i] != null) {
-                sum[bucket[i]] += shown[i];
-                samples[bucket[i]]++;
+                int b = bucket[i];
+                if (samples[b] == 0) {
+                    firstSecond[b] = seconds[i];
+                }
+                lastSecond[b] = seconds[i];
+                sum[b] += shown[i];
+                samples[b]++;
             }
         }
-        List<Double> values = new ArrayList<>(count);
+        Double[] values = new Double[count];
         for (int i = 0; i < count; i++) {
-            values.add(samples[i] == 0 ? null : round(sum[i] / samples[i], digits));
+            values[i] = samples[i] == 0 ? null : sum[i] / samples[i];
         }
-        return values;
+
+        // Bridge short holes between two points that have samples.
+        int previous = -1;
+        for (int i = 0; i < count; i++) {
+            if (values[i] == null) {
+                continue;
+            }
+            if (previous >= 0 && i - previous > 1 && firstSecond[i] - lastSecond[previous] <= BRIDGE_SECONDS) {
+                for (int hole = previous + 1; hole < i; hole++) {
+                    double share = (double) (hole - previous) / (i - previous);
+                    values[hole] = values[previous] + (values[i] - values[previous]) * share;
+                }
+            }
+            previous = i;
+        }
+
+        List<Double> rounded = new ArrayList<>(count);
+        for (Double value : values) {
+            rounded.add(value == null ? null : round(value, digits));
+        }
+        return rounded;
     }
 
     /** Average over every recorded sample, zeros included (matches the training summary). */

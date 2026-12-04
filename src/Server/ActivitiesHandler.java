@@ -17,7 +17,8 @@ import java.util.Map;
 /**
  * {@code GET /api/activities} — every ride's summary, oldest first;
  * {@code GET /api/activities/{id}} — one ride's summary with the ids of the rides before and after it;
- * {@code GET /api/activities/{id}/graph?points=N} — its graph data (see {@link RideGraph});
+ * {@code GET /api/activities/{id}/graph?points=N[&from=S&to=S]} — its graph data, optionally only the
+ *     time from S to S seconds after the start, e.g. one lap (see {@link RideGraph});
  * {@code GET /api/activities/{id}/laps} — its lap breakdown (see {@link RideLaps}).
  * The id is the ride's start time in epoch ms.
  */
@@ -73,7 +74,13 @@ final class ActivitiesHandler implements HttpHandler {
             Http.sendError(exchange, 404, "Not found");
             return;
         }
-        Http.sendJson(exchange, 200, RideGraph.build(activity, count));
+        Http.sendJson(exchange, 200, RideGraph.build(activity, count, seconds(exchange, "from"), seconds(exchange, "to")));
+    }
+
+    /** An optional {@code ?from=} / {@code ?to=} in seconds from the start of the ride, e.g. 2323.5. */
+    private static Double seconds(HttpExchange exchange, String key) {
+        String value = Http.query(exchange, key);
+        return value != null && value.matches("\\d{1,6}(\\.\\d{1,3})?") ? Double.parseDouble(value) : null;
     }
 
     private static void sendLaps(HttpExchange exchange, Athlete athlete, RideSummary ride) throws IOException {

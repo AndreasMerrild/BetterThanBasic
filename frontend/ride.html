@@ -51,6 +51,16 @@
             <table class="laps" id="laps-table"></table>
         </div>
         <p class="laps-note" id="laps-note"></p>
+
+        <section class="lap-graph" aria-labelledby="lap-graph-title">
+            <header class="lap-graph-head">
+                <h2 id="lap-graph-title">Whole ride</h2>
+                <button type="button" class="lap-graph-reset" id="lap-graph-reset" hidden>Show whole ride</button>
+                <span class="lap-graph-hint" id="lap-graph-hint"></span>
+            </header>
+            <div class="metric-toggles" id="metric-toggles" role="group" aria-label="Metrics shown on the graph"></div>
+            <div class="combined-chart" id="combined-chart"></div>
+        </section>
     </section>
 </main>
 

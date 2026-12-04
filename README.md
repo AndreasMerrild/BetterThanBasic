@@ -60,6 +60,8 @@ Then open <http://localhost:8080>. Stop it with `docker compose down`.
 - **Ride page** – click a ride to see all its numbers and graphs of power, heart rate,
   speed and cadence. Hover a graph to read the values. The **Laps** tab breaks the ride
   down lap by lap: time, distance, speed, power (average, NP, max), IF, TSS, heart rate and cadence.
+  Under the table one graph shows the whole ride, or the lap you click, with the metrics you
+  choose (power, heart rate, speed, cadence) drawn together.
 - **Dashboard** – your best power for every duration (1 s – 3 h) for the last 7, 42, 90 or
   365 days, all time or custom dates, compared with your best ever. Also shows an
   estimated FTP (95% of your best 20 minutes) or Critical Power (GoldenCheetah's envelope
@@ -128,7 +130,7 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `GET /api/dashboard?period=7\|42\|90\|365\|all` or `?from=…&to=…` | best power and totals for a period |
 | `GET /api/activities` | all ride summaries |
 | `GET /api/activities/{id}` | one ride, with the previous and next ride |
-| `GET /api/activities/{id}/graph?points=N` | graph data for one ride |
+| `GET /api/activities/{id}/graph?points=N[&from=S&to=S]` | graph data for one ride, or only seconds S–S of it (e.g. a lap) |
 | `GET /api/activities/{id}/laps` | lap breakdown for one ride |
 | `POST /api/upload?name=<file>` | upload a `.fit` or `.json` file |
 | `POST /api/reload` | re-read the database |

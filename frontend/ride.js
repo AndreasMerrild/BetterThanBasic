@@ -88,8 +88,19 @@ const LAP_COLUMNS = [
     ["Max cadence", "rpm", (r) => fixed(r.maxCadence)],
 ];
 
-function lapRow(section, label, values) {
+/** A table row; clicking it (or Enter/Space) shows that lap in the graph, {@code lapNumber} null = whole ride. */
+function lapRow(section, label, values, lapNumber) {
     const tr = section.insertRow();
+    tr.dataset.lap = lapNumber == null ? "" : String(lapNumber);
+    tr.tabIndex = 0;
+    tr.title = lapNumber == null ? "Show the whole ride in the graph" : `Show ${label} in the graph (click again for the whole ride)`;
+    tr.addEventListener("click", () => selectLap(lapNumber === lapState.selected ? null : lapNumber));
+    tr.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            tr.click();
+        }
+    });
     tr.insertCell().textContent = label;
     LAP_COLUMNS.forEach(([, , show, groupStart]) => {
         const cell = tr.insertCell();
@@ -119,8 +130,8 @@ function renderLaps(data) {
         head.append(th);
     }
     const body = table.createTBody();
-    data.laps.forEach((lap) => lapRow(body, `Lap ${lap.number}`, lap));
-    lapRow(table.createTFoot(), "Whole ride", data.total);
+    data.laps.forEach((lap) => lapRow(body, `Lap ${lap.number}`, lap, lap.number));
+    lapRow(table.createTFoot(), "Whole ride", data.total, null);
 
     const notes = [];
     if (data.laps.length === 0) notes.push("This ride has no laps recorded, so only the whole ride is shown.");
@@ -133,12 +144,103 @@ function renderLaps(data) {
 async function loadLaps() {
     el("laps-note").textContent = "Loading laps…";
     try {
-        renderLaps(await apiGet(`/api/activities/${encodeURIComponent(rideId)}/laps`));
+        lapState.data = await apiGet(`/api/activities/${encodeURIComponent(rideId)}/laps`);
+        renderLaps(lapState.data);
+        selectLap(null); // start with the whole ride in the graph
     } catch (error) {
         el("laps-note").textContent = `Could not load laps: ${error.message}`;
         loadedPanes.delete("laps"); // try again next time the tab is opened
     }
 }
+
+// ---------- One graph under the lap table ----------
+
+const METRICS_STORAGE_KEY = "betterthanbasic.lapGraphMetrics";
+
+const lapState = {
+    data: null,       // the /laps answer
+    selected: null,   // selected lap number, null = whole ride
+    graph: null,      // the latest graph data from the server
+    request: 0,       // so a slow answer for an earlier selection is ignored
+    metrics: new Set(JSON.parse(localStorage.getItem(METRICS_STORAGE_KEY) || '["power","hr"]')),
+};
+
+/** Shows a lap (or the whole ride, {@code lapNumber} null) in the graph and marks its row. */
+function selectLap(lapNumber) {
+    lapState.selected = lapNumber;
+    for (const row of el("laps-table").querySelectorAll("tr[data-lap]")) {
+        const selected = row.dataset.lap === (lapNumber == null ? "" : String(lapNumber));
+        row.classList.toggle("selected", selected);
+        row.setAttribute("aria-selected", String(selected));
+    }
+    const lap = lapNumber == null ? null : lapState.data.laps.find((l) => l.number === lapNumber);
+    el("lap-graph-title").textContent = lap
+        ? `Lap ${lap.number} · ${formatClock(lap.startSeconds)} – ${formatClock(lap.startSeconds + lap.durationSeconds)}`
+        : "Whole ride";
+    el("lap-graph-reset").hidden = !lap;
+    loadLapGraph(lap);
+}
+
+async function loadLapGraph(lap) {
+    const container = el("combined-chart");
+    const request = ++lapState.request;
+    container.textContent = "Loading graph…";
+    const params = { points: combinedPlotWidth(container) };
+    if (lap) {
+        params.from = lap.startSeconds.toFixed(3);
+        params.to = (lap.startSeconds + lap.durationSeconds).toFixed(3);
+    }
+    try {
+        const graph = await apiGet(`/api/activities/${encodeURIComponent(rideId)}/graph`, params);
+        if (request !== lapState.request) return;
+        lapState.graph = graph;
+        renderMetricToggles(graph);
+        drawLapGraph();
+    } catch (error) {
+        if (request === lapState.request) container.textContent = `Could not load the graph: ${error.message}`;
+    }
+}
+
+/** One switch per measure the ride has, with that part's average and maximum. */
+function renderMetricToggles(graph) {
+    const box = el("metric-toggles");
+    box.replaceChildren();
+    for (const series of graph.series) {
+        const style = SERIES_STYLE[series.key];
+        const on = lapState.metrics.has(series.key);
+        const label = document.createElement("label");
+        label.className = "metric-toggle" + (on ? "" : " off");
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = on;
+        input.addEventListener("change", () => {
+            if (input.checked) lapState.metrics.add(series.key); else lapState.metrics.delete(series.key);
+            localStorage.setItem(METRICS_STORAGE_KEY, JSON.stringify([...lapState.metrics]));
+            label.classList.toggle("off", !input.checked);
+            drawLapGraph();
+        });
+        const swatch = document.createElement("span");
+        swatch.className = "swatch";
+        swatch.style.background = style.color;
+        const name = document.createElement("span");
+        name.textContent = style.label;
+        const stats = document.createElement("small");
+        stats.textContent = `avg ${fixed(series.average, series.digits)} · max ${fixed(series.max, series.digits)} ${series.unit}`;
+        label.append(input, swatch, name, stats);
+        box.append(label);
+    }
+}
+
+function drawLapGraph() {
+    const graph = lapState.graph;
+    if (!graph) return;
+    const keys = graph.series.map((s) => s.key).filter((key) => lapState.metrics.has(key));
+    el("lap-graph-hint").textContent = keys.length > 1
+        ? "Each line has its own scale – hover the graph to read the values." : "";
+    renderCombinedChart(el("combined-chart"), graph, keys);
+}
+
+el("lap-graph-reset").addEventListener("click", () => selectLap(null));
 
 /** Fetches the ride's summary and neighbours, and fills in everything but the graphs. */
 async function loadRide() {
@@ -193,6 +295,9 @@ window.addEventListener("resize", () => {
     // A new width needs a matching number of points; a hidden graph pane is redrawn when shown.
     resizeTimer = setTimeout(() => {
         if (!el("ride-charts").hidden) loadGraphs(); else loadedPanes.delete("graphs");
+        if (!el("pane-laps").hidden && lapState.data) {
+            loadLapGraph(lapState.data.laps.find((l) => l.number === lapState.selected) || null);
+        }
     }, 200);
 });
 
