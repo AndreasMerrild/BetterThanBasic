@@ -25,7 +25,7 @@ public final class RideGraph {
     public static final int MAX_POINTS = 4000;
     private static final int POWER_SMOOTHING_SECONDS = 3;
     /** Holes in the recording up to this long are drawn as a line; longer ones (real pauses) break it. */
-    private static final double BRIDGE_SECONDS = 10;
+    static final double BRIDGE_SECONDS = 10;
 
     private RideGraph() {
     }
@@ -96,7 +96,7 @@ public final class RideGraph {
         return graph(total, from, to, pointTimes(from, span, count), lapStarts(activity, first, from, to), series);
     }
 
-    private static Map<String, Object> graph(double durationSeconds, double from, double to, List<Double> times,
+    static Map<String, Object> graph(double durationSeconds, double from, double to, List<Double> times,
                                              List<Double> lapStarts, List<Map<String, Object>> series) {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("durationSeconds", durationSeconds);
@@ -109,14 +109,14 @@ public final class RideGraph {
     }
 
     /** The records that have a time, in time order. */
-    private static List<FitRecord> timedRecords(FitActivity activity) {
+    static List<FitRecord> timedRecords(FitActivity activity) {
         return activity.records().stream()
                 .filter(record -> record.timestamp() != null)
                 .sorted(Comparator.comparing(FitRecord::timestamp))
                 .toList();
     }
 
-    private static double[] secondsFrom(Instant first, List<FitRecord> records) {
+    static double[] secondsFrom(Instant first, List<FitRecord> records) {
         double[] seconds = new double[records.size()];
         for (int i = 0; i < records.size(); i++) {
             seconds[i] = Duration.between(first, records.get(i).timestamp()).toMillis() / 1000.0;
@@ -125,13 +125,13 @@ public final class RideGraph {
     }
 
     /** The asked number of points, kept between the limits and never more than there are records (but at least 2). */
-    private static int pointCount(int asked, int recordCount) {
+    static int pointCount(int asked, int recordCount) {
         int count = Math.max(MIN_POINTS, Math.min(asked, MAX_POINTS));
         return Math.min(count, Math.max(2, recordCount));
     }
 
     /** Point i covers the time from i/count to (i+1)/count of the shown part; its time is the middle of that. */
-    private static List<Double> pointTimes(double from, double span, int count) {
+    static List<Double> pointTimes(double from, double span, int count) {
         List<Double> times = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             times.add(from + (i + 0.5) * span / count);
@@ -140,7 +140,7 @@ public final class RideGraph {
     }
 
     /** Which point each record belongs to. */
-    private static int[] buckets(double[] seconds, double from, double span, int count) {
+    static int[] buckets(double[] seconds, double from, double span, int count) {
         int[] bucket = new int[seconds.length];
         for (int i = 0; i < seconds.length; i++) {
             bucket[i] = Math.max(0, Math.min(count - 1, (int) ((seconds[i] - from) / span * count)));
@@ -157,7 +157,7 @@ public final class RideGraph {
     }
 
     /** Where each lap starts inside the shown part (not at its very edges), in seconds from the start of the ride. */
-    private static List<Double> lapStarts(FitActivity activity, Instant first, double from, double to) {
+    static List<Double> lapStarts(FitActivity activity, Instant first, double from, double to) {
         List<Double> lapStarts = new ArrayList<>();
         for (FitLap lap : activity.laps()) {
             if (lap.startTime() != null) {
@@ -195,7 +195,7 @@ public final class RideGraph {
      * apart: that is just a dropped sample, or a point narrower than the recording interval. Longer
      * holes are real pauses in the recording and stay null, so the line breaks there.
      */
-    private static List<Double> bucketAverages(Double[] shown, double[] seconds, int[] bucket, int count, int digits) {
+    static List<Double> bucketAverages(Double[] shown, double[] seconds, int[] bucket, int count, int digits) {
         double[] sum = new double[count];
         int[] samples = new int[count];
         double[] firstSecond = new double[count];

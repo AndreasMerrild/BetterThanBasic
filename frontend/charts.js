@@ -11,6 +11,7 @@ const SERIES_STYLE = {
     hr: { label: "Heart rate", color: "#6250d6" }, // violet: stays apart from power red in the combined graph
     speed: { label: "Speed", color: "#2a78d6" },
     cadence: { label: "Cadence", color: "#199e70" },
+    wbal: { label: "W′ balance", color: "#eb6834" },
 };
 
 const CHART = { height: 110, left: 44, right: 12, top: 6, bottom: 6, axis: 22 };
@@ -234,11 +235,13 @@ function renderCombinedChart(container, graph, keys) {
     const x = (seconds) => COMBINED.left + ((seconds - from) / span) * plotWidth;
     const t = graph.t;
 
-    // Each line's own scale: heart rate from a raised floor, the others from zero.
+    // Each line's own scale: heart rate from a raised floor, the others from zero, or from below zero
+    // when the line goes there (W′ balance can).
     const lines = shown.map((series) => {
         const style = SERIES_STYLE[series.key] || { label: series.key, color: "#666" };
-        const floor = series.key === "hr" ? Math.max(0, Math.floor((series.min - 10) / 20) * 20) : 0;
-        const step = niceStep(Math.max(series.shownMax - floor, 1), 4);
+        let floor = series.key === "hr" ? Math.max(0, Math.floor((series.min - 10) / 20) * 20) : 0;
+        const step = niceStep(Math.max(series.shownMax - Math.min(floor, series.shownMin), 1), 4);
+        if (series.shownMin < floor) floor = Math.floor(series.shownMin / step) * step;
         const top = floor + Math.max(1, Math.ceil((series.shownMax - floor) / step)) * step;
         const y = (v) => plotBottom - ((v - floor) / (top - floor)) * (plotBottom - COMBINED.top);
         return { series, style, floor, step, top, y };

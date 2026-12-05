@@ -42,10 +42,33 @@
 <main class="ride-page">
     <dl class="ride-stats" id="ride-stats"></dl>
     <nav class="ride-tabs" role="tablist" aria-label="Ride views">
+        <button type="button" role="tab" id="tab-summary" aria-controls="pane-summary" data-pane="summary">Summary</button>
         <button type="button" role="tab" id="tab-graphs" aria-controls="ride-charts" data-pane="graphs">Graphs</button>
         <button type="button" role="tab" id="tab-laps" aria-controls="pane-laps" data-pane="laps">Laps</button>
     </nav>
-    <section class="ride-charts" id="ride-charts" role="tabpanel" aria-labelledby="tab-graphs"></section>
+    <section class="ride-summary" id="pane-summary" role="tabpanel" aria-labelledby="tab-summary">
+        <p class="summary-status" id="summary-status">Loading summary…</p>
+        <div class="summary-groups" id="summary-groups"></div>
+
+        <section class="summary-panel" id="wbal-panel" aria-labelledby="wbal-title" hidden>
+            <header class="summary-panel-head">
+                <h2 id="wbal-title">W′ balance</h2>
+                <p id="wbal-note"></p>
+            </header>
+            <div class="combined-chart" id="wbal-chart"></div>
+        </section>
+
+        <section class="summary-panel" id="best-panel" aria-labelledby="best-title" hidden>
+            <header class="summary-panel-head">
+                <h2 id="best-title">Best power</h2>
+                <p>Best average power for each duration, in the whole ride and in each lap.</p>
+            </header>
+            <div class="table-wrap">
+                <table class="laps best-per-lap" id="best-table"></table>
+            </div>
+        </section>
+    </section>
+    <section class="ride-charts" id="ride-charts" role="tabpanel" aria-labelledby="tab-graphs" hidden></section>
     <section class="ride-laps" id="pane-laps" role="tabpanel" aria-labelledby="tab-laps" hidden>
         <div class="table-wrap">
             <table class="laps" id="laps-table"></table>

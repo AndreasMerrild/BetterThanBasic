@@ -39,13 +39,16 @@ function linkNeighbour(elementId, neighbourId) {
     }
 }
 
-// ---------- Tabs: Graphs | Laps ----------
+// ---------- Tabs: Summary | Graphs | Laps ----------
 
-const PANES = { graphs: "ride-charts", laps: "pane-laps" };
+const PANES = { summary: "pane-summary", graphs: "ride-charts", laps: "pane-laps" };
+const PANE_LOADERS = { summary: () => loadSummary(), graphs: () => loadGraphs(), laps: () => loadLaps() };
 const loadedPanes = new Set();
 
+/** The tab in the address (#graphs, #laps); none = Summary, the default. */
 function currentPane() {
-    return location.hash === "#laps" ? "laps" : "graphs";
+    const name = location.hash.slice(1);
+    return name in PANES && name !== "summary" ? name : "summary";
 }
 
 /** Shows one pane, loads its data the first time, and keeps Previous/Next on the same tab. */
@@ -57,14 +60,168 @@ function showPane(name) {
         tab.setAttribute("aria-selected", String(selected));
         tab.tabIndex = selected ? 0 : -1;
     }
-    history.replaceState(null, "", name === "graphs" ? location.pathname + location.search : "#laps");
+    history.replaceState(null, "", name === "summary" ? location.pathname + location.search : `#${name}`);
     for (const id of ["prev-ride", "next-ride"]) {
         const link = el(id);
         if (link.dataset.base) link.href = link.dataset.base + location.hash;
     }
     if (!loadedPanes.has(name)) {
         loadedPanes.add(name);
-        if (name === "graphs") loadGraphs(); else loadLaps();
+        PANE_LOADERS[name]();
+    }
+}
+
+// ---------- Summary pane ----------
+
+const shownValue = (value, digits = 0) => (value == null ? null : fixed(value, digits));
+const kilojoules = (joules) => (joules == null ? null : fixed(joules / 1000, 1));
+
+/** "51 / 49" from the left leg's share in percent. */
+function balanceText(left) {
+    return left == null ? null : `${Math.round(left)} / ${Math.round(100 - left)}`;
+}
+
+/** The metric groups: title, then rows of [label, value or null, unit]. */
+function summaryGroups(analysis) {
+    const m = analysis.metrics;
+    const t = analysis.time;
+    const w = analysis.wPrime;
+    const groups = [
+        ["Time", [
+            ["Elapsed time", formatDuration(t.elapsedSeconds)],
+            ["Riding time", formatDuration(t.ridingSeconds)],
+            ["Time paused", formatDuration(t.pausedSeconds)],
+            ["Distance", shownValue(m.distanceKm, 2), "km"],
+        ]],
+        ["Power", [
+            ["Average power", shownValue(m.avgPower), "W"],
+            ["Max power", shownValue(m.maxPower), "W"],
+            ["Normalized power", shownValue(m.normalizedPower), "W"],
+            ["Variability index", shownValue(m.variabilityIndex, 2)],
+            ["Intensity factor", shownValue(m.intensityFactor, 2)],
+            ["Training stress score", shownValue(m.tss)],
+            ["Left / right balance", balanceText(m.leftBalance), "%"],
+        ], m.ftp ? `IF and TSS use the FTP from the head unit (${m.ftp} W).` : "IF and TSS need an FTP from the head unit."],
+        ["Heart rate", [
+            ["Average heart rate", shownValue(m.avgHeartRate), "bpm"],
+            ["Max heart rate", m.maxHeartRate, "bpm"],
+            ["Min heart rate", m.minHeartRate, "bpm"],
+        ]],
+        ["Cadence", [
+            ["Average cadence", shownValue(m.avgCadence), "rpm"],
+            ["Max cadence", shownValue(m.maxCadence), "rpm"],
+            ["Min cadence", shownValue(m.minCadence), "rpm"],
+        ], "Min cadence counts only pedalling (20 rpm and up)."],
+        ["Speed", [
+            ["Average speed", shownValue(m.avgSpeedKmh, 1), "km/h"],
+            ["Max speed", shownValue(m.maxSpeedKmh, 1), "km/h"],
+        ]],
+    ];
+    if (w.available) {
+        groups.push(["W′ (anaerobic work capacity)", [
+            ["Critical Power", w.criticalPowerWatts, "W"],
+            ["W′", kilojoules(w.wPrimeJoules), "kJ"],
+            ["Deepest W′ depletion", shownValue(w.deepestDepletionPercent), "%"],
+            ["Lowest W′ balance", kilojoules(w.lowestBalanceJoules), "kJ"],
+            ["Work above CP", kilojoules(w.workAboveCpJoules), "kJ"],
+        ], `CP and W′ from your best efforts in the ${w.basedOnDays ? `${w.basedOnDays} days` : "time"} up to this ride (${w.ridesUsed} rides).`]);
+    } else {
+        groups.push(["W′ (anaerobic work capacity)", [
+            ["W′ depletion", null], ["W′ balance", null],
+        ], w.reason]);
+    }
+    return groups;
+}
+
+function renderSummaryGroups(analysis) {
+    const box = el("summary-groups");
+    box.replaceChildren();
+    for (const [title, rows, note] of summaryGroups(analysis)) {
+        const card = document.createElement("section");
+        card.className = "summary-group";
+        const heading = document.createElement("h2");
+        heading.textContent = title;
+        const list = document.createElement("dl");
+        for (const [label, value, unit] of rows) {
+            const dt = document.createElement("dt");
+            dt.textContent = label;
+            const dd = document.createElement("dd");
+            if (value == null) {
+                dd.textContent = "–";
+                dd.classList.add("muted");
+            } else {
+                dd.textContent = value;
+                if (unit) {
+                    const small = document.createElement("small");
+                    small.textContent = ` ${unit}`;
+                    dd.append(small);
+                }
+            }
+            list.append(dt, dd);
+        }
+        if (note) {
+            const p = document.createElement("div");
+            p.className = "group-note";
+            p.textContent = note;
+            list.append(p);
+        }
+        card.append(heading, list);
+        box.append(card);
+    }
+}
+
+function renderBestPerLap(best) {
+    const panel = el("best-panel");
+    panel.hidden = best.durations.length === 0;
+    if (panel.hidden) return;
+    const table = el("best-table");
+    table.replaceChildren();
+    const head = table.createTHead().insertRow();
+    const corner = document.createElement("th");
+    corner.textContent = "Duration";
+    head.append(corner);
+    for (const column of best.columns) {
+        const th = document.createElement("th");
+        th.textContent = column.label;
+        head.append(th);
+    }
+    const body = table.createTBody();
+    for (const seconds of best.durations) {
+        const row = body.insertRow();
+        row.insertCell().textContent = seconds < 60 ? `${seconds} s` : seconds < 3600 ? `${seconds / 60} min` : `${seconds / 3600} h`;
+        for (const column of best.columns) {
+            const cell = row.insertCell();
+            const watts = column.watts[String(seconds)];
+            cell.textContent = watts == null ? "–" : `${fixed(watts)} W`;
+            if (watts == null) cell.classList.add("muted");
+        }
+    }
+}
+
+let summaryData = null;
+
+function drawWPrimeGraph() {
+    const w = summaryData && summaryData.wPrime;
+    el("wbal-panel").hidden = !(w && w.available);
+    if (el("wbal-panel").hidden) return;
+    el("wbal-note").textContent = `How much of your W′ (${fixed(w.wPrimeJoules / 1000, 1)} kJ) was left through the ride, `
+        + `with CP ${w.criticalPowerWatts} W. Below 0 means efforts went beyond what your best efforts so far predict.`;
+    renderCombinedChart(el("wbal-chart"), w.graph, ["wbal"]);
+}
+
+async function loadSummary() {
+    el("summary-status").textContent = "Loading summary…";
+    try {
+        // The W′ graph is drawn at the pane's width, so ask for that many points.
+        const points = combinedPlotWidth(el("pane-summary")) - 40;
+        summaryData = await apiGet(`/api/activities/${encodeURIComponent(rideId)}/analysis`, { points });
+        el("summary-status").textContent = "";
+        renderSummaryGroups(summaryData);
+        drawWPrimeGraph();
+        renderBestPerLap(summaryData.bestPower);
+    } catch (error) {
+        el("summary-status").textContent = `Could not load the summary: ${error.message}`;
+        loadedPanes.delete("summary"); // try again next time the tab is opened
     }
 }
 
@@ -82,10 +239,13 @@ const LAP_COLUMNS = [
     ["Max power", "W", (r) => fixed(r.maxPower)],
     ["IF", "", (r) => fixed(r.intensityFactor, 2)],
     ["TSS", "", (r) => fixed(r.tss)],
+    ["L / R", "%", (r) => balanceText(r.leftBalance)],
     ["Avg HR", "bpm", (r) => fixed(r.avgHeartRate), true],
     ["Max HR", "bpm", (r) => r.maxHeartRate],
+    ["Min HR", "bpm", (r) => r.minHeartRate],
     ["Avg cadence", "rpm", (r) => fixed(r.avgCadence), true],
     ["Max cadence", "rpm", (r) => fixed(r.maxCadence)],
+    ["Min cadence", "rpm", (r) => fixed(r.minCadence)],
 ];
 
 /** A table row; clicking it (or Enter/Space) shows that lap in the graph, {@code lapNumber} null = whole ride. */
@@ -295,6 +455,7 @@ window.addEventListener("resize", () => {
     // A new width needs a matching number of points; a hidden graph pane is redrawn when shown.
     resizeTimer = setTimeout(() => {
         if (!el("ride-charts").hidden) loadGraphs(); else loadedPanes.delete("graphs");
+        if (!el("pane-summary").hidden) drawWPrimeGraph();
         if (!el("pane-laps").hidden && lapState.data) {
             loadLapGraph(lapState.data.laps.find((l) => l.number === lapState.selected) || null);
         }

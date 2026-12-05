@@ -50,6 +50,10 @@ public final class FitDatabase {
             // need every recorded second in memory. "version" lets the owner recompute after changes.
             statement.executeUpdate("CREATE TABLE IF NOT EXISTS summaries ("
                     + "activity_id INTEGER PRIMARY KEY, version INTEGER, json TEXT)");
+            // Added later: the left leg's share of the power per sample, and whether a ride's balance
+            // has been looked up (rides stored before the column existed get it from their file once).
+            addColumnIfMissing(connection, "records", "left_balance", "REAL");
+            addColumnIfMissing(connection, "activities", "balance_checked", "INTEGER DEFAULT 0");
         } catch (SQLException exception) {
             throw new IOException("Could not open training database: " + exception.getMessage(), exception);
         }
@@ -242,6 +246,70 @@ public final class FitDatabase {
         return DriverManager.getConnection(url);
     }
 
+    private static void addColumnIfMissing(Connection connection, String table, String column, String type)
+            throws SQLException {
+        try (Statement statement = connection.createStatement();
+             ResultSet columns = statement.executeQuery("PRAGMA table_info(" + table + ")")) {
+            while (columns.next()) {
+                if (column.equalsIgnoreCase(columns.getString("name"))) {
+                    return;
+                }
+            }
+        }
+        try (Statement statement = connection.createStatement()) {
+            statement.executeUpdate("ALTER TABLE " + table + " ADD COLUMN " + column + " " + type);
+        }
+    }
+
+    /**
+     * The file name a stored ride was imported from, when its left/right balance has not been looked
+     * up yet (it was stored before the database kept the balance); null otherwise.
+     */
+    public String sourceNeedingBalance(long id) throws IOException {
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement(
+                     "SELECT source FROM activities WHERE id = ? AND (balance_checked IS NULL OR balance_checked = 0)")) {
+            statement.setLong(1, id);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? result.getString(1) : null;
+            }
+        } catch (SQLException exception) {
+            throw new IOException("Could not read training database: " + exception.getMessage(), exception);
+        }
+    }
+
+    /**
+     * Saves the left/right balance of a stored ride's samples, read again from its file, and marks the
+     * ride as looked up (also when {@code samples} has no balance, so the file is not read again).
+     */
+    public void storeBalance(long id, List<FitRecord> samples) throws IOException {
+        try (Connection connection = connect()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement update = connection.prepareStatement(
+                    "UPDATE records SET left_balance = ? WHERE activity_id = ? AND timestamp = ?");
+                 PreparedStatement mark = connection.prepareStatement(
+                         "UPDATE activities SET balance_checked = 1 WHERE id = ?")) {
+                for (FitRecord sample : samples) {
+                    if (sample.leftBalance() != null && sample.timestamp() != null) {
+                        update.setDouble(1, sample.leftBalance());
+                        update.setLong(2, id);
+                        update.setLong(3, sample.timestamp().toEpochMilli());
+                        update.addBatch();
+                    }
+                }
+                update.executeBatch();
+                mark.setLong(1, id);
+                mark.executeUpdate();
+                connection.commit();
+            } catch (SQLException exception) {
+                connection.rollback();
+                throw exception;
+            }
+        } catch (SQLException exception) {
+            throw new IOException("Could not write training database: " + exception.getMessage(), exception);
+        }
+    }
+
     private static Long findId(Connection connection, String source) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
                 "SELECT id FROM activities WHERE source = ?")) {
@@ -271,7 +339,8 @@ public final class FitDatabase {
     /** Stores the activity's own row and returns its new database id. */
     private static long insertActivity(Connection connection, String source, FitActivity activity) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
-                "INSERT INTO activities (source, device_name, start_time, end_time, ftp) VALUES (?,?,?,?,?)",
+                "INSERT INTO activities (source, device_name, start_time, end_time, ftp, balance_checked)"
+                        + " VALUES (?,?,?,?,?,1)",
                 Statement.RETURN_GENERATED_KEYS)) {
             statement.setString(1, source);
             statement.setString(2, activity.deviceName());
@@ -288,10 +357,11 @@ public final class FitDatabase {
 
     private static void insertRecords(Connection connection, long id, List<FitRecord> records) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
-                "INSERT INTO records VALUES (?,?,?,?,?,?)")) {
+                "INSERT INTO records (activity_id, timestamp, power, heart_rate, speed, cadence, left_balance)"
+                        + " VALUES (?,?,?,?,?,?,?)")) {
             for (FitRecord record : records) {
                 set(statement, 1, id, millis(record.timestamp()), record.power(),
-                        record.heartRate(), record.speed(), record.cadence());
+                        record.heartRate(), record.speed(), record.cadence(), record.leftBalance());
                 statement.addBatch();
             }
             statement.executeBatch();
@@ -326,10 +396,11 @@ public final class FitDatabase {
         Map<Long, List<FitRecord>> records = new HashMap<>();
         String filter = id == null ? "" : "WHERE activity_id = " + id;
         try (ResultSet r = statement.executeQuery(
-                "SELECT * FROM records " + filter + " ORDER BY activity_id, timestamp")) {
+                "SELECT activity_id, timestamp, power, heart_rate, speed, cadence, left_balance FROM records "
+                        + filter + " ORDER BY activity_id, timestamp")) {
             while (r.next()) {
                 records.computeIfAbsent(r.getLong(1), key -> new ArrayList<>()).add(new FitRecord(
-                        instant(r, 2), integer(r, 3), integer(r, 4), decimal(r, 5), integer(r, 6)));
+                        instant(r, 2), integer(r, 3), integer(r, 4), decimal(r, 5), integer(r, 6), decimal(r, 7)));
             }
         }
         return records;

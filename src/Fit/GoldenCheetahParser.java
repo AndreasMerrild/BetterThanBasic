@@ -28,7 +28,8 @@ public final class GoldenCheetahParser {
     private static final DateTimeFormatter START_TIME = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss");
 
     /** One second of data, as read from the file; null = not recorded. */
-    private record Sample(double secs, Double km, Integer power, Integer heartRate, Double speedKmh, Integer cadence) {
+    private record Sample(double secs, Double km, Integer power, Integer heartRate, Double speedKmh, Integer cadence,
+                          Double leftBalance) {
     }
 
     public FitActivity parse(Path file) throws IOException {
@@ -56,7 +57,8 @@ public final class GoldenCheetahParser {
                             integer(sample.get("WATTS")),
                             positiveInteger(sample.get("HR")), // GoldenCheetah writes 0 when there was no HR signal
                             number(sample.get("KPH")),
-                            integer(sample.get("CAD"))));
+                            integer(sample.get("CAD")),
+                            leftBalance(sample.get("LRBALANCE"))));
                 }
             }
         }
@@ -67,7 +69,7 @@ public final class GoldenCheetahParser {
         List<FitRecord> records = new ArrayList<>(samples.size());
         for (Sample sample : samples) {
             records.add(new FitRecord(at(start, sample.secs()), sample.power(), sample.heartRate(),
-                    sample.speedKmh() == null ? null : sample.speedKmh() / 3.6, sample.cadence()));
+                    sample.speedKmh() == null ? null : sample.speedKmh() / 3.6, sample.cadence(), sample.leftBalance()));
         }
 
         String device = ride.get("DEVICETYPE") instanceof String text && !text.isBlank() ? text.trim() : null;
@@ -159,6 +161,12 @@ public final class GoldenCheetahParser {
 
     private static Integer round(Double value) {
         return value == null ? null : (int) Math.round(value);
+    }
+
+    /** GoldenCheetah stores the left leg's share in percent; 0 (or anything outside 0–100) means not recorded. */
+    private static Double leftBalance(Object value) {
+        Double percent = number(value);
+        return percent == null || percent <= 0 || percent >= 100 ? null : percent;
     }
 
     private static Double number(Object value) {

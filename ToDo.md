@@ -27,10 +27,10 @@
   - [Done] Last 7 days
 - [Done] Add a way of determining the PMax for the Critical Power
 - [Done] Add a way to establish the w´ (watt prime) value for the Critical Power
-- Add a way to establish the w´ balance for the Critical Power
-- Add a way to establish the w´ balance for the Critical Power over time.
-- Add a way to establish the w´ balance for the Critical Power over time with a graph.
-- Add a table of data on each lap in the fit file. (Averages and Max)
+- [Done] Add a way to establish the w´ balance for the Critical Power
+- [Done] Add a way to establish the w´ balance for the Critical Power over time.
+- [Done] Add a way to establish the w´ balance for the Critical Power over time with a graph.
+- [Done] Add a table of data on each lap in the fit file. (Averages and Max)
 
 
 # Training compound
@@ -52,8 +52,8 @@
 
 # Cadence based
 - [Done] Add a way to show the Cadence Graph over the session.
-- Add a way to show the avg cadence, max cadence, and min cadence for the entire session.
-- Add a way to show the avg cadence, max cadence, and min cadence for each lap
+- [Done] Add a way to show the avg cadence, max cadence, and min cadence for the entire session.
+- [Done] Add a way to show the avg cadence, max cadence, and min cadence for each lap
 
 # File loading 
 - [Done] Change the way the program loads fit files to actually load the fit files into a database and then extract the data from the database instead of loading the fit files every time.
@@ -100,9 +100,9 @@
 
 
 # Ride Analysis
-- Add a way to view the Lap data for each lap in the fit file. As a new tab. 
-- Add a way to show the power numbers for each duration of time for each lap in the fit file. As a new tab.
-- Add a view that shows all the metrics.
+- [Done] Add a way to view the Lap data for each lap in the fit file. As a new tab. 
+- [Done] Add a way to show the power numbers for each duration of time for each lap in the fit file. (In the Summary tab.)
+- [Done] Add a view that shows all the metrics. (The Summary tab, the default view of a ride.)
   - avg. power
   - max. power
   - avg. cadence

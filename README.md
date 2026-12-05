@@ -57,11 +57,14 @@ Then open <http://localhost:8080>. Stop it with `docker compose down`.
 
 - **Calendar** – your rides on their dates with distance, time, speed, power and heart rate,
   plus weekly totals. Scroll to load earlier or later weeks.
-- **Ride page** – click a ride to see all its numbers and graphs of power, heart rate,
-  speed and cadence. Hover a graph to read the values. The **Laps** tab breaks the ride
-  down lap by lap: time, distance, speed, power (average, NP, max), IF, TSS, heart rate and cadence.
-  Under the table one graph shows the whole ride, or the lap you click, with the metrics you
-  choose (power, heart rate, speed, cadence) drawn together.
+- **Ride page** – click a ride to open it on the **Summary** tab: elapsed, riding and paused time,
+  distance, every average, maximum and minimum (power, heart rate, cadence, speed), NP, VI, IF,
+  TSS, left/right balance, W′ (Critical Power and W′ from your best efforts in the 90 days up to the
+  ride, the deepest W′ depletion, the lowest W′ balance, work above CP, and a W′ balance graph) and
+  the best power for each duration in the whole ride and in each lap.
+  The **Graphs** tab shows power, heart rate, speed and cadence; hover a graph to read the values.
+  The **Laps** tab breaks the ride down lap by lap, and under the table one graph shows the whole
+  ride, or the lap you click, with the metrics you choose drawn together.
 - **Dashboard** – your best power for every duration (1 s – 3 h) for the last 7, 42, 90 or
   365 days, all time or custom dates, compared with your best ever. Also shows an
   estimated FTP (95% of your best 20 minutes) or Critical Power (GoldenCheetah's envelope
@@ -132,6 +135,7 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `GET /api/activities/{id}` | one ride, with the previous and next ride |
 | `GET /api/activities/{id}/graph?points=N[&from=S&to=S]` | graph data for one ride, or only seconds S–S of it (e.g. a lap) |
 | `GET /api/activities/{id}/laps` | lap breakdown for one ride |
+| `GET /api/activities/{id}/analysis?points=N` | the ride's summary: all metrics, W′ balance, best power per lap |
 | `POST /api/upload?name=<file>` | upload a `.fit` or `.json` file |
 | `POST /api/reload` | re-read the database |
 | `POST /api/athletes?name=` | add an athlete |

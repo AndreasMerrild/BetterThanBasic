@@ -3,6 +3,7 @@ package Athlete;
 import Application.RideSummary;
 import Fit.FitActivity;
 import Fit.FitDatabase;
+import Fit.FitRecord;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -154,7 +155,32 @@ public final class Athlete {
     /** All recorded data of a ride from the list, or null when it is not stored. */
     public FitActivity activity(RideSummary ride) throws IOException {
         Long databaseId = databaseIdByStart.get(ride.id());
-        return databaseId == null ? null : database.load(databaseId);
+        if (databaseId == null) {
+            return null;
+        }
+        addMissingBalance(databaseId);
+        return database.load(databaseId);
+    }
+
+    /**
+     * Rides stored before the database kept the left/right balance get it once from their file in
+     * the uploads folder, when it is there. Rides imported from elsewhere stay without it.
+     */
+    private void addMissingBalance(long databaseId) throws IOException {
+        String source = database.sourceNeedingBalance(databaseId);
+        if (source == null) {
+            return;
+        }
+        Path file = uploads.resolve(source);
+        List<FitRecord> samples = List.of();
+        if (Files.isRegularFile(file)) {
+            try {
+                samples = FitDatabase.parseFile(file).records();
+            } catch (IOException | RuntimeException exception) {
+                System.err.println("Could not read the balance from " + file + ": " + exception.getMessage());
+            }
+        }
+        database.storeBalance(databaseId, samples);
     }
 
     /** Imports every new training file in a folder; returns how many were added. */

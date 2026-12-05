@@ -145,3 +145,44 @@
 .combined-chart .crosshair { stroke: #333; stroke-width: 1; }
 .combined-chart .hover-dot { stroke: #fff; stroke-width: 2; }
 .combined-chart .hit { cursor: crosshair; }
+
+/* ---------- Summary tab ---------- */
+.ride-summary { padding: 14px 20px 24px; }
+.ride-summary[hidden], .ride-stats[hidden] { display: none; }
+.summary-status { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+.summary-status:empty { display: none; }
+
+/* One card per group of metrics (Time, Power, Heart rate …). */
+.summary-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+}
+.summary-group { border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+.summary-group h2 {
+    margin: 0;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background: #fafafa;
+    border-bottom: 1px solid var(--line);
+}
+.summary-group dl { margin: 0; padding: 4px 12px 8px; display: grid; grid-template-columns: 1fr auto; gap: 0 12px; }
+.summary-group dt { font-size: 13px; color: var(--muted); padding: 4px 0; }
+.summary-group dd {
+    margin: 0;
+    padding: 4px 0;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.summary-group dd small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.summary-group dd.muted { color: #bbb; font-weight: 400; }
+.summary-group .group-note { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding-top: 4px; }
+
+.summary-panel { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+.summary-panel[hidden] { display: none; }
+.summary-panel-head h2 { margin: 0; font-size: 15px; }
+.summary-panel-head p { margin: 2px 0 10px; font-size: 12px; color: var(--muted); }
+.best-per-lap tbody tr { cursor: default; }

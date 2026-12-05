@@ -1,5 +1,6 @@
 package Server;
 
+import Application.RideAnalysis;
 import Application.RideGraph;
 import Application.RideLaps;
 import Application.RideSummary;
@@ -19,7 +20,9 @@ import java.util.Map;
  * {@code GET /api/activities/{id}} — one ride's summary with the ids of the rides before and after it;
  * {@code GET /api/activities/{id}/graph?points=N[&from=S&to=S]} — its graph data, optionally only the
  *     time from S to S seconds after the start, e.g. one lap (see {@link RideGraph});
- * {@code GET /api/activities/{id}/laps} — its lap breakdown (see {@link RideLaps}).
+ * {@code GET /api/activities/{id}/laps} — its lap breakdown (see {@link RideLaps});
+ * {@code GET /api/activities/{id}/analysis?points=N} — its summary page: all metrics, W′, best power per lap
+ *     (see {@link RideAnalysis}).
  * The id is the ride's start time in epoch ms.
  */
 final class ActivitiesHandler implements HttpHandler {
@@ -53,6 +56,8 @@ final class ActivitiesHandler implements HttpHandler {
             sendGraph(exchange, athlete, rides.get(index));
         } else if (parts.length == 5 && parts[4].equals("laps")) {
             sendLaps(exchange, athlete, rides.get(index));
+        } else if (parts.length == 5 && parts[4].equals("analysis")) {
+            sendAnalysis(exchange, athlete, rides, rides.get(index));
         } else {
             Http.sendError(exchange, 404, "Not found");
         }
@@ -81,6 +86,19 @@ final class ActivitiesHandler implements HttpHandler {
     private static Double seconds(HttpExchange exchange, String key) {
         String value = Http.query(exchange, key);
         return value != null && value.matches("\\d{1,6}(\\.\\d{1,3})?") ? Double.parseDouble(value) : null;
+    }
+
+    private static void sendAnalysis(HttpExchange exchange, Athlete athlete, List<RideSummary> rides, RideSummary ride)
+            throws IOException {
+        String points = Http.query(exchange, "points");
+        int count = points != null && points.matches("\\d{1,5}") ? Integer.parseInt(points) : DEFAULT_GRAPH_POINTS;
+        FitActivity activity = athlete.activity(ride);
+        if (activity == null) {
+            Http.sendError(exchange, 404, "Not found");
+            return;
+        }
+        Http.sendJson(exchange, 200,
+                RideAnalysis.build(activity, ride, rides, athlete.settings().thresholdDays(), count));
     }
 
     private static void sendLaps(HttpExchange exchange, Athlete athlete, RideSummary ride) throws IOException {

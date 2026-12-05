@@ -68,7 +68,23 @@ public final class FitParser {
         Integer heartRate = record.getHeartRate() == null ? null : record.getHeartRate().intValue();
         Double speed = record.getSpeed() == null ? null : record.getSpeed().doubleValue();
         Integer cadence = record.getCadence() == null ? null : record.getCadence().intValue();
-        return new FitRecord(timestamp, power, heartRate, speed, cadence);
+        return new FitRecord(timestamp, power, heartRate, speed, cadence, leftBalance(record.getLeftRightBalance()));
+    }
+
+    /**
+     * The left leg's share in percent from a FIT left_right_balance byte: the low 7 bits are a
+     * percentage and the top bit says it is the right leg's share. Like GoldenCheetah, a value
+     * without that bit is read as the left leg's share. 0xFF (and anything above 100 %) = not recorded.
+     */
+    static Double leftBalance(Short raw) {
+        if (raw == null || raw == 0xFF) {
+            return null;
+        }
+        int percent = raw & 0x7F;
+        if (percent > 100) {
+            return null;
+        }
+        return (raw & 0x80) != 0 ? 100.0 - percent : (double) percent;
     }
 
     private static FitLap toLap(LapMesg lap, int number) {
