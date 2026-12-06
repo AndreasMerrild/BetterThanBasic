@@ -57,7 +57,7 @@ public final class FitParser {
         Instant start = records.isEmpty() ? null : records.get(0).timestamp();
         Instant end = records.isEmpty() ? null : records.get(records.size() - 1).timestamp();
         return new FitActivity(metadata.deviceName, start, end,
-                metadata.functionalThresholdPower, records, laps);
+                metadata.functionalThresholdPower, records, laps, metadata.totals());
     }
 
     private static FitRecord toRecord(RecordMesg record) {
@@ -121,6 +121,10 @@ public final class FitParser {
     private static final class ActivityMetadata {
         private String deviceName;
         private Integer functionalThresholdPower;
+        // Summed over the sessions (a file normally holds one; a multisport file holds one per leg).
+        private Integer calories;
+        private Double ascentMeters;
+        private Double descentMeters;
 
         private void accept(FileIdMesg fileId) {
             deviceName = fileId.getProductName();
@@ -130,6 +134,28 @@ public final class FitParser {
             if (functionalThresholdPower == null) {
                 functionalThresholdPower = session.getThresholdPower();
             }
+            calories = add(calories, toInteger(session.getTotalCalories()));
+            ascentMeters = add(ascentMeters, toDouble(session.getTotalAscent()));
+            descentMeters = add(descentMeters, toDouble(session.getTotalDescent()));
+        }
+
+        private FitActivity.SessionTotals totals() {
+            return new FitActivity.SessionTotals(calories, ascentMeters, descentMeters);
+        }
+
+        // Plain ifs, not ?: — a conditional mixing Double and double unboxes, and a null would throw.
+        private static Integer add(Integer sum, Integer value) {
+            if (value == null) {
+                return sum;
+            }
+            return sum == null ? value : Integer.valueOf(sum + value);
+        }
+
+        private static Double add(Double sum, Double value) {
+            if (value == null) {
+                return sum;
+            }
+            return sum == null ? value : Double.valueOf(sum + value);
         }
     }
 }

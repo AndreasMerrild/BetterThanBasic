@@ -116,6 +116,14 @@ function summaryGroups(analysis) {
             ["Average speed", shownValue(m.avgSpeedKmh, 1), "km/h"],
             ["Max speed", shownValue(m.maxSpeedKmh, 1), "km/h"],
         ]],
+        ["Miscellaneous", [
+            ["Calories", shownValue(m.calories), "kcal"],
+            ["Elevation gain", shownValue(m.elevationGainM), "m"],
+            ["Elevation loss", shownValue(m.elevationLossM), "m"],
+            ["Efficiency factor", shownValue(m.efficiencyFactor, 2)],
+            // This is based on the best 5-minute power and the athlete's weight, so it is not a direct measure of aerobic capacity.
+            ["Aerobic capacity", shownValue(m.aerobicCapacity, 2), "ml/kg/min"],
+        ]],
     ];
     if (w.available) {
         groups.push(["W′ (anaerobic work capacity)", [

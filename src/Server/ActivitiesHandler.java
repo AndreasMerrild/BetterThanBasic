@@ -98,7 +98,8 @@ final class ActivitiesHandler implements HttpHandler {
             return;
         }
         Http.sendJson(exchange, 200,
-                RideAnalysis.build(activity, ride, rides, athlete.settings().thresholdDays(), count));
+                RideAnalysis.build(activity, ride, rides, athlete.settings().thresholdDays(), count,
+                        athlete.settings().weightKg()));
     }
 
     private static void sendLaps(HttpExchange exchange, Athlete athlete, RideSummary ride) throws IOException {

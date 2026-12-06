@@ -16,14 +16,32 @@ public record FitActivity(
         Instant endTime,
         Integer functionalThresholdPower,
         List<FitRecord> records,
-        List<FitLap> laps) {
+        List<FitLap> laps,
+        SessionTotals totals) {
 
     private static final double METERS_PER_SECOND_TO_KILOMETERS_PER_HOUR = 3.6;
     private static final int NORMALIZED_POWER_WINDOW_SECONDS = 30;
 
+    /**
+     * The head unit's own totals for the whole ride (FIT session message); each is null when it was not recorded.
+     *
+     * @param calories      energy used in kcal
+     * @param ascentMeters  total climbing in m
+     * @param descentMeters total descending in m
+     */
+    public record SessionTotals(Integer calories, Double ascentMeters, Double descentMeters) {
+        public static final SessionTotals NONE = new SessionTotals(null, null, null);
+    }
+
     public FitActivity {
         records = List.copyOf(records);
         laps = List.copyOf(laps);
+        totals = totals == null ? SessionTotals.NONE : totals;
+    }
+
+    public FitActivity(String deviceName, Instant startTime, Instant endTime,
+                       Integer functionalThresholdPower, List<FitRecord> records, List<FitLap> laps) {
+        this(deviceName, startTime, endTime, functionalThresholdPower, records, laps, SessionTotals.NONE);
     }
 
     public FitActivity(String deviceName, Instant startTime, Instant endTime, List<FitRecord> records) {

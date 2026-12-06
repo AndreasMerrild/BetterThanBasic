@@ -158,29 +158,37 @@ public final class Athlete {
         if (databaseId == null) {
             return null;
         }
-        addMissingBalance(databaseId);
+        addMissingFileData(databaseId);
         return database.load(databaseId);
     }
 
     /**
-     * Rides stored before the database kept the left/right balance get it once from their file in
-     * the uploads folder, when it is there. Rides imported from elsewhere stay without it.
+     * Rides stored before the database kept the left/right balance, or the calories and total
+     * ascent/descent, get them once from their file in the uploads folder, when it is there (the file
+     * is read once for both). Rides imported from elsewhere stay without them.
      */
-    private void addMissingBalance(long databaseId) throws IOException {
-        String source = database.sourceNeedingBalance(databaseId);
+    private void addMissingFileData(long databaseId) throws IOException {
+        String balanceSource = database.sourceNeedingBalance(databaseId);
+        String totalsSource = database.sourceNeedingTotals(databaseId);
+        String source = balanceSource != null ? balanceSource : totalsSource;
         if (source == null) {
             return;
         }
         Path file = uploads.resolve(source);
-        List<FitRecord> samples = List.of();
+        FitActivity fromFile = null;
         if (Files.isRegularFile(file)) {
             try {
-                samples = FitDatabase.parseFile(file).records();
+                fromFile = FitDatabase.parseFile(file);
             } catch (IOException | RuntimeException exception) {
-                System.err.println("Could not read the balance from " + file + ": " + exception.getMessage());
+                System.err.println("Could not read " + file + " again: " + exception.getMessage());
             }
         }
-        database.storeBalance(databaseId, samples);
+        if (balanceSource != null) {
+            database.storeBalance(databaseId, fromFile == null ? List.<FitRecord>of() : fromFile.records());
+        }
+        if (totalsSource != null) {
+            database.storeTotals(databaseId, fromFile == null ? FitActivity.SessionTotals.NONE : fromFile.totals());
+        }
     }
 
     /** Imports every new training file in a folder; returns how many were added. */

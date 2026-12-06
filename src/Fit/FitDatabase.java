@@ -54,6 +54,12 @@ public final class FitDatabase {
             // has been looked up (rides stored before the column existed get it from their file once).
             addColumnIfMissing(connection, "records", "left_balance", "REAL");
             addColumnIfMissing(connection, "activities", "balance_checked", "INTEGER DEFAULT 0");
+            // Added later: the head unit's calories and total ascent/descent, and whether a ride's totals
+            // have been looked up (rides stored before the columns existed get them from their file once).
+            addColumnIfMissing(connection, "activities", "calories", "INTEGER");
+            addColumnIfMissing(connection, "activities", "ascent", "REAL");
+            addColumnIfMissing(connection, "activities", "descent", "REAL");
+            addColumnIfMissing(connection, "activities", "totals_checked", "INTEGER DEFAULT 0");
         } catch (SQLException exception) {
             throw new IOException("Could not open training database: " + exception.getMessage(), exception);
         }
@@ -310,6 +316,38 @@ public final class FitDatabase {
         }
     }
 
+    /**
+     * The file name a stored ride was imported from, when its calories and ascent/descent have not
+     * been looked up yet (it was stored before the database kept them); null otherwise.
+     */
+    public String sourceNeedingTotals(long id) throws IOException {
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement(
+                     "SELECT source FROM activities WHERE id = ? AND (totals_checked IS NULL OR totals_checked = 0)")) {
+            statement.setLong(1, id);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? result.getString(1) : null;
+            }
+        } catch (SQLException exception) {
+            throw new IOException("Could not read training database: " + exception.getMessage(), exception);
+        }
+    }
+
+    /**
+     * Saves a stored ride's calories and ascent/descent, read again from its file, and marks the ride
+     * as looked up (also when {@code totals} is empty, so the file is not read again).
+     */
+    public void storeTotals(long id, FitActivity.SessionTotals totals) throws IOException {
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement(
+                     "UPDATE activities SET calories = ?, ascent = ?, descent = ?, totals_checked = 1 WHERE id = ?")) {
+            set(statement, 1, totals.calories(), totals.ascentMeters(), totals.descentMeters(), id);
+            statement.executeUpdate();
+        } catch (SQLException exception) {
+            throw new IOException("Could not write training database: " + exception.getMessage(), exception);
+        }
+    }
+
     private static Long findId(Connection connection, String source) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
                 "SELECT id FROM activities WHERE source = ?")) {
@@ -339,14 +377,16 @@ public final class FitDatabase {
     /** Stores the activity's own row and returns its new database id. */
     private static long insertActivity(Connection connection, String source, FitActivity activity) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
-                "INSERT INTO activities (source, device_name, start_time, end_time, ftp, balance_checked)"
-                        + " VALUES (?,?,?,?,?,1)",
+                "INSERT INTO activities (source, device_name, start_time, end_time, ftp, balance_checked,"
+                        + " calories, ascent, descent, totals_checked) VALUES (?,?,?,?,?,1,?,?,?,1)",
                 Statement.RETURN_GENERATED_KEYS)) {
             statement.setString(1, source);
             statement.setString(2, activity.deviceName());
             set(statement, 3, millis(activity.startTime()));
             set(statement, 4, millis(activity.endTime()));
             set(statement, 5, activity.functionalThresholdPower());
+            FitActivity.SessionTotals totals = activity.totals();
+            set(statement, 6, totals.calories(), totals.ascentMeters(), totals.descentMeters());
             statement.executeUpdate();
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 keys.next();
@@ -428,11 +468,13 @@ public final class FitDatabase {
         List<FitActivity> activities = new ArrayList<>();
         String filter = id == null ? "" : "WHERE id = " + id;
         try (ResultSet r = statement.executeQuery(
-                "SELECT id, device_name, start_time, end_time, ftp FROM activities " + filter + " ORDER BY start_time")) {
+                "SELECT id, device_name, start_time, end_time, ftp, calories, ascent, descent FROM activities "
+                        + filter + " ORDER BY start_time")) {
             while (r.next()) {
                 long activityId = r.getLong(1);
                 activities.add(new FitActivity(r.getString(2), instant(r, 3), instant(r, 4), integer(r, 5),
-                        records.getOrDefault(activityId, List.of()), laps.getOrDefault(activityId, List.of())));
+                        records.getOrDefault(activityId, List.of()), laps.getOrDefault(activityId, List.of()),
+                        new FitActivity.SessionTotals(integer(r, 6), decimal(r, 7), decimal(r, 8))));
             }
         }
         return activities;

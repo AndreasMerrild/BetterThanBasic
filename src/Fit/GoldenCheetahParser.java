@@ -74,7 +74,8 @@ public final class GoldenCheetahParser {
 
         String device = ride.get("DEVICETYPE") instanceof String text && !text.isBlank() ? text.trim() : null;
         return new FitActivity(device, records.get(0).timestamp(), records.get(records.size() - 1).timestamp(),
-                thresholdPower(ride.get("XDATA")), records, laps(ride.get("INTERVALS"), samples, start));
+                thresholdPower(ride.get("XDATA")), records, laps(ride.get("INTERVALS"), samples, start),
+                sessionTotals(ride.get("XDATA")));
     }
 
     private static Instant startTime(Object value) {
@@ -95,6 +96,19 @@ public final class GoldenCheetahParser {
 
     /** FTP from the "SESSION" extra data, when the head unit stored one. */
     private static Integer thresholdPower(Object xdata) {
+        return positiveInteger(sessionValue(xdata, "threshold_power"));
+    }
+
+    /** Calories and total ascent/descent from the "SESSION" extra data, when the head unit stored them. */
+    private static FitActivity.SessionTotals sessionTotals(Object xdata) {
+        Double ascent = number(sessionValue(xdata, "total_ascent"));
+        Double descent = number(sessionValue(xdata, "total_descent"));
+        return new FitActivity.SessionTotals(positiveInteger(sessionValue(xdata, "total_calories")),
+                ascent == null || ascent < 0 ? null : ascent, descent == null || descent < 0 ? null : descent);
+    }
+
+    /** One field of the "SESSION" extra data (the head unit's FIT session message), or null. */
+    private static Object sessionValue(Object xdata, String field) {
         if (!(xdata instanceof List<?> entries)) {
             return null;
         }
@@ -104,9 +118,8 @@ public final class GoldenCheetahParser {
                     && data.get("SAMPLES") instanceof List<?> rows && !rows.isEmpty()
                     && rows.get(0) instanceof Map<?, ?> row && row.get("VALUES") instanceof List<?> values) {
                 for (int index = 0; index < names.size() && index < values.size(); index++) {
-                    if (names.get(index) instanceof String name && name.trim().equals("threshold_power")) {
-                        Integer ftp = positiveInteger(values.get(index));
-                        return ftp;
+                    if (names.get(index) instanceof String name && name.trim().equals(field)) {
+                        return values.get(index);
                     }
                 }
             }
