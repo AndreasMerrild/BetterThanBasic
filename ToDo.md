@@ -1,37 +1,4 @@
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-- Input objects
-  - [Done] Change the way it takes the FTP to be user input
-  - [Done] Change the way it takes the weight to be user input.
-  - [Done] Change the way the name is input. 
-
-# Power Based
-- [Done] Add a way to load fit files and extract the data from them.
-- [Done] Add a way to view the powerdata from the fit files as a graph.
-- [Done] Add a way to load a folder of fit files and extract the data from them.
-- [Done] Add a way to view the best power graph with time on x axis and power on y axis.
-- [Done] Add a way to view the best power graph with time on x axis and power/weight on y axis.
-- [Done] Add a table view of best power data. 
-- [Done] Add a table view of best power/weight data.
-- [Done] Added a way to get FTP from the best 20 minute power over the entire history of fit files loaded.
-- [Done] Add a way to show TSS
-- [Done] Add a way to show IF
-- [Done] Add a way to show the NP
-- [Done] Add a way to show the VI
-- [Done] Add a way to show the best power for each duration of time. 
-  - [Done] Last 90 days
-  - [Done] Last 30 days
-  - [Done] Last 7 days
-- [Done] Add a way of determining the Critical Power from the best power for each duration of time. 
-  - [Done] Last 90 days
-  - [Done] Last 30 days
-  - [Done] Last 7 days
-- [Done] Add a way of determining the PMax for the Critical Power
-- [Done] Add a way to establish the w´ (watt prime) value for the Critical Power
-- [Done] Add a way to establish the w´ balance for the Critical Power
-- [Done] Add a way to establish the w´ balance for the Critical Power over time.
-- [Done] Add a way to establish the w´ balance for the Critical Power over time with a graph.
-- [Done] Add a table of data on each lap in the fit file. (Averages and Max)
-
 
 # Training compound
 - For a longer period of time, add a way to show the CTL, ATL, and TSB.
@@ -40,20 +7,6 @@
 - Add a way to show the TSB
 - Add a graph to show the CTL, ATL, and TSB over time.
 
-# Heart Rate based
-- [Done] Add a way to show the HR Graph over time.
-- [Done] Add a way to show the HR Graph over time with the power data.
-- [Done] Add a way to show the HR Graph over time with the power data and the cadence data
-- [Done] Add a way to show the Avg HR, Max HR, and Min HR for the entire fit file.
-- [Done] Add a way to show the Avg HR, Max HR, and Min HR for each lap
-- [Done] Add a way to show the highest HR for each duration of time. 
-  - [Done] Per session
-  - [Done] Per All sessions
-
-# Cadence based
-- [Done] Add a way to show the Cadence Graph over the session.
-- [Done] Add a way to show the avg cadence, max cadence, and min cadence for the entire session.
-- [Done] Add a way to show the avg cadence, max cadence, and min cadence for each lap
 
 # File loading 
 - [Done] Change the way the program loads fit files to actually load the fit files into a database and then extract the data from the database instead of loading the fit files every time.
@@ -62,66 +15,48 @@
 - Add a way to edit the data after it has been saved.
 - Add a way to delete the data after it has been saved.
 - Add a way to view the data after it has been saved.
-- When saving data make it so that it is for a single athlete
-
-
-# Graphical Interface
-- [Done] Add a graphical user interface to the program.
-- [Done] Add a calender function that shows the preavious training sessions. 
-- [Done] Add a way to click into a training session and view the data from that session.
-- Add a way of choosing parts of the training session to view the data from that part of the session.
-- Add a way to get an overview of all the training sessions and the data from them. (CTL, ATL, TSB). 
-- Add a way to quickly get a Critical Power Curve from the latest 90 days of training sessions.
-- Add a way to quickly get a Critical Power Curve from the latest 30 days of training sessions.
-- Add a way to quickly get a Critical Power Curve from the latest 7 days of training sessions.
-- Add a way to quickly get a Functional Threshold Power from the latest 90 days of training sessions.
-- Add a way to quickly get a Functional Threshold Power from the latest 30 days of training sessions.
-- Add a way to quickly get a Functional Threshold Power from the latest 7 days of training sessions.
-- [Done] Add a way to view the data as a graph in the graphical user interface.
-- [Done] Add a way to view the data as a table in the graphical user interface.
-- Add a way to view the all data as a graph.
-- Add a way to view the all data in a table.
-- [Done] Add a way to load fit files and extract the data from them in the graphical user interface.
-- [Done] Add a way to view the powerdata from the fit files as a graph in the graphical user interface. 
-- [Done] Add a way to view the best power graph with time on x axis and power on y axis in the graphical user interface.
-- Add a way to view the best power graph with time on x axis and power/weight on y axis in the graphical user interface.
+- [Done] When saving data make it so that it is for a single athlete
 
 
 # Running the Application
 - Add an EXE file for the front end to run the application.
-- Make the application run through Docker so that it can be run on any platform, and on a server.
+- [Done] Make the application run through Docker so that it can be run on any platform, and on a server.
 - Make the application automatically download new Fit files from Garmin Connect, Wahoo
-- 
 
 # FrontEnd
 - Make the application use Data from wearables
 - Make the application show CTL, ATL, and TSB in the week summary. 
 - Make the dashboard show the CTL, ATL, and TSB as a graph over time.
+- Make the filename for the calender to calender.html instead of index.html
+- Add a way to plan training sessions and show them in the calender.
+- Add a way to manually add training sessions to the calender in the past.
+- Add a way to get an overview of all the training sessions and the data from them. (CTL, ATL, TSB).
+- Add a way to view the best power graph with time on x axis and power/weight on y axis in the graphical user interface.
 
 
 # Ride Analysis
-- [Done] Add a way to view the Lap data for each lap in the fit file. As a new tab. 
-- [Done] Add a way to show the power numbers for each duration of time for each lap in the fit file. (In the Summary tab.)
-- [Done] Add a view that shows all the metrics. (The Summary tab, the default view of a ride.)
-  - avg. power
-  - max. power
-  - avg. cadence
-  - max. cadence
-  - avg. heart rate
-  - max. heart rate
-  - avg. speed
-  - max. speed
-  - distance
-  - time
-  - time paused
-  - normalized power
-  - intensity factor
-  - training stress score
-  - W' depletion score
-  - W' balance
-  - left/right balance
-- [Done] There needs to be a field where the user can input notes on the ride in the Summary tab, and this needs to be saved to the database and shown when the ride is viewed again.
 - Map the ride. use Leaflet to show the route on a map.
   - use the gps data to show the route on a map.
   - show the elevation profile of the ride.
   - show the laps on the map when chosen to view the lap data.
+- Add a way to quickly select equipment used for the ride, "Wheels and tyres", "Chain". 
+  - Add a way to save equipment used for rides to quickly add them to future rides.
+  - Add a way to view the equipment used for each ride in the Summary tab.
+- Allow the user to change distance of a ride in the Summary tab. (example if the user rides indoor or the distance is not correct for some reason.)
+- Make the rides use the calculated FTP/CP for the rides, with it being calculated from the last 90 days of rides. 
+- Show the time in zones for the ride. (Time spent in each power zone, and time spent in each heart rate zone.)
+- Add a way to specify the heart rate zones for the user. (Default to 5 zones, but allow the user to specify their own zones.)
+- Add a way to specify the power zones for the user. (Default to 7 zones, but allow the user to specify their own zones.)
+- Change the explanations in the Summary tab to be tooltips on the overall header. 
+- Add a way of choosing parts of the training session to view the data from that part of the session.
+
+  
+# Equipment info - primarily for chain waxing purposes
+- Add equipment to the user interface.
+- Add a button to add new equipment to the user interface.
+- Add groups of equipment to the user interface. (Wheels, Tyres, Chains, etc.)
+- Add a way to show equipment kms and time used in a new dashboard called "Equipment info"
+- Add a way to calculate the distance covered by chains to make waxing of chains easier to know when to wax them.
+- Add a way to indicate a new waxing of a chain has occured. 
+- Add a way to indicate that a chain needs rewaxing or replacing.
+
