@@ -162,6 +162,22 @@ public final class Athlete {
         return database.load(databaseId);
     }
 
+    /** The rider's notes on a ride from the list ("" when there are none), or null when it is not stored. */
+    public String notes(RideSummary ride) throws IOException {
+        Long databaseId = databaseIdByStart.get(ride.id());
+        return databaseId == null ? null : database.notes(databaseId);
+    }
+
+    /** Saves the rider's notes on a ride from the list; false when it is not stored. */
+    public boolean saveNotes(RideSummary ride, String notes) throws IOException {
+        Long databaseId = databaseIdByStart.get(ride.id());
+        if (databaseId == null) {
+            return false;
+        }
+        database.storeNotes(databaseId, notes);
+        return true;
+    }
+
     /**
      * Rides stored before the database kept the left/right balance, or the calories and total
      * ascent/descent, get them once from their file in the uploads folder, when it is there (the file

@@ -11,6 +11,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,11 +23,15 @@ import java.util.Map;
  *     time from S to S seconds after the start, e.g. one lap (see {@link RideGraph});
  * {@code GET /api/activities/{id}/laps} — its lap breakdown (see {@link RideLaps});
  * {@code GET /api/activities/{id}/analysis?points=N} — its summary page: all metrics, W′, best power per lap
- *     (see {@link RideAnalysis}).
+ *     (see {@link RideAnalysis}) and the rider's notes;
+ * {@code POST /api/activities/{id}/notes} with the notes as plain UTF-8 text in the body — saves the
+ *     rider's notes on the ride (empty clears them); answers {@code {"notes": text}}.
  * The id is the ride's start time in epoch ms.
  */
 final class ActivitiesHandler implements HttpHandler {
     private static final int DEFAULT_GRAPH_POINTS = 1000;
+    /** Longest notes accepted, in characters. */
+    private static final int MAX_NOTES_CHARS = 20_000;
 
     private final Athletes athletes;
 
@@ -36,6 +41,9 @@ final class ActivitiesHandler implements HttpHandler {
 
     @Override
     public void handle(HttpExchange exchange) throws IOException {
+        // Read a POST's whole body before answering anything: replying while part of it is unread can
+        // break the next request on the same keep-alive connection. (UTF-8 is up to 4 bytes a character.)
+        byte[] body = Http.isPost(exchange) ? exchange.getRequestBody().readNBytes(MAX_NOTES_CHARS * 4 + 1) : null;
         Athlete athlete = Http.athlete(exchange, athletes);
         if (athlete == null) {
             return;
@@ -58,6 +66,8 @@ final class ActivitiesHandler implements HttpHandler {
             sendLaps(exchange, athlete, rides.get(index));
         } else if (parts.length == 5 && parts[4].equals("analysis")) {
             sendAnalysis(exchange, athlete, rides, rides.get(index));
+        } else if (parts.length == 5 && parts[4].equals("notes")) {
+            saveNotes(exchange, athlete, rides.get(index), body);
         } else {
             Http.sendError(exchange, 404, "Not found");
         }
@@ -97,9 +107,25 @@ final class ActivitiesHandler implements HttpHandler {
             Http.sendError(exchange, 404, "Not found");
             return;
         }
-        Http.sendJson(exchange, 200,
-                RideAnalysis.build(activity, ride, rides, athlete.settings().thresholdDays(), count,
-                        athlete.settings().weightKg()));
+        Map<String, Object> analysis = RideAnalysis.build(activity, ride, rides, athlete.settings().thresholdDays(),
+                count, athlete.settings().weightKg());
+        analysis.put("notes", athlete.notes(ride));
+        Http.sendJson(exchange, 200, analysis);
+    }
+
+    private static void saveNotes(HttpExchange exchange, Athlete athlete, RideSummary ride, byte[] body)
+            throws IOException {
+        if (!Http.allowedToWrite(exchange)) {
+            return;
+        }
+        String notes = new String(body, StandardCharsets.UTF_8);
+        if (notes.length() > MAX_NOTES_CHARS || body.length > MAX_NOTES_CHARS * 4) {
+            Http.sendError(exchange, 413, "Notes can be at most " + MAX_NOTES_CHARS + " characters");
+        } else if (!athlete.saveNotes(ride, notes)) {
+            Http.sendError(exchange, 404, "Not found");
+        } else {
+            Http.sendJson(exchange, 200, Map.of("notes", notes));
+        }
     }
 
     private static void sendLaps(HttpExchange exchange, Athlete athlete, RideSummary ride) throws IOException {

@@ -60,6 +60,8 @@ public final class FitDatabase {
             addColumnIfMissing(connection, "activities", "ascent", "REAL");
             addColumnIfMissing(connection, "activities", "descent", "REAL");
             addColumnIfMissing(connection, "activities", "totals_checked", "INTEGER DEFAULT 0");
+            // Added later: the rider's own notes on the training.
+            addColumnIfMissing(connection, "activities", "notes", "TEXT");
         } catch (SQLException exception) {
             throw new IOException("Could not open training database: " + exception.getMessage(), exception);
         }
@@ -342,6 +344,31 @@ public final class FitDatabase {
              PreparedStatement statement = connection.prepareStatement(
                      "UPDATE activities SET calories = ?, ascent = ?, descent = ?, totals_checked = 1 WHERE id = ?")) {
             set(statement, 1, totals.calories(), totals.ascentMeters(), totals.descentMeters(), id);
+            statement.executeUpdate();
+        } catch (SQLException exception) {
+            throw new IOException("Could not write training database: " + exception.getMessage(), exception);
+        }
+    }
+
+    /** The rider's notes on a stored ride; "" when there are none (or no such ride). */
+    public String notes(long id) throws IOException {
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement("SELECT notes FROM activities WHERE id = ?")) {
+            statement.setLong(1, id);
+            try (ResultSet result = statement.executeQuery()) {
+                String notes = result.next() ? result.getString(1) : null;
+                return notes == null ? "" : notes;
+            }
+        } catch (SQLException exception) {
+            throw new IOException("Could not read training database: " + exception.getMessage(), exception);
+        }
+    }
+
+    /** Saves the rider's notes on a stored ride (empty text clears them). */
+    public void storeNotes(long id, String notes) throws IOException {
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement("UPDATE activities SET notes = ? WHERE id = ?")) {
+            set(statement, 1, notes == null || notes.isBlank() ? null : notes, id);
             statement.executeUpdate();
         } catch (SQLException exception) {
             throw new IOException("Could not write training database: " + exception.getMessage(), exception);

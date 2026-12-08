@@ -120,6 +120,7 @@
   - W' depletion score
   - W' balance
   - left/right balance
+- [Done] There needs to be a field where the user can input notes on the ride in the Summary tab, and this needs to be saved to the database and shown when the ride is viewed again.
 - Map the ride. use Leaflet to show the route on a map.
   - use the gps data to show the route on a map.
   - show the elevation profile of the ride.

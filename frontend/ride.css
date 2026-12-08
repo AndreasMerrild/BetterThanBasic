@@ -181,6 +181,31 @@
 .summary-group dd.muted { color: #bbb; font-weight: 400; }
 .summary-group .group-note { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding-top: 4px; }
 
+/* The rider's notes: two columns wide (card + gap + card); the whole row when only one column fits. */
+.summary-groups { container-type: inline-size; }
+.summary-notes { grid-column: span 2; display: flex; flex-direction: column; }
+@container (width < 532px) {
+    .summary-notes { grid-column: 1 / -1; }
+}
+.summary-notes h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.summary-notes .notes-status { font-size: 12px; font-weight: 400; color: var(--muted); }
+.summary-notes .notes-status.error { color: #b3261e; }
+.summary-notes textarea {
+    flex: 1;
+    min-height: 140px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 0 0 4px 4px;
+    resize: vertical;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--ink);
+    background: transparent;
+}
+.summary-notes textarea:focus { outline: 2px solid var(--ink); outline-offset: -2px; }
+
 .summary-panel { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
 .summary-panel[hidden] { display: none; }
 .summary-panel-head h2 { margin: 0; font-size: 15px; }
