@@ -15,6 +15,10 @@ import java.util.TreeMap;
  *
  * @param id         the ride's start time in epoch ms: the id used in links (-1 = no start time)
  * @param bestPower  best average power (W) per duration in seconds; empty without power data
+ * @param ftp        the head unit's FTP stored in the file, or null
+ * @param threshold  what {@code intensityFactor} and {@code tss} are measured against (see
+ *                   {@link RideThreshold}); null as worked out from the ride alone, where they use {@code ftp}.
+ *                   Not saved: it depends on the other rides and the athlete's settings.
  */
 public record RideSummary(
         long id,
@@ -32,7 +36,8 @@ public record RideSummary(
         Double intensityFactor,
         Double tss,
         int laps,
-        Map<Integer, Double> bestPower) {
+        Map<Integer, Double> bestPower,
+        RideThreshold threshold) {
 
     /**
      * Version of the summary saved in the database. Raise it whenever this record changes, so every
@@ -63,15 +68,42 @@ public record RideSummary(
                 positive(activity.intensityFactor()),
                 positive(activity.TSS()),
                 activity.laps().size(),
-                BestPowerNumbers.bestPowerCurve(activity));
+                BestPowerNumbers.bestPowerCurve(activity),
+                null);
     }
 
     public boolean hasPower() {
         return !bestPower.isEmpty();
     }
 
-    /** The JSON object sent to the browser and saved in the database. */
+    /**
+     * This summary with its intensity factor and TSS measured against {@code newThreshold}
+     * (IF = NP / threshold, TSS = hours × IF² × 100, the same as {@link FitActivity#TSS()});
+     * a null threshold leaves them out.
+     */
+    public RideSummary withThreshold(RideThreshold newThreshold) {
+        Double intensity = null;
+        Double stress = null;
+        if (newThreshold != null && normalizedPower != null && normalizedPower > 0 && durationSeconds > 0) {
+            intensity = normalizedPower / newThreshold.watts();
+            stress = durationSeconds * normalizedPower * intensity / (newThreshold.watts() * 3600.0) * 100;
+        }
+        return new RideSummary(id, device, start, durationSeconds, distanceKm, avgSpeedKmh, avgPower,
+                normalizedPower, avgHeartRate, maxHeartRate, avgCadence, ftp, intensity, stress, laps, bestPower,
+                newThreshold);
+    }
+
+    /** The JSON object sent to the browser. */
     public Map<String, Object> toMap() {
+        Map<String, Object> map = savedMap();
+        if (threshold != null) {
+            map.put("threshold", threshold.toMap());
+        }
+        return map;
+    }
+
+    /** The JSON object saved in the database: the ride's own numbers, without the {@link #threshold}. */
+    private Map<String, Object> savedMap() {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", id);
         map.put("device", device);
@@ -100,7 +132,7 @@ public record RideSummary(
     }
 
     public String toJson() {
-        return JsonWriter.write(toMap());
+        return JsonWriter.write(savedMap());
     }
 
     /** Reads a summary saved by {@link #toJson()}. */
@@ -123,7 +155,8 @@ public record RideSummary(
                 number(map.get("intensityFactor")),
                 number(map.get("tss")),
                 orZero(map.get("laps")).intValue(),
-                bestPowerFromJson(map.get("bestPower")));
+                bestPowerFromJson(map.get("bestPower")),
+                null);
     }
 
     /** Position of the ride with this id in a start-time ordered list, or -1. */

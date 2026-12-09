@@ -113,10 +113,20 @@ final class ActivitiesHandler implements HttpHandler {
             Http.sendError(exchange, 404, "Not found");
             return;
         }
-        Map<String, Object> analysis = RideAnalysis.build(activity, ride, rides, athlete.settings().thresholdDays(),
-                count, athlete.settings().weightKg());
+        Map<String, Object> analysis = RideAnalysis.build(measuredAgainstThreshold(activity, ride), ride, rides,
+                athlete.settings().thresholdDays(), count, athlete.settings().weightKg());
+        analysis.put("threshold", ride.threshold() == null ? null : ride.threshold().toMap());
         analysis.put("notes", athlete.notes(ride));
         Http.sendJson(exchange, 200, analysis);
+    }
+
+    /**
+     * The ride with its IF and TSS measured against the same FTP/CP as in the ride list (see
+     * {@link Application.RideThreshold}), so the summary, the laps and the calendar agree.
+     */
+    private static FitActivity measuredAgainstThreshold(FitActivity activity, RideSummary ride) {
+        return activity.withFunctionalThresholdPower(
+                ride.threshold() == null ? null : Math.toIntExact(ride.threshold().watts()));
     }
 
     private static void saveDistance(HttpExchange exchange, Athlete athlete, RideSummary ride) throws IOException {
@@ -165,6 +175,8 @@ final class ActivitiesHandler implements HttpHandler {
             Http.sendError(exchange, 404, "Not found");
             return;
         }
-        Http.sendJson(exchange, 200, RideLaps.build(activity));
+        Map<String, Object> laps = RideLaps.build(measuredAgainstThreshold(activity, ride));
+        laps.put("threshold", ride.threshold() == null ? null : ride.threshold().toMap());
+        Http.sendJson(exchange, 200, laps);
     }
 }

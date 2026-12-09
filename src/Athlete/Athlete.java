@@ -1,6 +1,7 @@
 package Athlete;
 
 import Application.RideSummary;
+import Application.RideThreshold;
 import Fit.FitActivity;
 import Fit.FitDatabase;
 import Fit.FitRecord;
@@ -97,6 +98,7 @@ public final class Athlete {
     public void saveSettings(AthleteSettings newSettings) throws IOException {
         newSettings.save(settingsFile);
         settings = newSettings;
+        loaded = false; // the rides' FTP/CP (and so IF and TSS) follow the settings
     }
 
     /** Every ride's summary, oldest first; loaded the first time (or again after an upload). */
@@ -135,7 +137,8 @@ public final class Athlete {
         if (computed > 0) {
             System.out.println("Worked out summaries for " + computed + " ride(s) of " + name + ".");
         }
-        rides = List.copyOf(loadedRides);
+        // IF and TSS are measured against the FTP/CP of the rides in the look-back up to each ride.
+        rides = RideThreshold.applyTo(List.copyOf(loadedRides), settings.zonesThreshold(), settings.thresholdDays());
         databaseIdByStart = idByStart;
         loaded = true;
         return rides;
@@ -189,9 +192,11 @@ public final class Athlete {
             return null;
         }
         database.storeEditedDistance(databaseId, kilometers);
-        RideSummary summary = computeSummary(databaseId);
-        loaded = false; // the ride list is rebuilt from the saved summaries on the next rides()
-        return summary;
+        computeSummary(databaseId);
+        loaded = false; // rebuild the ride list from the saved summaries, with the new one
+        List<RideSummary> updated = rides();
+        int index = RideSummary.indexOf(updated, ride.id());
+        return index < 0 ? null : updated.get(index);
     }
 
     /**

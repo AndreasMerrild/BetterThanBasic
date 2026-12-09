@@ -15,7 +15,7 @@ function renderStats(ride) {
         ["Avg heart rate", fixed(ride.avgHeartRate), "bpm"],
         ["Max heart rate", ride.maxHeartRate, "bpm"],
         ["Avg cadence", fixed(ride.avgCadence), "rpm"],
-        ["FTP (head unit)", ride.ftp, "W"],
+        [thresholdLabel(ride.threshold), ride.threshold ? ride.threshold.watts : null, "W"],
         ["Intensity factor", fixed(ride.intensityFactor, 2)],
         ["TSS", fixed(ride.tss)],
         ["Laps", ride.laps],
@@ -23,6 +23,32 @@ function renderStats(ride) {
     el("ride-stats").innerHTML = rows.map(([label, value, unit]) =>
         `<div><dt>${label}</dt><dd>${value == null ? "–"
             : escapeHtml(value) + (unit ? ` <small>${unit}</small>` : "")}</dd></div>`).join("");
+}
+
+// ---------- The FTP / CP that IF and TSS are measured against ----------
+// The server works it out per ride from the best efforts in the look-back (Athlete settings, 90 days
+// by default) up to the ride, as FTP or CP following the zones setting; the head unit's FTP is the fallback.
+
+/** Short label, e.g. "CP (90 d)" or "FTP (head unit)". */
+function thresholdLabel(threshold) {
+    if (!threshold) return "FTP / CP";
+    if (threshold.source === "head unit") return "FTP (head unit)";
+    return `${threshold.kind} (${threshold.days ? `${threshold.days} d` : "all rides"})`;
+}
+
+/** One sentence on what IF and TSS are measured against. */
+function thresholdSentence(threshold) {
+    if (!threshold) {
+        return "IF and TSS need an FTP or CP: the rides before this one have no efforts to work one out from, "
+            + "and the head unit stored no FTP.";
+    }
+    if (threshold.source === "head unit") {
+        return `IF and TSS use the FTP from the head unit (${threshold.watts} W), as the rides before this one `
+            + "have no efforts to work out your FTP/CP from.";
+    }
+    const name = threshold.kind === "CP" ? "Critical Power" : "FTP";
+    const window = threshold.days ? `the ${threshold.days} days` : "all rides";
+    return `IF and TSS use your ${name} of ${threshold.watts} W, from your best efforts in ${window} up to this ride.`;
 }
 
 /** Points a previous/next button at a neighbouring training, or disables it at either end. */
@@ -105,7 +131,7 @@ function summaryGroups(analysis) {
             ["Intensity factor", shownValue(m.intensityFactor, 2)],
             ["Training stress score", shownValue(m.tss)],
             ["Left / right balance", balanceText(m.leftBalance), "%"],
-        ], m.ftp ? `IF and TSS use the FTP from the head unit (${m.ftp} W).` : "IF and TSS need an FTP from the head unit."],
+        ], thresholdSentence(analysis.threshold)],
         ["Heart rate", [
             ["Average heart rate", shownValue(m.avgHeartRate), "bpm"],
             ["Max heart rate", m.maxHeartRate, "bpm"],
@@ -466,9 +492,7 @@ function renderLaps(data) {
 
     const notes = [];
     if (data.laps.length === 0) notes.push("This ride has no laps recorded, so only the whole ride is shown.");
-    notes.push(data.ftp
-        ? `IF and TSS use the FTP from the head unit (${data.ftp} W).`
-        : "IF and TSS need an FTP from the head unit, which this ride doesn't have.");
+    notes.push(thresholdSentence(data.threshold));
     el("laps-note").textContent = notes.join(" ");
 }
 

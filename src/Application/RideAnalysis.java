@@ -41,7 +41,6 @@ public final class RideAnalysis {
         double np = activity.normalizedPower();
         Double average = activity.averagePower();
         metrics.put("variabilityIndex", np > 0 && average != null && average > 0 ? np / average : null);
-        metrics.put("ftp", activity.functionalThresholdPower());
         metrics.put("distanceEdited", activity.isDistanceEdited());
         double recordedKm = activity.deviceDistanceKilometers();
         metrics.put("recordedDistanceKm", recordedKm > 0 ? recordedKm : null);
@@ -113,18 +112,9 @@ public final class RideAnalysis {
                                               int thresholdDays, FitActivity activity, int points) {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("basedOnDays", thresholdDays);
-        long rideEnd = ride.start() + ride.durationSeconds() * 1000;
-        long windowStart = thresholdDays > 0 ? ride.start() - Duration.ofDays(thresholdDays).toMillis() : Long.MIN_VALUE;
-        Map<Integer, Double> bests = new TreeMap<>();
-        int used = 0;
-        for (RideSummary other : rides) {
-            if (other.start() == null || other.start() < windowStart || other.start() > rideEnd || !other.hasPower()) {
-                continue;
-            }
-            used++;
-            other.bestPower().forEach((seconds, watts) -> bests.merge(seconds, watts, Math::max));
-        }
-        result.put("ridesUsed", used);
+        // The same rides as the ride's FTP/CP for IF and TSS (see RideThreshold), so the CP shown here matches.
+        Map<Integer, Double> bests = RideThreshold.windowBests(ride, rides, thresholdDays);
+        result.put("ridesUsed", RideThreshold.windowRideCount(ride, rides, thresholdDays));
         cp.Fit fit = cp.fit(bests);
         boolean hasPower = records.stream().anyMatch(r -> r.power() != null && r.power() > 0);
         if (fit == null || !hasPower) {

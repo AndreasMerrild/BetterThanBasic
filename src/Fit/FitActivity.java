@@ -61,6 +61,11 @@ public record FitActivity(
         this(deviceName, startTime, endTime, functionalThresholdPower, records, List.of());
     }
 
+    /** The same ride with its IF and TSS measured against {@code watts} instead of the head unit's FTP. */
+    public FitActivity withFunctionalThresholdPower(Integer watts) {
+        return new FitActivity(deviceName, startTime, endTime, watts, records, laps, totals, editedDistanceKm);
+    }
+
     public Duration duration() {
         if (startTime == null || endTime == null) {
             return Duration.ZERO;

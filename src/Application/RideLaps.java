@@ -43,7 +43,6 @@ public final class RideLaps {
             laps.add(row);
         }
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("ftp", activity.functionalThresholdPower());
         result.put("laps", laps);
         result.put("total", numbers(activity, activity.distanceKilometers()));
         return result;
