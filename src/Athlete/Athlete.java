@@ -179,6 +179,22 @@ public final class Athlete {
     }
 
     /**
+     * Sets the distance of a ride from the list to one the rider typed in (null = back to the recorded
+     * distance) and works out its summary again, so the calendar and dashboard totals use it.
+     * Returns the new summary, or null when the ride is not stored.
+     */
+    public RideSummary saveDistance(RideSummary ride, Double kilometers) throws IOException {
+        Long databaseId = databaseIdByStart.get(ride.id());
+        if (databaseId == null) {
+            return null;
+        }
+        database.storeEditedDistance(databaseId, kilometers);
+        RideSummary summary = computeSummary(databaseId);
+        loaded = false; // the ride list is rebuilt from the saved summaries on the next rides()
+        return summary;
+    }
+
+    /**
      * Rides stored before the database kept the left/right balance, or the calories and total
      * ascent/descent, get them once from their file in the uploads folder, when it is there (the file
      * is read once for both). Rides imported from elsewhere stay without them.

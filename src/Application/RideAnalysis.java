@@ -42,6 +42,9 @@ public final class RideAnalysis {
         Double average = activity.averagePower();
         metrics.put("variabilityIndex", np > 0 && average != null && average > 0 ? np / average : null);
         metrics.put("ftp", activity.functionalThresholdPower());
+        metrics.put("distanceEdited", activity.isDistanceEdited());
+        double recordedKm = activity.deviceDistanceKilometers();
+        metrics.put("recordedDistanceKm", recordedKm > 0 ? recordedKm : null);
         metrics.put("efficiencyFactor", efficiencyFactor(np, activity.averageHeartRate()));
         metrics.put("aerobicCapacity", aerobicCapacity(ride.bestPower().get(FIVE_MINUTES), weightKg));
         FitActivity.SessionTotals totals = activity.totals();

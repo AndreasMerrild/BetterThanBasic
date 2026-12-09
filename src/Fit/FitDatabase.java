@@ -62,6 +62,8 @@ public final class FitDatabase {
             addColumnIfMissing(connection, "activities", "totals_checked", "INTEGER DEFAULT 0");
             // Added later: the rider's own notes on the training.
             addColumnIfMissing(connection, "activities", "notes", "TEXT");
+            // Added later: a distance the rider typed in (e.g. for an indoor ride); null = the recorded one.
+            addColumnIfMissing(connection, "activities", "edited_distance_km", "REAL");
         } catch (SQLException exception) {
             throw new IOException("Could not open training database: " + exception.getMessage(), exception);
         }
@@ -375,6 +377,18 @@ public final class FitDatabase {
         }
     }
 
+    /** Saves a distance the rider typed in for a stored ride; null goes back to the recorded distance. */
+    public void storeEditedDistance(long id, Double kilometers) throws IOException {
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement(
+                     "UPDATE activities SET edited_distance_km = ? WHERE id = ?")) {
+            set(statement, 1, kilometers, id);
+            statement.executeUpdate();
+        } catch (SQLException exception) {
+            throw new IOException("Could not write training database: " + exception.getMessage(), exception);
+        }
+    }
+
     private static Long findId(Connection connection, String source) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
                 "SELECT id FROM activities WHERE source = ?")) {
@@ -495,13 +509,14 @@ public final class FitDatabase {
         List<FitActivity> activities = new ArrayList<>();
         String filter = id == null ? "" : "WHERE id = " + id;
         try (ResultSet r = statement.executeQuery(
-                "SELECT id, device_name, start_time, end_time, ftp, calories, ascent, descent FROM activities "
-                        + filter + " ORDER BY start_time")) {
+                "SELECT id, device_name, start_time, end_time, ftp, calories, ascent, descent, edited_distance_km"
+                        + " FROM activities " + filter + " ORDER BY start_time")) {
             while (r.next()) {
                 long activityId = r.getLong(1);
                 activities.add(new FitActivity(r.getString(2), instant(r, 3), instant(r, 4), integer(r, 5),
                         records.getOrDefault(activityId, List.of()), laps.getOrDefault(activityId, List.of()),
-                        new FitActivity.SessionTotals(integer(r, 6), decimal(r, 7), decimal(r, 8))));
+                        new FitActivity.SessionTotals(integer(r, 6), decimal(r, 7), decimal(r, 8)),
+                        decimal(r, 9)));
             }
         }
         return activities;

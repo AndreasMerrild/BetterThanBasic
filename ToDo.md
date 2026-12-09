@@ -1,4 +1,9 @@
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# About
+- Add an about the program page to the program. 
+- Add a way to show the version of the program in the about page.
+- 
+
 
 # Training compound
 - For a longer period of time, add a way to show the CTL, ATL, and TSB.
@@ -54,7 +59,7 @@
 # Equipment info - primarily for chain waxing purposes
 - Add equipment to the user interface.
 - Add a button to add new equipment to the user interface.
-- Add groups of equipment to the user interface. (Wheels, Tyres, Chains, etc.)
+- Add groups of equipment to the user interface. (Wheels, Tyres, Chains, inside or outside, etc.)
 - Add a way to show equipment kms and time used in a new dashboard called "Equipment info"
 - Add a way to calculate the distance covered by chains to make waxing of chains easier to know when to wax them.
 - Add a way to indicate a new waxing of a chain has occured. 

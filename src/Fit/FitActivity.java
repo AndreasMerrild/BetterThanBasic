@@ -17,7 +17,8 @@ public record FitActivity(
         Integer functionalThresholdPower,
         List<FitRecord> records,
         List<FitLap> laps,
-        SessionTotals totals) {
+        SessionTotals totals,
+        Double editedDistanceKm) {
 
     private static final double METERS_PER_SECOND_TO_KILOMETERS_PER_HOUR = 3.6;
     private static final int NORMALIZED_POWER_WINDOW_SECONDS = 30;
@@ -37,6 +38,13 @@ public record FitActivity(
         records = List.copyOf(records);
         laps = List.copyOf(laps);
         totals = totals == null ? SessionTotals.NONE : totals;
+        editedDistanceKm = editedDistanceKm == null || !(editedDistanceKm >= 0) ? null : editedDistanceKm;
+    }
+
+    /** As recorded, without a distance typed in by the rider. */
+    public FitActivity(String deviceName, Instant startTime, Instant endTime, Integer functionalThresholdPower,
+                       List<FitRecord> records, List<FitLap> laps, SessionTotals totals) {
+        this(deviceName, startTime, endTime, functionalThresholdPower, records, laps, totals, null);
     }
 
     public FitActivity(String deviceName, Instant startTime, Instant endTime,
@@ -60,8 +68,21 @@ public record FitActivity(
         return Duration.between(startTime, endTime);
     }
 
-    /** Distance in km from the head unit's laps when it recorded them, otherwise from the recorded speed. */
+    /**
+     * The ride's distance in km: the one the rider typed in (e.g. for an indoor ride) when there is
+     * one, otherwise the {@link #deviceDistanceKilometers() recorded} one.
+     */
     public double distanceKilometers() {
+        return isDistanceEdited() ? editedDistanceKm : deviceDistanceKilometers();
+    }
+
+    /** Whether the rider typed in the distance instead of using the recorded one. */
+    public boolean isDistanceEdited() {
+        return editedDistanceKm != null;
+    }
+
+    /** Distance in km from the head unit's laps when it recorded them, otherwise from the recorded speed. */
+    public double deviceDistanceKilometers() {
         double lapMeters = laps.stream()
                 .map(FitLap::distanceMeters)
                 .filter(Objects::nonNull)
@@ -171,7 +192,15 @@ public record FitActivity(
         return startIndex;
     }
 
+    /**
+     * Average speed in km/h: with a typed-in distance that distance over the elapsed time (the
+     * recorded speed of e.g. an indoor ride does not match it), otherwise the average recorded speed.
+     */
     public Double averageSpeed() {
+        if (isDistanceEdited()) {
+            double hours = duration().toMillis() / 3_600_000.0;
+            return editedDistanceKm > 0 && hours > 0 ? editedDistanceKm / hours : null;
+        }
         Double averageSpeed = average(records.stream().map(FitRecord::speed).toList());
         return averageSpeed == null ? null : averageSpeed * METERS_PER_SECOND_TO_KILOMETERS_PER_HOUR;
     }

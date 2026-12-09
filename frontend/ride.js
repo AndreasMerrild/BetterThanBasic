@@ -81,18 +81,22 @@ function balanceText(left) {
     return left == null ? null : `${Math.round(left)} / ${Math.round(100 - left)}`;
 }
 
-/** The metric groups: title, then rows of [label, value or null, unit]. */
+/**
+ * The metric groups: title, then rows of [label, value or null, unit, edit], where edit (optional)
+ * adds a way to change the value to the row's dd element.
+ */
 function summaryGroups(analysis) {
     const m = analysis.metrics;
     const t = analysis.time;
     const w = analysis.wPrime;
+    const recorded = m.recordedDistanceKm == null ? "none" : `${fixed(m.recordedDistanceKm, 2)} km`;
     const groups = [
         ["Time", [
             ["Elapsed time", formatDuration(t.elapsedSeconds)],
             ["Riding time", formatDuration(t.ridingSeconds)],
             ["Time paused", formatDuration(t.pausedSeconds)],
-            ["Distance", shownValue(m.distanceKm, 2), "km"],
-        ]],
+            ["Distance", shownValue(m.distanceKm, 2), "km", (dd) => addDistanceEditor(dd, m)],
+        ], m.distanceEdited ? `Distance typed in by you (recorded: ${recorded}); average speed uses it.` : null],
         ["Power", [
             ["Average power", shownValue(m.avgPower), "W"],
             ["Max power", shownValue(m.maxPower), "W"],
@@ -150,7 +154,7 @@ function renderSummaryGroups(analysis) {
         const heading = document.createElement("h2");
         heading.textContent = title;
         const list = document.createElement("dl");
-        for (const [label, value, unit] of rows) {
+        for (const [label, value, unit, edit] of rows) {
             const dt = document.createElement("dt");
             dt.textContent = label;
             const dd = document.createElement("dd");
@@ -165,6 +169,7 @@ function renderSummaryGroups(analysis) {
                     dd.append(small);
                 }
             }
+            if (edit) edit(dd);
             list.append(dt, dd);
         }
         if (note) {
@@ -177,6 +182,91 @@ function renderSummaryGroups(analysis) {
         box.append(card);
     }
     box.append(notesCard(analysis.notes || ""));
+}
+
+// ---------- Typing in the distance (e.g. an indoor ride) ----------
+
+/** A pencil button after the distance that turns the row into a small form. */
+function addDistanceEditor(dd, metrics) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "edit-value";
+    button.title = "Change the distance (e.g. for an indoor ride)";
+    button.setAttribute("aria-label", "Change the distance");
+    button.innerHTML = ICONS.edit;
+    button.addEventListener("click", () => openDistanceForm(dd, metrics));
+    dd.append(button);
+}
+
+function openDistanceForm(dd, metrics) {
+    const shown = [...dd.childNodes];
+    const form = document.createElement("form");
+    form.className = "distance-form";
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.max = "2000";
+    input.step = "0.01";
+    input.required = true;
+    input.setAttribute("aria-label", "Distance in km");
+    input.value = metrics.distanceKm == null ? "" : String(Math.round(metrics.distanceKm * 100) / 100);
+    const unit = document.createElement("small");
+    unit.textContent = "km";
+    const save = document.createElement("button");
+    save.type = "submit";
+    save.className = "primary";
+    save.textContent = "Save";
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "Cancel";
+    const error = document.createElement("div");
+    error.className = "distance-error";
+    error.setAttribute("role", "alert");
+    form.append(input, unit, save, cancel);
+    if (metrics.distanceEdited) {
+        const reset = document.createElement("button");
+        reset.type = "button";
+        reset.textContent = "Use recorded";
+        reset.title = metrics.recordedDistanceKm == null ? "Go back to no distance"
+            : `Go back to the recorded ${fixed(metrics.recordedDistanceKm, 2)} km`;
+        reset.addEventListener("click", () => submitDistance(""));
+        form.append(reset);
+    }
+    form.append(error);
+
+    const close = () => dd.replaceChildren(...shown);
+    cancel.addEventListener("click", close);
+    form.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") close();
+    });
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        submitDistance(input.value);
+    });
+
+    async function submitDistance(km) {
+        for (const control of form.elements) control.disabled = true;
+        error.textContent = "";
+        try {
+            const response = await fetch(apiUrl(`/api/activities/${encodeURIComponent(rideId)}/distance`, { km }), {
+                method: "POST",
+                headers: WRITE_HEADERS,
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.error || `Server answered ${response.status}`);
+            renderStats(result.ride);
+            loadedPanes.delete("laps"); // its "Whole ride" row uses the distance too
+            await saveNotes(); // don't let the reload below bring back older notes
+            await loadSummary();
+        } catch (err) {
+            error.textContent = `Not saved: ${err.message}`;
+            for (const control of form.elements) control.disabled = false;
+        }
+    }
+
+    dd.replaceChildren(form);
+    input.focus();
+    input.select();
 }
 
 // ---------- Notes on the training ----------
@@ -544,6 +634,9 @@ window.addEventListener("resize", () => {
 });
 
 document.addEventListener("keydown", (event) => {
+    // Arrow keys move the cursor while typing (notes, distance), so only switch rides outside text fields.
+    if (event.target.closest("input, textarea, select, [contenteditable]")) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const target = { ArrowLeft: "prev-ride", ArrowRight: "next-ride" }[event.key];
     if (target && el(target).href) location.href = el(target).href;
 });

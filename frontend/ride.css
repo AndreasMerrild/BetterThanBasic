@@ -181,6 +181,47 @@
 .summary-group dd.muted { color: #bbb; font-weight: 400; }
 .summary-group .group-note { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding-top: 4px; }
 
+/* A pencil after a value that can be changed (the distance). */
+.summary-group .edit-value {
+    margin-left: 6px;
+    padding: 2px;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    vertical-align: -2px;
+    line-height: 0;
+}
+.summary-group .edit-value svg { width: 14px; height: 14px; fill: var(--muted); }
+.summary-group .edit-value:hover svg, .summary-group .edit-value:focus-visible svg { fill: var(--red); }
+
+/* While the distance is being changed its row gets the card's whole width (label above, form below). */
+.summary-group dd:has(.distance-form) { grid-column: 1 / -1; text-align: left; padding-top: 0; }
+.distance-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.distance-form input {
+    width: 90px;
+    padding: 3px 6px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    font: inherit;
+    font-size: 14px;
+    text-align: right;
+}
+.distance-form button {
+    padding: 3px 10px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 400;
+}
+.distance-form button:hover { border-color: var(--red); color: var(--red); }
+.distance-form button.primary { background: var(--red); border-color: var(--red); color: #fff; }
+.distance-form button.primary:hover { background: var(--red-dark); color: #fff; }
+.distance-form button:disabled { opacity: .6; cursor: default; }
+.distance-form .distance-error { flex-basis: 100%; font-size: 12px; font-weight: 400; color: #b3261e; }
+.distance-form .distance-error:empty { display: none; }
+
 /* The rider's notes: two columns wide (card + gap + card); the whole row when only one column fits. */
 .summary-groups { container-type: inline-size; }
 .summary-notes { grid-column: span 2; display: flex; flex-direction: column; }

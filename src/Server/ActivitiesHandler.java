@@ -25,13 +25,17 @@ import java.util.Map;
  * {@code GET /api/activities/{id}/analysis?points=N} — its summary page: all metrics, W′, best power per lap
  *     (see {@link RideAnalysis}) and the rider's notes;
  * {@code POST /api/activities/{id}/notes} with the notes as plain UTF-8 text in the body — saves the
- *     rider's notes on the ride (empty clears them); answers {@code {"notes": text}}.
+ *     rider's notes on the ride (empty clears them); answers {@code {"notes": text}};
+ * {@code POST /api/activities/{id}/distance?km=N} — sets the ride's distance by hand (e.g. an indoor
+ *     ride); an empty {@code km} goes back to the recorded distance; answers {@code {"ride": summary}}.
  * The id is the ride's start time in epoch ms.
  */
 final class ActivitiesHandler implements HttpHandler {
     private static final int DEFAULT_GRAPH_POINTS = 1000;
     /** Longest notes accepted, in characters. */
     private static final int MAX_NOTES_CHARS = 20_000;
+    /** Longest distance accepted for one ride, in km. */
+    private static final int MAX_DISTANCE_KM = 2_000;
 
     private final Athletes athletes;
 
@@ -68,6 +72,8 @@ final class ActivitiesHandler implements HttpHandler {
             sendAnalysis(exchange, athlete, rides, rides.get(index));
         } else if (parts.length == 5 && parts[4].equals("notes")) {
             saveNotes(exchange, athlete, rides.get(index), body);
+        } else if (parts.length == 5 && parts[4].equals("distance")) {
+            saveDistance(exchange, athlete, rides.get(index));
         } else {
             Http.sendError(exchange, 404, "Not found");
         }
@@ -111,6 +117,31 @@ final class ActivitiesHandler implements HttpHandler {
                 count, athlete.settings().weightKg());
         analysis.put("notes", athlete.notes(ride));
         Http.sendJson(exchange, 200, analysis);
+    }
+
+    private static void saveDistance(HttpExchange exchange, Athlete athlete, RideSummary ride) throws IOException {
+        if (!Http.allowedToWrite(exchange)) {
+            return;
+        }
+        String text = Http.query(exchange, "km");
+        Double kilometers = null;
+        if (text != null && !text.isBlank()) {
+            try {
+                kilometers = Double.parseDouble(text.trim().replace(',', '.'));
+            } catch (NumberFormatException exception) {
+                kilometers = Double.NaN;
+            }
+            if (!(kilometers >= 0 && kilometers <= MAX_DISTANCE_KM)) {
+                Http.sendError(exchange, 400, "Distance must be a number of km from 0 to " + MAX_DISTANCE_KM);
+                return;
+            }
+        }
+        RideSummary summary = athlete.saveDistance(ride, kilometers);
+        if (summary == null) {
+            Http.sendError(exchange, 404, "Not found");
+        } else {
+            Http.sendJson(exchange, 200, Map.of("ride", summary.toMap()));
+        }
     }
 
     private static void saveNotes(HttpExchange exchange, Athlete athlete, RideSummary ride, byte[] body)
