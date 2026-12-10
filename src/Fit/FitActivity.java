@@ -66,6 +66,11 @@ public record FitActivity(
         return new FitActivity(deviceName, startTime, endTime, watts, records, laps, totals, editedDistanceKm);
     }
 
+    /** The same ride with a distance typed in by the rider (null = the recorded distance). */
+    public FitActivity withEditedDistance(Double kilometers) {
+        return new FitActivity(deviceName, startTime, endTime, functionalThresholdPower, records, laps, totals, kilometers);
+    }
+
     public Duration duration() {
         if (startTime == null || endTime == null) {
             return Duration.ZERO;

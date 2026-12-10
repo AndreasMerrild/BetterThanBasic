@@ -14,7 +14,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Set-Location $PSScriptRoot   # training.db, uploads\ and frontend\ are found relative to the project
+Set-Location $PSScriptRoot   # athletes\, athletes.txt and frontend\ are found relative to the project
 
 $gradlew = Join-Path $PSScriptRoot 'gradlew.bat'
 

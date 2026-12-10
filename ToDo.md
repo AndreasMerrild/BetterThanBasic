@@ -23,6 +23,7 @@
 - [Done] When saving data make it so that it is for a single athlete
 
 
+
 # Running the Application
 - Add an EXE file for the front end to run the application.
 - [Done] Make the application run through Docker so that it can be run on any platform, and on a server.
@@ -37,6 +38,7 @@
 - Add a way to manually add training sessions to the calender in the past.
 - Add a way to get an overview of all the training sessions and the data from them. (CTL, ATL, TSB).
 - Add a way to view the best power graph with time on x axis and power/weight on y axis in the graphical user interface.
+- Auto sizes the page to the size of the window.
 
 
 # Ride Analysis

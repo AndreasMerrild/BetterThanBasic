@@ -12,11 +12,12 @@ RUN sh ./gradlew --no-daemon --console=plain installDist
 
 # --- Run: only a JRE, the app and the frontend ---
 FROM eclipse-temurin:25-jre
-RUN useradd --system --create-home app && mkdir /data && chown app /data
+RUN useradd --system --create-home app && mkdir /data /rides && chown app /data
 COPY --from=build /src/build/install/ftp-calc /app
 COPY frontend /app/frontend
 
-# training.db, uploads/, athletes/ and athletes.txt live in /data (mount a folder or volume there).
+# athletes/ and athletes.txt live in /data (mount a folder or volume there). Training files are
+# read from the folder each athlete chooses; compose.yaml mounts them read-only at /rides.
 WORKDIR /data
 VOLUME /data
 ENV BTB_BIND_ADDRESS=0.0.0.0 \

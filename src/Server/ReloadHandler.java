@@ -8,7 +8,7 @@ import com.sun.net.httpserver.HttpHandler;
 
 import java.io.IOException;
 
-/** {@code POST /api/reload?athlete=} re-reads that athlete's database and returns the ride list. */
+/** {@code POST /api/reload?athlete=} looks through that athlete's training folder again (new, changed or deleted files) and returns the ride list. */
 final class ReloadHandler implements HttpHandler {
     private final Athletes athletes;
 

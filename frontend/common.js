@@ -71,7 +71,7 @@ function currentAthleteId() {
 /** The viewer's time zone, so the server groups rides by the right local day. */
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-/** An API address for the current athlete, e.g. apiUrl("/api/upload", { name: "ride.fit" }). */
+/** An API address for the current athlete, e.g. apiUrl("/api/calendar", { weeks: 4 }). */
 function apiUrl(path, params = {}) {
     return `${path}?${new URLSearchParams({ athlete: currentAthleteId(), tz: TIME_ZONE, ...params })}`;
 }
@@ -90,7 +90,7 @@ async function apiGet(path, params = {}) {
     return body;
 }
 
-/** Makes the server re-read the current athlete's database (after uploads or outside changes). */
+/** Makes the server look through the current athlete's training folder again (new, changed or deleted files). */
 async function reloadTrainings() {
     const response = await fetch(apiUrl("/api/reload"), { method: "POST" });
     if (!response.ok) throw new Error(`Server answered ${response.status}`);
@@ -128,92 +128,6 @@ function showToast(text, { sticky = false } = {}) {
     return toast;
 }
 
-// ---------- FIT upload ----------
-
-const UPLOAD_RETRIES = 3; // extra attempts when the connection fails or the server has a hiccup
-
-/** FIT files and GoldenCheetah JSON ride files. */
-const isTrainingFile = (file) => /\.(fit|json)$/i.test(file.name);
-const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** Sends one training file (.fit or .json); resolves to {name, status: "added"|"exists"|"failed", error?}. Retries on network errors. */
-async function uploadTrainingFile(file) {
-    let lastError = "";
-    for (let attempt = 0; attempt <= UPLOAD_RETRIES; attempt++) {
-        if (attempt > 0) await pause(1000 * attempt);
-        try {
-            const response = await fetch(apiUrl("/api/upload", { name: file.name }), {
-                method: "POST",
-                headers: { ...WRITE_HEADERS, "Content-Type": "application/octet-stream" },
-                body: file,
-            });
-            const result = await response.json().catch(() => ({}));
-            if (response.ok && result.status) return result;
-            lastError = result.error || `Server answered ${response.status}`;
-            if (response.status < 500) break; // the file itself was refused: retrying will not help
-        } catch (error) {
-            lastError = `Could not reach the server (${error.message}). Is it still running?`;
-        }
-    }
-    return { name: file.name, status: "failed", error: lastError };
-}
-
-let uploadInProgress = false;
-
-// Leaving the page stops the upload loop, so the browser asks first while files are still being sent.
-window.addEventListener("beforeunload", (event) => {
-    if (uploadInProgress) {
-        event.preventDefault();
-        event.returnValue = "";
-    }
-});
-
-/**
- * Uploads many files one after another (the server handles one at a time anyway), showing progress,
- * then reloads the training list once and shows a full report that stays until clicked.
- */
-async function uploadTrainingFiles(chosen, onUploaded) {
-    if (uploadInProgress) {
-        showToast("An upload is already running. Wait for it to finish first.");
-        return;
-    }
-    const files = chosen.filter(isTrainingFile);
-    const ignored = chosen.length - files.length;
-    if (files.length === 0) {
-        showToast(`No .fit or .json files found among the ${chosen.length} selected file(s).`);
-        return;
-    }
-    uploadInProgress = true;
-    const counts = { added: 0, exists: 0, failed: 0 };
-    const failures = [];
-    try {
-        for (let i = 0; i < files.length; i++) {
-            showToast(`Uploading ${i + 1} of ${files.length} (keep this page open)\n`
-                + `${counts.added} added · ${counts.exists} already stored · ${counts.failed} failed\n${files[i].name}`,
-            { sticky: true });
-            const result = await uploadTrainingFile(files[i]);
-            counts[result.status] = (counts[result.status] || 0) + 1;
-            if (result.status === "failed") failures.push(result);
-        }
-        if (counts.added > 0) {
-            showToast("Updating trainings…", { sticky: true });
-            await onUploaded();
-        }
-    } finally {
-        uploadInProgress = false;
-    }
-
-    const lines = [
-        `Upload finished: ${files.length} training file${files.length === 1 ? "" : "s"}`,
-        `${counts.added} added · ${counts.exists} already stored (skipped) · ${counts.failed} failed`,
-    ];
-    if (ignored) lines.push(`${ignored} other file${ignored === 1 ? "" : "s"} ignored (not .fit or .json)`);
-    for (const f of failures.slice(0, 10)) lines.push(`✗ ${f.name}: ${f.error}`);
-    if (failures.length > 10) lines.push(`…and ${failures.length - 10} more failed`);
-    lines.push("(click to close)");
-    showToast(lines.join("\n"), { sticky: true });
-}
-
 // ---------- Athlete menu ----------
 
 async function apiPost(path, params) {
@@ -233,7 +147,6 @@ const ICONS = {
     check: '<svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>',
     add: '<svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>',
     edit: '<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>',
-    upload: '<svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zm7-16-5.5 5.5 1.42 1.42L11 7.84V16h2V7.84l3.08 3.08 1.42-1.42L12 4z"/></svg>',
     folder: '<svg viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>',
     settings: '<svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>',
 };
@@ -249,6 +162,109 @@ async function loadAthleteSettings() {
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(body.error || `Server answered ${response.status}`);
     return body;
+}
+
+/** {path, parent, folders: [{name, path}], trainingFiles} of a folder on the server's computer; no path = the drives. */
+async function loadFolder(path) {
+    const response = await fetch(`/api/folders?${new URLSearchParams(path ? { path } : {})}`);
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || `Server answered ${response.status}`);
+    return body;
+}
+
+/**
+ * The training folder field of the Athlete settings: a text field (a path can be pasted) and a
+ * Browse button that opens a small folder picker under it. The files in the folder are only read.
+ * Returns {element, input}.
+ */
+function trainingFolderField(current) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "field";
+    const label = document.createElement("label");
+    label.className = "field-label";
+    label.htmlFor = "data-directory";
+    label.textContent = "Training folder";
+    const row = document.createElement("div");
+    row.className = "folder-row";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.id = "data-directory";
+    input.name = "dataDirectory";
+    input.placeholder = "e.g. D:\\Rides or /home/me/Rides";
+    input.value = current || "";
+    input.spellcheck = false;
+    const browse = document.createElement("button");
+    browse.type = "button";
+    browse.textContent = "Browse…";
+    row.append(input, browse);
+    const help = document.createElement("span");
+    help.className = "field-help";
+    help.textContent = "The .fit and .json files in this folder (and its sub-folders) are read directly; they are never copied or changed. New files show up after Reload.";
+
+    const picker = document.createElement("div");
+    picker.className = "folder-picker";
+    picker.hidden = true;
+    const where = document.createElement("div");
+    where.className = "folder-where";
+    const list = document.createElement("ul");
+    list.className = "folder-list";
+    const pickerButtons = document.createElement("div");
+    pickerButtons.className = "folder-buttons";
+    const up = document.createElement("button");
+    up.type = "button";
+    up.textContent = "Up";
+    const choose = document.createElement("button");
+    choose.type = "button";
+    choose.className = "primary";
+    choose.textContent = "Use this folder";
+    pickerButtons.append(up, choose);
+    picker.append(where, list, pickerButtons);
+
+    let shown = null;
+    const show = async (path) => {
+        let folder;
+        try {
+            folder = await loadFolder(path);
+        } catch (failure) {
+            if (path) return show(null); // e.g. a typed folder that does not exist: start from the drives
+            where.textContent = `Could not list folders: ${failure.message}`;
+            return;
+        }
+        shown = folder;
+        where.textContent = folder.path
+            ? `${folder.path} · ${folder.trainingFiles} training file${folder.trainingFiles === 1 ? "" : "s"} here`
+            : "Choose a drive or your home folder";
+        up.disabled = !folder.path;
+        choose.disabled = !folder.path;
+        list.replaceChildren(...folder.folders.map((child) => {
+            const item = document.createElement("li");
+            const open = document.createElement("button");
+            open.type = "button";
+            open.textContent = child.name; // folder names come from the disk, so only as text
+            open.addEventListener("click", () => show(child.path));
+            item.append(open);
+            return item;
+        }));
+        if (!folder.folders.length) {
+            const empty = document.createElement("li");
+            empty.className = "folder-empty";
+            empty.textContent = "No sub-folders";
+            list.append(empty);
+        }
+    };
+    browse.addEventListener("click", () => {
+        picker.hidden = !picker.hidden;
+        if (!picker.hidden) show(input.value.trim() || null);
+    });
+    up.addEventListener("click", () => shown && show(shown.parent));
+    choose.addEventListener("click", () => {
+        if (!shown || !shown.path) return;
+        input.value = shown.path;
+        picker.hidden = true;
+    });
+
+    wrapper.append(label, row, help, picker);
+    return { element: wrapper, input };
 }
 
 /** A pair of radio buttons choosing "CP" or "FTP". */
@@ -358,7 +374,9 @@ async function openAthleteSettings(athlete, onSaved) {
     save.textContent = "Save";
     buttons.append(cancel, save);
 
-    form.append(title, weightLabel, dashboard, zones, daysLabel, error, buttons);
+    const folder = trainingFolderField(settings.dataDirectory);
+
+    form.append(title, folder.element, weightLabel, dashboard, zones, daysLabel, error, buttons);
     dialog.append(form);
     document.body.append(dialog);
     dialog.addEventListener("close", () => dialog.remove());
@@ -376,6 +394,7 @@ async function openAthleteSettings(athlete, onSaved) {
                 dashboardThreshold: data.get("dashboardThreshold"),
                 zonesThreshold: data.get("zonesThreshold"),
                 thresholdDays: data.get("thresholdDays"),
+                dataDirectory: data.get("dataDirectory"),
             });
             dialog.close();
             showToast("Athlete settings saved.");
@@ -388,7 +407,7 @@ async function openAthleteSettings(athlete, onSaved) {
         }
     });
     dialog.showModal();
-    weight.focus();
+    (settings.dataDirectory ? weight : folder.input).focus();
 }
 
 function menuItem(label, icon, onClick, checked) {
@@ -407,16 +426,13 @@ function menuItem(label, icon, onClick, checked) {
 }
 
 /**
- * Wires the Athlete dropdown in the top bar: switch / add / rename athletes, and upload training files
- * or a whole folder. {@code onUploaded} runs after new trainings were added and should fetch the
- * page's data again (the server already includes the new rides). {@code onSettingsChanged} runs after
- * the athlete settings were saved; it defaults to {@code onUploaded}.
+ * Wires the Athlete dropdown in the top bar: switch / add / rename athletes, their settings and their
+ * training folder. {@code onSettingsChanged} runs after the athlete settings were saved (possibly
+ * with another training folder, so other rides) and should fetch the page's data again.
  */
-async function setupAthleteMenu(onUploaded, onSettingsChanged = onUploaded) {
+async function setupAthleteMenu(onSettingsChanged) {
     const button = el("athlete-button");
     const dropdown = el("athlete-dropdown");
-    const fileInput = el("upload-input");
-    const folderInput = el("upload-folder-input");
 
     const setOpen = (open) => {
         dropdown.hidden = !open;
@@ -432,13 +448,6 @@ async function setupAthleteMenu(onUploaded, onSettingsChanged = onUploaded) {
     document.addEventListener("keydown", (event) => {
         if (event.key === "Escape") setOpen(false);
     });
-    for (const input of [fileInput, folderInput]) {
-        input.addEventListener("change", async () => {
-            const files = [...input.files];
-            input.value = ""; // so choosing the same files again still triggers a change
-            if (files.length) await uploadTrainingFiles(files, onUploaded);
-        });
-    }
 
     let athletes = [];
     try {
@@ -493,7 +502,32 @@ async function setupAthleteMenu(onUploaded, onSettingsChanged = onUploaded) {
             openAthleteSettings(current, onSettingsChanged);
         }));
     }
-    dropdown.append(document.createElement("hr"));
-    dropdown.append(menuItem("Upload training files (.fit, .json)…", ICONS.upload, () => { setOpen(false); fileInput.click(); }));
-    dropdown.append(menuItem("Upload a folder…", ICONS.folder, () => { setOpen(false); folderInput.click(); }));
+    if (current) {
+        dropdown.append(document.createElement("hr"));
+        dropdown.append(menuItem("Choose training folder…", ICONS.folder, () => {
+            setOpen(false);
+            openAthleteSettings(current, onSettingsChanged);
+        }));
+        remindAboutTrainingFolder(current, onSettingsChanged);
+    }
+}
+
+/** Tells the athlete when no training folder is chosen yet, or it cannot be found (e.g. an unplugged drive). */
+async function remindAboutTrainingFolder(athlete, onSettingsChanged) {
+    let settings;
+    try {
+        settings = await loadAthleteSettings();
+    } catch {
+        return; // the settings dialog shows the error when it is opened
+    }
+    if (settings.dataDirectoryFound) return;
+    const toast = showToast(settings.dataDirectory
+        ? `The training folder of ${athlete.name} was not found:\n${settings.dataDirectory}\nClick here to choose another.`
+        : `Choose the folder with ${athlete.name}'s training files (.fit, .json).\nClick here to open Athlete settings.`,
+    { sticky: true });
+    const text = toast.textContent;
+    toast.addEventListener("click", () => {
+        // The toast box is shared, so only open the settings while it still shows this reminder.
+        if (toast.textContent === text) openAthleteSettings(athlete, onSettingsChanged);
+    }, { once: true });
 }

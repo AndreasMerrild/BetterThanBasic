@@ -45,9 +45,12 @@ docker compose up -d --build
 
 Then open <http://localhost:8080>. Stop it with `docker compose down`.
 
-- The container uses this project folder as its data folder, so it sees the same `training.db`,
-  `uploads/` and athletes as `run-server.ps1`. Don't run both at the same time.
-- Use another data folder: `$env:BTB_DATA = "D:\Rides"` before `docker compose up`.
+- The container can only see folders you mount. Your training files are mounted **read-only** at
+  `/rides`: set `$env:BTB_RIDES = "D:\Rides"` before `docker compose up` (default: `rides/` in
+  this project folder), then choose a folder under `/rides` in each athlete's settings.
+- The container uses this project folder for its own files (athletes and their settings), so it
+  sees the same athletes as `run-server.ps1`. Don't run both at the same time. Use another folder:
+  `$env:BTB_DATA = "D:\BetterThanBasic"`.
 - Use another port: `$env:BTB_PORT = "9000"`.
 - The page is reachable from other devices on your local network at
   `http://<computer-ip>:8080` (find the computer's local IP in your network settings).
@@ -73,16 +76,18 @@ Then open <http://localhost:8080>. Stop it with `docker compose down`.
   use the latest 42, 90 (default), 180 or 365 days of the chosen period, or the whole period, so
   old best efforts don't keep them high. FTP or CP for the tile and for the zones, and how far
   back they look, are chosen in the Athlete settings.
-- **Upload** – in the Athlete menu (top right), upload `.fit` or `.json` files or a whole
-  folder. Rides that are already stored are skipped.
+- **Training folder** – in the Athlete menu (top right) → *Athlete settings*, type or browse to
+  the folder holding the athlete's `.fit` and `.json` files (sub-folders are included). The
+  files are read straight from there and are never copied or changed. Put new rides in the folder
+  and press Reload on the calendar. A ride saved both as FIT and JSON is shown once.
 - **Athletes** – in the same menu, switch between athletes, add new ones or rename them.
-  Each athlete has their own rides.
+  Each athlete has their own training folder.
 
 ### Console app
 
-The original console app (`Main`) still works on the same `training.db`: FTP zones from a
-20-minute test, analysing one ride (summary, laps, graphs and tables) and analysing every stored
-ride (best power, FTP, Critical Power from the best 3 + 20 min, PMax, W′, best heart rate).
+The original console app (`Main`) still works: FTP zones from a 20-minute test, analysing one
+ride (summary, laps, graphs and tables) and analysing every ride in a folder (best power, FTP,
+Critical Power from the best 3 + 20 min, PMax, W′, best heart rate). It only reads the files.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\run-console.ps1
@@ -96,29 +101,37 @@ know the project is built with Gradle: if it still shows it as a Maven project, 
 
 | What | Where |
 |---|---|
-| First athlete's rides | `training.db` and `uploads/` |
-| Other athletes | `athletes/<name>/` |
+| Rides | the training folder each athlete chose; only read |
+| Settings (weight, thresholds, training folder) | `athletes/<id>/settings.properties` |
+| Ride summaries, notes and typed-in distances | `athletes/<id>/ride-cache.db` |
 | List of athletes | `athletes.txt` |
 
-All of these are personal data and are ignored by git.
+The ride cache only remembers what was worked out from each file, so the files are not all read
+on every start; delete it and it is rebuilt (only notes and typed-in distances are lost). All of
+these are personal data and are ignored by git.
+
+**Upgrading from the version with uploads:** the first start copies the notes and typed-in
+distances out of `training.db` (and `athletes/<id>/training.db`). After that `training.db` and
+`uploads/` are no longer used: point the athlete's training folder at your own ride files (or at
+`uploads/`), check that the rides show up, then delete them.
 
 ## How it is built
 
-- **Backend** (`src/`, Java, no web framework): reads ride files, stores them in SQLite and
+- **Backend** (`src/`, Java, no web framework): reads the ride files from each athlete's folder (only reading them) and
   does **all** calculations. One folder per subject:
 
   | Folder | Holds |
   |---|---|
-  | `src/Fit` | reading FIT and GoldenCheetah files, the SQLite database, the ride numbers (NP, IF, TSS …), JSON |
+  | `src/Fit` | finding and reading FIT and GoldenCheetah files, the ride numbers (NP, IF, TSS …), JSON |
   | `src/Ftp` | FTP from the best 20 minutes, and training zones |
   | `src/CP` | Critical Power, W′ and PMax |
   | `src/Application` | best power per duration, ride summaries, graph data, calendar and dashboard, the console app |
-  | `src/Athlete` | the athletes, their data folders and settings, uploading rides |
+  | `src/Athlete` | the athletes, their settings and training folder, the ride cache (SQLite) |
   | `src/Server` | only the web server: each handler reads the request, calls the folders above and sends the answer |
 - **Frontend** (`frontend/`, plain HTML/CSS/JavaScript, no packages): only fetches the
   results from the backend and draws them.
 
-Only two libraries are used: Garmin's FIT SDK and SQLite.
+Only two libraries are used: Garmin's FIT SDK and SQLite (for the small ride cache).
 
 <details>
 <summary>API reference</summary>
@@ -136,8 +149,9 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `GET /api/activities/{id}/graph?points=N[&from=S&to=S]` | graph data for one ride, or only seconds S–S of it (e.g. a lap) |
 | `GET /api/activities/{id}/laps` | lap breakdown for one ride |
 | `GET /api/activities/{id}/analysis?points=N` | the ride's summary: all metrics, W′ balance, best power per lap |
-| `POST /api/upload?name=<file>` | upload a `.fit` or `.json` file |
-| `POST /api/reload` | re-read the database |
+| `GET /api/athletes/settings` / `POST …?dataDirectory=<folder>&…` | read or save an athlete's settings |
+| `GET /api/folders?path=<folder>` | the sub-folders of a folder (no path: the drives), for the folder picker |
+| `POST /api/reload` | look through the training folder again |
 | `POST /api/athletes?name=` | add an athlete |
 | `POST /api/athletes/rename?athlete=&name=` | rename an athlete |
 
