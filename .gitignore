@@ -32,12 +32,13 @@ bin/
 # Local FIT test recordings
 Test/Test/*.fit
 
-# Local training database
+# Training database and uploads from before rides were read from a folder (no longer used)
 training.db
-# Uploaded FIT files (personal training data)
+# (personal training data)
 uploads/
 
-# Extra athletes (personal training data)
+# PRIVATE - never commit: athlete names (athletes.txt) and each athlete's settings, including
+# where their training files are stored (athletes/<id>/settings.properties), plus their ride cache.
 athletes/
 athletes.txt
 
@@ -45,3 +46,6 @@ athletes.txt
 .gradle/
 build/
 !gradle/wrapper/gradle-wrapper.jar
+
+# Training files mounted into Docker (see compose.yaml)
+rides/

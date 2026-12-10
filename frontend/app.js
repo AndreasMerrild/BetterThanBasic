@@ -31,7 +31,7 @@ async function fetchWeeks(monday, count) {
             weeks: Math.min(WEEKS_PER_REQUEST, count - done),
         });
         state.latestRideDate = result.latestRideDate;
-        el("status").textContent = `${result.rideCount} training${result.rideCount === 1 ? "" : "s"} stored`;
+        el("status").textContent = `${result.rideCount} training${result.rideCount === 1 ? "" : "s"} in the training folder`;
         weeks.push(...result.weeks);
     }
     return weeks;
@@ -190,7 +190,7 @@ function onScroll() {
     }
 }
 
-/** Fetches the weeks on screen again (after uploads or the reload button), staying on the same weeks. */
+/** Fetches the weeks on screen again (after new settings or the reload button), staying on the same weeks. */
 async function refresh(reload = false) {
     const top = topWeek();
     el("reload").classList.add("spinning");

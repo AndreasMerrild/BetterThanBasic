@@ -1,12 +1,13 @@
 package Application;
 
 import Fit.FitActivity;
-import Fit.FitDatabase;
+import Fit.TrainingFiles;
 
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
@@ -20,17 +21,25 @@ public class MultiFileUsage {
     private final List<FitActivity> activities = new ArrayList<>();
 
     /**
-     * Imports any new FIT files in {@code directory} into the database (when a
-     * directory is given) and then loads every stored activity from it.
+     * Reads every training file in {@code directory} (and its sub-folders). Files that cannot be read
+     * are skipped with a message; the files themselves are never changed.
      *
-     * @return all stored activities, oldest first
+     * @return the activities, oldest first
      */
-    public List<FitActivity> loadFiles(FitDatabase database, Path directory) throws IOException {
-        if (directory != null) {
-            System.out.println("Imported " + database.importDirectory(directory) + " new FIT file(s).");
-        }
+    public List<FitActivity> loadFiles(Path directory) throws IOException {
         activities.clear();
-        activities.addAll(database.loadAll());
+        int failed = 0;
+        for (Path file : TrainingFiles.list(directory)) {
+            try {
+                activities.add(TrainingFiles.parse(file));
+            } catch (IOException | RuntimeException exception) {
+                failed++;
+            }
+        }
+        if (failed > 0) {
+            System.out.println(failed + " file(s) could not be read.");
+        }
+        activities.sort(Comparator.comparing(FitActivity::startTime, Comparator.nullsFirst(Comparator.naturalOrder())));
         return List.copyOf(activities);
     }
 

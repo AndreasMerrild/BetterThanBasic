@@ -22,7 +22,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-# training.db, uploads/ and frontend/ are found relative to the project folder.
+# athletes/, athletes.txt and frontend/ are found relative to the project folder.
 cd "$(dirname "$0")"
 
 if [ "$compile_only" = true ]; then

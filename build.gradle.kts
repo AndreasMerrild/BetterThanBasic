@@ -47,7 +47,7 @@ application {
     applicationDefaultJvmArgs = listOf(nativeAccess)
 }
 
-// training.db, uploads/, athletes/ and frontend/ are found relative to the project folder.
+// athletes/, athletes.txt and frontend/ are found relative to the project folder.
 tasks.named<JavaExec>("run") {
     description = "Starts the web server (frontend + API). Use --args=\"9000\" for another port."
     workingDir = projectDir

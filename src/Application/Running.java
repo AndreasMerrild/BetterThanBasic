@@ -1,7 +1,7 @@
 package Application;
 
 import Fit.FitActivity;
-import Fit.FitDatabase;
+import Fit.TrainingFiles;
 import Fit.FitLap;
 import Ftp.ftp;
 
@@ -11,21 +11,11 @@ import java.util.InputMismatchException;
 import java.util.List;
 import java.util.Scanner;
 
-/** The console app: a menu for FTP zones, analysing one ride, or analysing every stored ride. */
+/** The console app: a menu for FTP zones, analysing one ride, or analysing every ride in the folder. */
 public class Running {
     private static final String LINE = "---------------------------------------------------";
     private static final String DASHES = "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - -";
     private static final String NOT_AVAILABLE = "This is not applicable at the moment please try one of the other options. ";
-
-    private FitDatabase database;
-
-    /** Opens the training database the first time it is needed. */
-    private FitDatabase database() throws IOException {
-        if (database == null) {
-            database = new FitDatabase();
-        }
-        return database;
-    }
 
     /** Shows the main menu until the user chooses to exit. */
     public void run() {
@@ -56,7 +46,7 @@ public class Running {
         System.out.println("1 : FTP zone calculation w weight");
         System.out.println("2 : FTP zone calculation w/o weight");
         System.out.println("3 : Parse a .fit activity file");
-        System.out.println("4 : Import a folder of .fit files and analyse all stored training data");
+        System.out.println("4 : Analyse every training file in a folder");
         System.out.println("0 : Exit program");
     }
 
@@ -102,7 +92,7 @@ public class Running {
         }
         System.out.println(DASHES);
         try {
-            FitActivity activity = database().importFile(file);
+            FitActivity activity = TrainingFiles.parse(file);
             printActivitySummary(activity);
             printLapSummary(activity);
             oneFileMenu(scanner, activity);
@@ -220,17 +210,20 @@ public class Running {
         }
     }
 
-    // ---- 4: every stored ride ----
+    // ---- 4: every ride in a folder ----
 
     private void analyseAllFiles(Scanner scanner) {
-        System.out.println("Enter a directory with new FIT files to import "
-                + "(leave empty to use the stored training data):");
+        System.out.println("Enter the folder with your training files (.fit, .json):");
         scanner.nextLine();
         // Strip the quotes Windows "Copy as path" adds.
         String directoryText = scanner.nextLine().trim().replace("\"", "");
         MultiFileUsage usage = new MultiFileUsage();
         try {
-            usage.loadFiles(database(), directoryText.isEmpty() ? null : Path.of(directoryText));
+            if (directoryText.isEmpty()) {
+                System.out.println("No folder given.");
+                return;
+            }
+            usage.loadFiles(Path.of(directoryText));
             usage.printSummary();
         } catch (IOException | RuntimeException exception) {
             System.out.println("Could not load FIT files: " + exception.getMessage());
@@ -239,7 +232,7 @@ public class Running {
         allFilesMenu(scanner, usage.activities());
     }
 
-    /** The graphs, tables and thresholds over every stored ride, until the user chooses 0. */
+    /** The graphs, tables and thresholds over every ride in the folder, until the user chooses 0. */
     private void allFilesMenu(Scanner scanner, List<FitActivity> activities) {
         while (true) {
             System.out.println("What do you want shown? ");

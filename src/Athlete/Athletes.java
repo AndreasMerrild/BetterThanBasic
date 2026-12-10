@@ -1,7 +1,5 @@
 package Athlete;
 
-import Fit.FitDatabase;
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -13,18 +11,23 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The athletes the web app knows, each with their own training database and uploads folder.
- *
- * The first athlete ("default") uses the original {@code training.db} and {@code uploads/}, so the
- * console app keeps seeing the same data. Athletes added later live in {@code athletes/<id>/}.
+ * The athletes the web app knows. Each one reads their rides from the training folder chosen in
+ * their settings; the app keeps only small files of its own per athlete in {@code athletes/<id>/}:
+ * {@code settings.properties} (weight, CP or FTP choices, the training folder) and
+ * {@code ride-cache.db} (ride summaries, notes and typed-in distances, see {@link RideCache}).
  * The list itself is {@code athletes.txt}: one {@code id<TAB>name} line per athlete.
- * Each athlete's settings (weight, CP or FTP choices) are in {@code athletes/<id>/settings.properties}.
+ *
+ * Before rides were read from a folder they were copied into {@code training.db} (the first athlete)
+ * or {@code athletes/<id>/training.db}, with the files in {@code uploads/}. Notes and typed-in
+ * distances are copied from there once; after that those files are no longer used.
  */
 public final class Athletes {
     public static final String DEFAULT_ID = "default";
     private static final String DEFAULT_NAME = "Athlete";
     private static final Path LIST_FILE = Path.of("athletes.txt");
     private static final Path ATHLETES_DIR = Path.of("athletes");
+    /** Where the first athlete's rides were stored before they were read from a folder. */
+    private static final Path LEGACY_DEFAULT_DATABASE = Path.of("training.db");
     private static final int MAX_NAME_LENGTH = 60;
 
     private final Map<String, Athlete> athletes = new LinkedHashMap<>();
@@ -83,15 +86,12 @@ public final class Athletes {
         Files.writeString(LIST_FILE, text, StandardCharsets.UTF_8);
     }
 
-    /** Opens an athlete's data: the default one in the project folder, others in {@code athletes/<id>/}. */
+    /** Opens an athlete: settings and ride cache in {@code athletes/<id>/}. */
     private static Athlete open(String id, String name) throws IOException {
-        Path settings = ATHLETES_DIR.resolve(id).resolve("settings.properties");
-        if (id.equals(DEFAULT_ID)) {
-            return new Athlete(id, name, FitDatabase.DEFAULT_FILE, Path.of("uploads"), settings);
-        }
         Path folder = ATHLETES_DIR.resolve(id);
         Files.createDirectories(folder);
-        return new Athlete(id, name, folder.resolve("training.db"), folder.resolve("uploads"), settings);
+        Path legacy = id.equals(DEFAULT_ID) ? LEGACY_DEFAULT_DATABASE : folder.resolve("training.db");
+        return new Athlete(id, name, folder.resolve("settings.properties"), folder.resolve("ride-cache.db"), legacy);
     }
 
     /** A free id made from the name: lower-case letters, digits and dashes, numbered when taken. */

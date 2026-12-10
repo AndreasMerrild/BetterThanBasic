@@ -146,7 +146,7 @@ button { font: inherit; cursor: pointer; }
 
 /* ---------- Athlete settings dialog ---------- */
 .settings-dialog {
-    width: min(440px, calc(100vw - 32px));
+    width: min(520px, calc(100vw - 32px));
     border: none;
     border-top: 4px solid var(--red);
     border-radius: 4px;
@@ -174,6 +174,44 @@ button { font: inherit; cursor: pointer; }
     background: #fff;
 }
 .settings-dialog input:focus-visible, .settings-dialog select:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+.settings-dialog .folder-row { display: flex; gap: 6px; }
+.settings-dialog input[type="text"] {
+    font: inherit;
+    flex: 1;
+    min-width: 0;
+    padding: 4px 6px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+}
+.settings-dialog .folder-row button, .settings-dialog .folder-buttons button {
+    font: inherit;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+}
+.settings-dialog .folder-row button:hover, .settings-dialog .folder-buttons button:hover { border-color: var(--red); color: var(--red); }
+.settings-dialog .folder-buttons button.primary { background: var(--red); border-color: var(--red); color: #fff; }
+.settings-dialog .folder-buttons button:disabled { opacity: .6; cursor: default; }
+.settings-dialog .folder-picker { border: 1px solid var(--line); border-radius: 3px; padding: 6px; margin-top: 4px; }
+.settings-dialog .folder-where { font-size: 12px; color: var(--muted); margin-bottom: 4px; word-break: break-all; }
+.settings-dialog .folder-list { list-style: none; margin: 0; padding: 0; max-height: 200px; overflow-y: auto; }
+.settings-dialog .folder-list button {
+    font: inherit;
+    width: 100%;
+    text-align: left;
+    padding: 3px 6px;
+    border: none;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+}
+.settings-dialog .folder-list button::before { content: "📁 "; }
+.settings-dialog .folder-list button:hover { background: #f3f3f3; color: var(--red); }
+.settings-dialog .folder-empty { font-size: 12px; color: var(--muted); padding: 3px 6px; }
+.settings-dialog .folder-buttons { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
 .settings-dialog fieldset { border: none; padding: 0; margin: 0 0 14px; }
 .settings-dialog legend { padding: 0; margin-bottom: 4px; }
 .settings-dialog .choice { display: flex; align-items: center; gap: 8px; padding: 2px 0; cursor: pointer; }
@@ -193,7 +231,7 @@ button { font: inherit; cursor: pointer; }
 .dialog-buttons button.primary:hover { background: var(--red-dark); color: #fff; }
 .dialog-buttons button:disabled { opacity: .6; cursor: default; }
 
-/* ---------- Upload messages ---------- */
+/* ---------- Messages ---------- */
 .toast {
     position: fixed;
     right: 18px;

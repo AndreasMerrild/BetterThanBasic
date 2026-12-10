@@ -641,7 +641,7 @@ for (const tab of document.querySelectorAll(".ride-tabs [role=tab]")) {
     tab.addEventListener("click", () => showPane(tab.dataset.pane));
 }
 
-// After uploading, fetch the neighbours again so Previous/Next include the new rides.
+// After new settings (e.g. another training folder), fetch the ride and its neighbours again.
 setupAthleteMenu(() => loadRide());
 
 let resizeTimer;

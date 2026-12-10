@@ -9,11 +9,11 @@ import java.net.InetSocketAddress;
 import java.nio.file.Path;
 
 /**
- * Serves the BetterThanBasic web frontend and a small JSON API over the training database.
+ * Serves the BetterThanBasic web frontend and a small JSON API over the athletes' training files.
  * Uses only the JDK's built-in HTTP server, so no extra dependencies are needed.
  * The handlers only read requests and send answers; the work is done in Application, Athlete, CP, Ftp and Fit.
  *
- * Usage: WebServer [port] [fit-directory-to-import]
+ * Usage: WebServer [port]
  */
 public final class WebServer {
     private final Athletes athletes;
@@ -27,10 +27,6 @@ public final class WebServer {
     public static void main(String[] args) throws IOException {
         int port = args.length > 0 ? Integer.parseInt(args[0]) : 8080;
         Athletes athletes = new Athletes();
-        if (args.length > 1) {
-            int added = athletes.get(Athletes.DEFAULT_ID).importDirectory(Path.of(args[1]));
-            System.out.println("Imported " + added + " new FIT file(s).");
-        }
         Path frontend = Path.of(env("BTB_FRONTEND_DIR", "frontend"));
         new WebServer(athletes, frontend).start(env("BTB_BIND_ADDRESS", "127.0.0.1"), port);
     }
@@ -52,7 +48,7 @@ public final class WebServer {
         server.createContext("/api/calendar", Http.safe(new CalendarHandler(athletes)));
         server.createContext("/api/dashboard", Http.safe(new DashboardHandler(athletes)));
         server.createContext("/api/reload", Http.safe(new ReloadHandler(athletes)));
-        server.createContext("/api/upload", Http.safe(new UploadHandler(athletes)));
+        server.createContext("/api/folders", Http.safe(new FoldersHandler()));
         server.createContext("/", Http.safe(new StaticFilesHandler(frontend)));
         server.start();
         printStartup(port);
@@ -61,8 +57,10 @@ public final class WebServer {
     private void printStartup(int port) {
         System.out.println("BetterThanBasic running at http://localhost:" + port);
         for (Athlete athlete : athletes.all()) {
-            System.out.println("  " + athlete.name() + ": database " + athlete.databaseFile().toAbsolutePath()
-                    + ", uploads " + athlete.uploads().toAbsolutePath());
+            String folder = athlete.settings().dataDirectory();
+            System.out.println("  " + athlete.name() + ": training folder "
+                    + (folder == null ? "not chosen yet (Athlete settings)" : folder
+                    + (athlete.settings().dataDirectoryFound() ? "" : " (not found)")));
         }
     }
 }

@@ -89,7 +89,7 @@ async function load() {
         state.period = view.period.kind === "custom" ? { kind: "custom", from: view.period.from, to: view.period.to }
             : view.period.kind === "days" ? { kind: "days", days: view.period.days } : { kind: "all" };
         history.replaceState(null, "", periodToHash(state.period));
-        el("status").textContent = `${view.rideCount} rides stored, ${view.ridesWithPower} with power`;
+        el("status").textContent = `${view.rideCount} rides, ${view.ridesWithPower} with power`;
         render();
     } catch (error) {
         if (request === state.request) el("status").textContent = `Could not load the dashboard: ${error.message}`;

@@ -5,8 +5,12 @@ services:
     ports:
       - "0.0.0.0:${BTB_PORT:-8080}:8080"   # reachable from other devices on the local network
     volumes:
-      # The data folder: training.db, uploads/, athletes/ and athletes.txt.
-      # Defaults to this project folder, so Docker sees the same rides as run-server.ps1.
-      # Set BTB_DATA to use another folder, e.g.  $env:BTB_DATA = "D:\Rides"
+      # The app's own small files: athletes.txt and athletes/ (settings, ride cache, notes).
+      # Defaults to this project folder, so Docker sees the same athletes as run-server.ps1.
+      # Set BTB_DATA to use another folder, e.g.  $env:BTB_DATA = "D:\BetterThanBasic"
       - "${BTB_DATA:-.}:/data"
+      # Your training files, read-only: the container can never change them. In Athlete settings,
+      # choose a folder under /rides. Set BTB_RIDES to the folder that holds them (or a folder
+      # above each athlete's own folder), e.g.  $env:BTB_RIDES = "D:\Rides"
+      - "${BTB_RIDES:-./rides}:/rides:ro"
     restart: unless-stopped
