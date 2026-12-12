@@ -23,12 +23,10 @@
 - [Done] When saving data make it so that it is for a single athlete
 
 
-
 # Running the Application
 - Add an EXE file for the front end to run the application.
 - [Done] Make the application run through Docker so that it can be run on any platform, and on a server.
 - Make the application automatically download new Fit files from Garmin Connect, Wahoo
-- Make the application work faster at loading the data to view the ride data. 
 
 # FrontEnd
 - Make the application use Data from wearables
@@ -39,9 +37,6 @@
 - Add a way to manually add training sessions to the calender in the past.
 - Add a way to get an overview of all the training sessions and the data from them. (CTL, ATL, TSB).
 - Add a way to view the best power graph with time on x axis and power/weight on y axis in the graphical user interface.
-- Auto sizes the page to the size of the window.
-- Add a label to each Ride in the calender. 
-- Add a label of where the ride took place. (example, "Aarhus, Denmark" or "Indoor") using the GPS data from the ride.
 
 
 # Ride Analysis
@@ -70,7 +65,3 @@
 - Add a way to indicate a new waxing of a chain has occured. 
 - Add a way to indicate that a chain needs rewaxing or replacing.
 
-# Algorithms
-- Add a way to use algorithms to label training sessions based on training zone data (example, if the training session is a recovery ride, or a tempo ride, or a threshold ride, etc.)
-- Add a way to use algorithms to label training intensity based on the training as Pyramid, Polarized, Threshold, etc.
-- Add a way to use algorithms to label training intensity based on the week as Pyramid, Polarized, Threshold, etc.
