@@ -17,6 +17,8 @@ public final class CalendarView {
     public static final int MAX_WEEKS = 60;
     /** Days averaged for CTL (chronic training load). */
     public static final int CTL_DAYS = 42;
+    /** Days averaged for ATL (acute training load). */
+    public static final int ATL_DAYS = 7;
 
     private CalendarView() {
     }
@@ -37,13 +39,19 @@ public final class CalendarView {
         Map<LocalDate, List<RideSummary>> byDay = ridesByDay(rides, firstMonday, firstMonday.plusWeeks(count), zone);
 
         LocalDate today = LocalDate.now(zone);
-        LocalDate lastCtlDay = firstMonday.plusWeeks(count).minusDays(1);
-        Map<LocalDate, Double> ctl = ctlByDay(rides, lastCtlDay.isAfter(today) ? today : lastCtlDay, zone);
+        LocalDate lastLoadDay = firstMonday.plusWeeks(count).minusDays(1);
+        if (lastLoadDay.isAfter(today)) {
+            lastLoadDay = today;
+        }
+        Map<LocalDate, Double> tssByDay = tssByDay(rides, zone);
+        Map<LocalDate, Double> ctl = loadByDay(tssByDay, lastLoadDay, CTL_DAYS);
+        Map<LocalDate, Double> atl = loadByDay(tssByDay, lastLoadDay, ATL_DAYS);
         List<Map<String, Object>> weeks = new ArrayList<>();
         for (int week = 0; week < count; week++) {
             LocalDate monday = firstMonday.plusWeeks(week);
             Map<String, Object> weekMap = week(monday, byDay);
-            weekMap.put("ctl", weekCtl(ctl, monday, today));
+            weekMap.put("ctl", weekLoad(ctl, monday, today));
+            weekMap.put("atl", weekLoad(atl, monday, today));
             weeks.add(weekMap);
         }
 
@@ -90,42 +98,43 @@ public final class CalendarView {
     }
 
     /**
-     * CTL at the end of the week starting {@code monday}: on that Sunday, or today for the current week.
-     * Null for weeks that start after today; 0 for weeks before the first ride.
+     * A training load (CTL or ATL) at the end of the week starting {@code monday}: on that Sunday, or today
+     * for the current week. Null for weeks that start after today; 0 for weeks before the first ride.
      */
-    private static Double weekCtl(Map<LocalDate, Double> ctlByDay, LocalDate monday, LocalDate today) {
+    private static Double weekLoad(Map<LocalDate, Double> loadByDay, LocalDate monday, LocalDate today) {
         if (monday.isAfter(today)) {
             return null;
         }
         LocalDate sunday = monday.plusDays(6);
-        return ctlByDay.getOrDefault(sunday.isAfter(today) ? today : sunday, 0.0);
+        return loadByDay.getOrDefault(sunday.isAfter(today) ? today : sunday, 0.0);
+    }
+
+    /** The total TSS of each local day that has rides with TSS. */
+    static Map<LocalDate, Double> tssByDay(List<RideSummary> rides, ZoneId zone) {
+        Map<LocalDate, Double> tssByDay = new HashMap<>();
+        for (RideSummary ride : rides) {
+            if (ride.start() != null && ride.tss() != null) {
+                tssByDay.merge(localDate(ride.start(), zone), ride.tss(), Double::sum);
+            }
+        }
+        return tssByDay;
     }
 
     /**
-     * CTL (chronic training load) of every day from the first ride up to {@code lastDay}, starting at 0
-     * the day before the first ride: CTL = CTL_yesterday + (TSS_today − CTL_yesterday) / {@value #CTL_DAYS},
-     * where TSS_today is the total TSS of that day's rides (0 on days without rides).
+     * The training load of every day from the first ride up to {@code lastDay}, starting at 0 the day before
+     * the first ride: Load = Load_yesterday + (TSS_today − Load_yesterday) / {@code days}, where TSS_today is
+     * the total TSS of that day (0 on days without rides). {@value #CTL_DAYS} days gives CTL (chronic
+     * training load), {@value #ATL_DAYS} days ATL (acute training load).
      */
-    static Map<LocalDate, Double> ctlByDay(List<RideSummary> rides, LocalDate lastDay, ZoneId zone) {
-        Map<LocalDate, Double> tssByDay = new HashMap<>();
-        LocalDate firstDay = null;
-        for (RideSummary ride : rides) {
-            if (ride.start() == null || ride.tss() == null) {
-                continue;
-            }
-            LocalDate day = localDate(ride.start(), zone);
-            tssByDay.merge(day, ride.tss(), Double::sum);
-            if (firstDay == null || day.isBefore(firstDay)) {
-                firstDay = day;
-            }
-        }
-        Map<LocalDate, Double> ctlByDay = new HashMap<>();
-        double ctl = 0;
+    static Map<LocalDate, Double> loadByDay(Map<LocalDate, Double> tssByDay, LocalDate lastDay, int days) {
+        Map<LocalDate, Double> loadByDay = new HashMap<>();
+        LocalDate firstDay = tssByDay.keySet().stream().min(LocalDate::compareTo).orElse(null);
+        double load = 0;
         for (LocalDate day = firstDay; day != null && !day.isAfter(lastDay); day = day.plusDays(1)) {
-            ctl += (tssByDay.getOrDefault(day, 0.0) - ctl) / CTL_DAYS;
-            ctlByDay.put(day, ctl);
+            load += (tssByDay.getOrDefault(day, 0.0) - load) / days;
+            loadByDay.put(day, load);
         }
-        return ctlByDay;
+        return loadByDay;
     }
 
     /** Local date of the newest ride (the list is oldest first), or null. */
