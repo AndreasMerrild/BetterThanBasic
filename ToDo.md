@@ -8,8 +8,8 @@
 # Training compound
 - For a longer period of time, add a way to show the CTL, ATL, and TSB.
 - [Done] Add a way to show the CTL
-- Add a way to show the ATL
-- Add a way to show the TSB
+- [Done] Add a way to show the ATL
+- [Done] Add a way to show the TSB
 - Add a graph to show the CTL, ATL, and TSB over time.
 - 
 
@@ -21,7 +21,7 @@
 
 # FrontEnd
 - Make the application use Data from wearables
-- Make the application show CTL, ATL, and TSB in the week summary. 
+- [Done] Make the application show CTL, ATL, and TSB in the week summary. 
 - Make the dashboard show the CTL, ATL, and TSB as a graph over time.
 - Make the filename for the calender to calender.html instead of index.html
 - Add a way to plan training sessions and show them in the calender.

@@ -50,8 +50,12 @@ public final class CalendarView {
         for (int week = 0; week < count; week++) {
             LocalDate monday = firstMonday.plusWeeks(week);
             Map<String, Object> weekMap = week(monday, byDay);
-            weekMap.put("ctl", weekLoad(ctl, monday, today));
-            weekMap.put("atl", weekLoad(atl, monday, today));
+            Double weekCtl = weekLoad(ctl, monday, today);
+            Double weekAtl = weekLoad(atl, monday, today);
+            weekMap.put("ctl", weekCtl);
+            weekMap.put("atl", weekAtl);
+            // TSB (training stress balance, "form") = CTL − ATL on the same day.
+            weekMap.put("tsb", weekCtl == null || weekAtl == null ? null : weekCtl - weekAtl);
             weeks.add(weekMap);
         }
 
