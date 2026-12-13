@@ -1,0 +1,15 @@
+/* The Graphs pane: one chart per measure (ride-charts.js). */
+
+.ride-charts { position: relative; padding: 12px 20px 20px; min-height: 120px; color: var(--muted); }
+.ride-chart + .ride-chart { margin-top: 10px; }
+.ride-chart-title { display: flex; gap: 10px; align-items: baseline; font-size: 12px; color: var(--muted); }
+.ride-chart-title strong { font-size: 13px; color: var(--ink); }
+.ride-chart svg { display: block; overflow: visible; }
+.ride-chart .grid { stroke: #ececec; stroke-width: 1; }
+.ride-chart .baseline { stroke: #bdbdbd; stroke-width: 1; }
+.ride-chart .lap { stroke: #9a9a9a; stroke-width: 1; stroke-dasharray: 3 3; }
+.ride-chart .tick { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.ride-chart .crosshair { stroke: #333; stroke-width: 1; }
+.ride-chart .hover-dot { stroke: #fff; stroke-width: 2; }
+.ride-chart .hit { cursor: crosshair; }
+.ride-charts[hidden] { display: none; }

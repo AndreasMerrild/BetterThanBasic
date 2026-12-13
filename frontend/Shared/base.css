@@ -1,0 +1,121 @@
+/* Shared look for every page: colours, top bar, toolbar, footer and messages.
+   Each part of a page has its own stylesheet next to its script. */
+
+:root {
+    --red: #e0403a;
+    --red-dark: #c42f2a;
+    --ink: #222;
+    --muted: #666;
+    --line: #cfcfcf;
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    color: var(--ink);
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+}
+
+button { font: inherit; cursor: pointer; }
+
+/* ---------- Top bar ---------- */
+.topbar {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    height: 80px;
+    padding: 0 18px;
+    flex-shrink: 0;
+    background:
+        radial-gradient(ellipse at 30% 120%, rgba(255, 140, 90, .55), transparent 60%),
+        linear-gradient(90deg, #d8461f 0%, #e5534a 35%, #e44d6e 70%, #d9348f 100%);
+    color: #fff;
+}
+
+.brand {
+    font-family: "Arial Black", "Segoe UI Black", Impact, sans-serif;
+    font-size: 30px;
+    font-style: italic;
+    letter-spacing: -1px;
+    text-shadow: 0 2px 2px rgba(0, 0, 0, .25);
+    margin-right: 12px;
+}
+
+.nav { display: flex; gap: 4px; }
+
+.nav-item {
+    padding: 9px 15px;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 3px;
+    font-size: 15px;
+}
+.nav-item.active { background: rgba(0, 0, 0, .18); }
+
+.tools { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+
+/* ---------- Toolbar ---------- */
+.toolbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 6px 12px;
+    background: #f6f6f6;
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+}
+.toolbar h1 { font-size: 15px; font-weight: 600; margin: 0; }
+.status { margin-left: auto; color: var(--muted); font-size: 12px; }
+
+.nav-buttons { display: flex; gap: 4px; }
+.nav-buttons button, .nav-buttons .button {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 3px 10px;
+    font-size: 13px;
+    color: var(--ink);
+}
+.nav-buttons button:hover, .nav-buttons .button[href]:hover { border-color: var(--red); color: var(--red); }
+.nav-buttons .button { text-decoration: none; }
+.nav-buttons .button.disabled { color: #bbb; cursor: default; }
+
+/* ---------- Messages ---------- */
+.toast {
+    position: fixed;
+    right: 18px;
+    bottom: 40px;
+    max-width: 420px;
+    background: #333;
+    color: #fff;
+    border-left: 4px solid var(--red);
+    border-radius: 3px;
+    padding: 10px 14px;
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-line;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .3);
+    cursor: pointer;
+    z-index: 30;
+}
+
+/* ---------- Footer ---------- */
+.footer {
+    display: flex;
+    justify-content: space-between;
+    background: #5a5a5a;
+    color: #fff;
+    font-size: 12px;
+    padding: 5px 12px;
+    flex-shrink: 0;
+}
+
+/* ---------- Tables wider than the page scroll sideways ---------- */
+.table-wrap { overflow-x: auto; }

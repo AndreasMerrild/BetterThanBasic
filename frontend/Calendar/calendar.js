@@ -1,15 +1,13 @@
 "use strict";
 
 // BetterThanBasic calendar. The server works out everything shown (rides per day, week numbers and
-// week totals) via /api/calendar; this file only fetches weeks, formats them and handles scrolling.
+// week totals) via /api/calendar; this file only fetches weeks, lays them out and handles scrolling.
+// A week's summary column is drawn by WeekSummary/, each training by WorkoutCard/.
 
 const WEEKS_AROUND = 8;      // weeks shown before/after the target when jumping
 const WEEKS_PER_LOAD = 8;    // weeks fetched when scrolling near the top or bottom
 const LOAD_MARGIN_PX = 400;  // how close to an edge the scroll must get before loading more
 const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const BIKE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3.5"/>'
-    + '<circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h6l3.5 7.5M9 9l3 7.5h-6.5M15 9l-1.5-3H11'
-    + 'M13.5 6h2"/></svg>';
 
 const state = {
     first: startOfWeek(new Date()), // Monday of the first week on screen
@@ -50,7 +48,7 @@ async function guarded(task) {
     }
 }
 
-// ---------- Rendering (formatting only) ----------
+// ---------- Rendering (layout only) ----------
 
 function weeksHtml(weeks) {
     const today = dayKey(new Date());
@@ -68,45 +66,6 @@ function weeksHtml(weeks) {
         }).join("");
         return `<section class="week" data-monday="${week.monday}">${weekSummary(week)}${days}</section>`;
     }).join("");
-}
-
-function weekSummary(week) {
-    const totals = week.totals;
-    const rideRows = totals.rides === 0 ? "" : `
-            <tr><td>Trainings</td><td>${totals.rides}</td></tr>
-            <tr><td>Duration</td><td>${formatDuration(totals.durationSeconds)}</td></tr>
-            <tr><td>Distance</td><td>${fixed(totals.distanceKm, 1)} km</td></tr>
-            <tr><td>TSS</td><td>${totals.tss == null ? "–" : fixed(totals.tss)}</td></tr>`;
-    // CTL on the week's Sunday (or today); none for future weeks.
-    const ctlRow = week.ctl == null ? "" : `
-            <tr title="Chronic training load: 42-day exponentially weighted average of daily TSS, at the end of the week"><td>CTL</td><td>${fixed(week.ctl)}</td></tr>`;
-    const rows = rideRows || ctlRow ? `<table>${rideRows}${ctlRow}</table>` : "";
-    return `<div class="week-summary"><div class="band">Week ${week.isoWeek}</div>${rows}</div>`;
-}
-
-/** A training in the calendar; it links to that training's own page (ride.html). */
-function workoutCard(a) {
-    const start = new Date(a.start);
-    const part = (value, unit) => (value == null ? "–" : `${value}${unit}`);
-    const line1 = [
-        formatDuration(a.durationSeconds),
-        part(a.distanceKm > 0 ? fixed(a.distanceKm, 1) : null, " km"),
-        part(fixed(a.tss), " TSS"),
-    ].join(" / ");
-    const line2 = [
-        part(a.avgSpeedKmh > 0 ? fixed(a.avgSpeedKmh, 1) : null, " km/h"),
-        part(fixed(a.avgPower), " W"),
-        `<span class="hr">${part(fixed(a.avgHeartRate), "&#9829;")}</span>`,
-    ].join(" / ");
-    return `<a class="workout" href="${rideUrl(a)}"
-            title="Time / distance / TSS · avg speed / avg power / avg heart rate">
-        <span class="workout-icon">${BIKE_ICON}</span>
-        <span class="workout-text">
-            <div class="workout-name">Ride ${timeOfDay.format(start)}</div>
-            <div class="workout-line">${line1}</div>
-            <div class="workout-line">${line2}</div>
-        </span>
-    </a>`;
 }
 
 const weeksBetween = (from, to) => Math.round((to - from) / (7 * 86400000)) + 1;
@@ -231,7 +190,7 @@ async function init() {
     el("cal-head").innerHTML = "<div></div>" + DAY_NAMES.map((d) => `<div>${d}</div>`).join("");
     wireEvents();
     el("status").textContent = "Loading…";
-    // index.html#YYYY-MM-DD opens on that week (used by the ride page's "Back to calendar").
+    // calendar.html#YYYY-MM-DD opens on that week (used by the ride page's "Back to calendar").
     const hash = location.hash.slice(1);
     if (/^\d{4}-\d{2}-\d{2}$/.test(hash)) {
         await goTo(parseKey(hash));

@@ -1,0 +1,47 @@
+/* Ride page (ride.html): page layout, the tabs and the tables the panes share.
+   Shared look (top bar, toolbar, footer, colours) comes from Shared/base.css; each part has its
+   own stylesheet in its folder (Stats, Summary, Graphs, Laps, Charts). */
+
+.ride-page { flex: 1; min-height: 0; overflow: auto; }
+
+/* ---------- Tabs: Summary | Graphs | Laps ---------- */
+.ride-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 10px 20px 0;
+    border-bottom: 1px solid var(--line);
+}
+.ride-tabs button {
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    padding: 6px 14px 7px;
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: -1px;
+}
+.ride-tabs button:hover { color: var(--ink); }
+.ride-tabs button[aria-selected="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--red); }
+
+/* ---------- Number tables (laps, best power per lap) ---------- */
+.ride-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.ride-table th {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: right;
+    border-bottom: 1px solid var(--line);
+    padding: 6px 10px;
+    white-space: nowrap;
+}
+.ride-table th:first-child, .ride-table td:first-child { text-align: left; }
+.ride-table td {
+    text-align: right;
+    padding: 6px 10px;
+    border-bottom: 1px solid #efefef;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.ride-table tbody tr:hover { background: #fafafa; }
+.ride-table th small { font-weight: 400; }
+.ride-table .muted { color: #bbb; }

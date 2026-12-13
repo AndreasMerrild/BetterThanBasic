@@ -1,0 +1,6 @@
+/* The summary column at the start of each calendar week (week-summary.js). */
+
+.week-summary { background: var(--summary-bg); }
+.week-summary table { margin: 4px 6px; border-collapse: collapse; font-size: 12px; width: 150px; }
+.week-summary td { padding: 1px 0; }
+.week-summary td:last-child { font-variant-numeric: tabular-nums; }

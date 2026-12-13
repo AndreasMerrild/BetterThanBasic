@@ -4,16 +4,23 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>BetterThanBasic · Dashboard</title>
-    <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../Shared/base.css">
+    <link rel="stylesheet" href="../Shared/AthleteMenu/athlete-menu.css">
+    <link rel="stylesheet" href="../Shared/AthleteSettings/athlete-settings.css">
     <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="PeriodPicker/period-picker.css">
+    <link rel="stylesheet" href="Tiles/tiles.css">
+    <link rel="stylesheet" href="PowerCurve/power-curve.css">
+    <link rel="stylesheet" href="BestNumbers/best-numbers.css">
+    <link rel="stylesheet" href="PowerZones/power-zones.css">
 </head>
 <body>
 <header class="topbar">
     <div class="brand">BetterThanBasic</div>
     <nav class="nav">
         <a class="nav-item active" href="dashboard.html">Dashboard</a>
-        <a class="nav-item" href="index.html">Calendar</a>
+        <a class="nav-item" href="../Calendar/calendar.html">Calendar</a>
     </nav>
     <div class="tools">
         <div class="athlete-menu">
@@ -21,7 +28,7 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 14a8 8 0 0 1-6.2-2.95C7.2 15.4 9.5 14.5 12 14.5s4.8.9 6.2 2.55A8 8 0 0 1 12 20z"/></svg>
                 <span id="athlete-name">Athlete</span> <span class="caret" aria-hidden="true">&#9662;</span>
             </button>
-            <!-- Filled by setupAthleteMenu() in common.js -->
+            <!-- Filled by setupAthleteMenu() in Shared/AthleteMenu/athlete-menu.js -->
             <div class="menu" id="athlete-dropdown" role="menu" hidden></div>
         </div>
     </div>
@@ -85,7 +92,20 @@
     <span>Dashboard</span>
 </footer>
 
-<script src="common.js"></script>
+<!-- Shared by every page -->
+<script src="../Shared/format.js"></script>
+<script src="../Shared/api.js"></script>
+<script src="../Shared/toast.js"></script>
+<script src="../Shared/icons.js"></script>
+<script src="../Shared/AthleteSettings/athlete-settings.js"></script>
+<script src="../Shared/AthleteMenu/athlete-menu.js"></script>
+<!-- Parts of the dashboard; dashboard.js comes last as it starts the page -->
+<script src="dashboard-format.js"></script>
+<script src="PeriodPicker/period-picker.js"></script>
+<script src="Tiles/tiles.js"></script>
+<script src="PowerCurve/power-curve.js"></script>
+<script src="BestNumbers/best-numbers.js"></script>
+<script src="PowerZones/power-zones.js"></script>
 <script src="dashboard.js"></script>
 </body>
 </html>

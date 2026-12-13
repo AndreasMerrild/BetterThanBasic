@@ -1,0 +1,14 @@
+/* The stat tiles above the tabs (stats.js): label above value. */
+
+.ride-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    margin: 0;
+    background: #fafafa;
+    border-bottom: 1px solid var(--line);
+}
+.ride-stats > div { padding: 8px 12px; border-right: 1px solid #e6e6e6; border-bottom: 1px solid #e6e6e6; }
+.ride-stats dt { color: var(--muted); font-size: 12px; }
+.ride-stats dd { margin: 2px 0 0; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ride-stats dd small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.ride-stats[hidden] { display: none; }

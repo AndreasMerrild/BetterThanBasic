@@ -37,6 +37,8 @@
 - Add a way to manually add training sessions to the calender in the past.
 - Add a way to get an overview of all the training sessions and the data from them. (CTL, ATL, TSB).
 - Add a way to view the best power graph with time on x axis and power/weight on y axis in the graphical user interface.
+- Make a homepage for the application. 
+- Make the logo for the application be a link to the homepage.
 
 
 # Ride Analysis
@@ -65,3 +67,7 @@
 - Add a way to indicate a new waxing of a chain has occured. 
 - Add a way to indicate that a chain needs rewaxing or replacing.
 
+# Consider
+- change the way files are loaded again, as it is very slow, and there needs to be a simple way when running on a server to load the files into the application. 
+- There needs to be a way of still uploading to the server. 
+- Login Screen for the application, so that multiple users can use the same server.

@@ -1,0 +1,21 @@
+/* Dashboard page (dashboard.html): page layout and panels. Shared look (top bar, toolbar, footer,
+   colours) comes from Shared/base.css; each part has its own stylesheet in its folder. */
+
+.dashboard { flex: 1; min-height: 0; overflow: auto; padding: 16px 20px 24px; background: #f6f6f6; }
+
+/* ---------- Panels ---------- */
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 14px 18px 16px; margin-bottom: 16px; }
+.panel-head h2 { margin: 0; font-size: 16px; }
+.panel-head p { margin: 2px 0 8px; font-size: 13px; color: var(--muted); }
+
+/* ---------- Layout: charts on the left, power zones on the right ---------- */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    gap: 16px;
+    align-items: start;
+}
+.dashboard-main { min-width: 0; }
+@media (max-width: 900px) {
+    .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+}

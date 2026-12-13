@@ -1,0 +1,84 @@
+/* Calendar page (calendar.html): toolbar extras and the week grid.
+   The week summary and the training cards have their own folders. */
+
+.calendar {
+    --band: #a3a3a3;
+    --band-text: #fff;
+    --summary-bg: #ececec;
+    --bike: #f7df7a;
+    --summary-width: 170px;
+    --day-min: 150px;
+}
+
+/* ---------- Top bar: jump to a date, reload ---------- */
+.jump {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    border-bottom: 2px solid rgba(255, 255, 255, .85);
+    padding-bottom: 3px;
+}
+.jump input {
+    border: none;
+    background: transparent;
+    color: #fff;
+    color-scheme: dark;
+    font: inherit;
+}
+
+.icon-btn {
+    background: none;
+    border: none;
+    padding: 4px;
+    color: #fff;
+    display: flex;
+}
+.icon-btn svg { width: 20px; height: 20px; fill: currentColor; }
+.icon-btn.spinning svg { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Toolbar ---------- */
+#prev, #next { font-size: 17px; line-height: 1; padding: 1px 9px 3px; }
+
+/* ---------- Calendar ---------- */
+/* position: relative so week offsetTop is measured from here; overflow-anchor off because
+   prependWeeks() corrects the scroll position itself. */
+.calendar { flex: 1; min-height: 0; overflow: auto; position: relative; overflow-anchor: none; }
+
+.cal-head, .week {
+    display: grid;
+    grid-template-columns: var(--summary-width) repeat(7, minmax(var(--day-min), 1fr));
+    min-width: calc(var(--summary-width) + 7 * var(--day-min));
+}
+
+.cal-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .4px;
+}
+.cal-head div { padding: 4px 6px; }
+
+.week > div { border-right: 1px solid var(--line); min-height: 157px; }
+.week > div:last-child { border-right: none; }
+
+.band {
+    background: var(--band);
+    color: var(--band-text);
+    padding: 3px 6px;
+    font-size: 13px;
+    height: 27px;
+    line-height: 21px;
+    font-weight: 600;
+}
+
+.day.today .band { background: var(--red); }
+
+.workouts { padding: 3px 4px; display: flex; flex-direction: column; gap: 4px; }

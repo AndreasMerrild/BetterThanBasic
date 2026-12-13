@@ -4,16 +4,26 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>BetterThanBasic · Ride</title>
-    <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../Shared/base.css">
+    <link rel="stylesheet" href="../Shared/AthleteMenu/athlete-menu.css">
+    <link rel="stylesheet" href="../Shared/AthleteSettings/athlete-settings.css">
     <link rel="stylesheet" href="ride.css">
+    <link rel="stylesheet" href="Charts/charts.css">
+    <link rel="stylesheet" href="Stats/stats.css">
+    <link rel="stylesheet" href="Summary/summary.css">
+    <link rel="stylesheet" href="Summary/Notes/notes.css">
+    <link rel="stylesheet" href="Summary/DistanceEditor/distance-editor.css">
+    <link rel="stylesheet" href="Graphs/graphs.css">
+    <link rel="stylesheet" href="Laps/laps.css">
+    <link rel="stylesheet" href="Laps/LapGraph/lap-graph.css">
 </head>
 <body>
 <header class="topbar">
     <div class="brand">BetterThanBasic</div>
     <nav class="nav">
-        <a class="nav-item" href="dashboard.html">Dashboard</a>
-        <a class="nav-item" id="calendar-link" href="index.html">Calendar</a>
+        <a class="nav-item" href="../Dashboard/dashboard.html">Dashboard</a>
+        <a class="nav-item" id="calendar-link" href="../Calendar/calendar.html">Calendar</a>
     </nav>
     <div class="tools">
         <div class="athlete-menu">
@@ -21,7 +31,7 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 14a8 8 0 0 1-6.2-2.95C7.2 15.4 9.5 14.5 12 14.5s4.8.9 6.2 2.55A8 8 0 0 1 12 20z"/></svg>
                 <span id="athlete-name">Athlete</span> <span class="caret" aria-hidden="true">&#9662;</span>
             </button>
-            <!-- Filled by setupAthleteMenu() in common.js -->
+            <!-- Filled by setupAthleteMenu() in Shared/AthleteMenu/athlete-menu.js -->
             <div class="menu" id="athlete-dropdown" role="menu" hidden></div>
         </div>
     </div>
@@ -29,7 +39,7 @@
 
 <div class="toolbar">
     <div class="nav-buttons">
-        <a class="button" id="back" href="index.html">&lsaquo; Back to calendar</a>
+        <a class="button" id="back" href="../Calendar/calendar.html">&lsaquo; Back to calendar</a>
         <a class="button" id="prev-ride" title="Previous training (←)">&lsaquo; Previous</a>
         <a class="button" id="next-ride" title="Next training (→)">Next &rsaquo;</a>
     </div>
@@ -62,14 +72,14 @@
                 <p>Best average power for each duration, in the whole ride and in each lap.</p>
             </header>
             <div class="table-wrap">
-                <table class="laps best-per-lap" id="best-table"></table>
+                <table class="ride-table" id="best-table"></table>
             </div>
         </section>
     </section>
     <section class="ride-charts" id="ride-charts" role="tabpanel" aria-labelledby="tab-graphs" hidden></section>
     <section class="ride-laps" id="pane-laps" role="tabpanel" aria-labelledby="tab-laps" hidden>
         <div class="table-wrap">
-            <table class="laps" id="laps-table"></table>
+            <table class="ride-table laps-table" id="laps-table"></table>
         </div>
         <p class="laps-note" id="laps-note"></p>
 
@@ -90,8 +100,29 @@
     <span>Training details</span>
 </footer>
 
-<script src="common.js"></script>
-<script src="charts.js"></script>
+<!-- Shared by every page -->
+<script src="../Shared/format.js"></script>
+<script src="../Shared/api.js"></script>
+<script src="../Shared/toast.js"></script>
+<script src="../Shared/icons.js"></script>
+<script src="../Shared/AthleteSettings/athlete-settings.js"></script>
+<script src="../Shared/AthleteMenu/athlete-menu.js"></script>
+<!-- Shared by the ride page's parts -->
+<script src="ride-common.js"></script>
+<script src="Charts/chart-utils.js"></script>
+<script src="Charts/combined-chart.js"></script>
+<!-- Parts of the ride page; each tab's file registers its pane (registerPane in ride-common.js) -->
+<script src="Stats/stats.js"></script>
+<script src="Summary/Notes/notes.js"></script>
+<script src="Summary/DistanceEditor/distance-editor.js"></script>
+<script src="Summary/WPrimeBalance/wprime-balance.js"></script>
+<script src="Summary/BestPower/best-power.js"></script>
+<script src="Summary/summary.js"></script>
+<script src="Graphs/ride-charts.js"></script>
+<script src="Graphs/graphs.js"></script>
+<script src="Laps/LapGraph/lap-graph.js"></script>
+<script src="Laps/laps.js"></script>
+<!-- Comes last: starts the page -->
 <script src="ride.js"></script>
 </body>
 </html>

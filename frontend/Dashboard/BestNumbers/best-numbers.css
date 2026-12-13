@@ -1,0 +1,19 @@
+/* The "Best numbers" table (best-numbers.js). */
+
+.bests { border-collapse: collapse; width: 100%; font-size: 13px; }
+.bests th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+    padding: 6px 10px;
+}
+.bests td { padding: 5px 10px; border-bottom: 1px solid #efefef; }
+.bests tbody tr:hover { background: #fafafa; }
+.bests .num { font-variant-numeric: tabular-nums; text-align: right; }
+.bests th:nth-child(2), .bests th:nth-child(4), .bests th:nth-child(5) { text-align: right; }
+.bests a { color: var(--red-dark); text-decoration: none; }
+.bests a:hover { text-decoration: underline; }
+.bests .muted, .bests .empty { color: var(--muted); }
+.bests .record { color: var(--ink); font-weight: 600; }

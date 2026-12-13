@@ -129,7 +129,19 @@ distances out of `training.db` (and `athletes/<id>/training.db`). After that `tr
   | `src/Athlete` | the athletes, their settings and training folder, the ride cache (SQLite) |
   | `src/Server` | only the web server: each handler reads the request, calls the folders above and sends the answer |
 - **Frontend** (`frontend/`, plain HTML/CSS/JavaScript, no packages): only fetches the
-  results from the backend and draws them.
+  results from the backend and draws them. One folder per page, and inside it one folder per part
+  of the page, each with its own `.js` and `.css`:
+
+  | Folder | Holds |
+  |---|---|
+  | `frontend/Shared` | the look of every page, dates and numbers, API calls, the athlete menu and settings dialog |
+  | `frontend/Calendar` | the calendar page; `WeekSummary/` (the week's totals and CTL), `WorkoutCard/` (one training) |
+  | `frontend/Dashboard` | the dashboard page; `PeriodPicker/`, `Tiles/`, `PowerCurve/`, `BestNumbers/`, `PowerZones/` |
+  | `frontend/Ride` | the ride page; `Stats/` (tiles above the tabs), one folder per tab: `Summary/` (with `Notes/`, `DistanceEditor/`, `WPrimeBalance/`, `BestPower/`), `Graphs/`, `Laps/` (with `LapGraph/`), and `Charts/` for drawing shared by the tabs |
+
+  `frontend/index.html` only forwards to `Calendar/calendar.html`. Each page's own script
+  (`calendar.js`, `dashboard.js`, `ride.js`) is loaded last and starts the page. A new ride tab
+  needs its folder, a tab and a section in `ride.html`, and a `registerPane()` call (see `Ride/ride-common.js`).
 
 Only two libraries are used: Garmin's FIT SDK and SQLite (for the small ride cache).
 

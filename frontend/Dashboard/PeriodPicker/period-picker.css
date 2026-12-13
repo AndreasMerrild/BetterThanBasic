@@ -1,0 +1,15 @@
+/* The period buttons and custom date range in the toolbar (period-picker.js). */
+
+.period-bar { flex-wrap: wrap; }
+.nav-buttons button.active { background: var(--red); border-color: var(--red); color: #fff; }
+
+.custom-range { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.custom-range[hidden] { display: none; }
+.custom-range input { font: inherit; padding: 2px 4px; border: 1px solid var(--line); border-radius: 3px; }
+.custom-range button {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 3px 10px;
+}
+.custom-range button:hover { border-color: var(--red); color: var(--red); }
