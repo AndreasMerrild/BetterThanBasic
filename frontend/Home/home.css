@@ -1,0 +1,6 @@
+/* Home page (home.html). Empty for now: the area between the top bar and the footer. */
+
+.home {
+    flex: 1;
+    overflow: auto;
+}

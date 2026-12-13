@@ -59,9 +59,10 @@ async function reloadTrainings() {
 }
 
 // ---------- Links between the pages ----------
-// Every page lives one folder deep (Calendar/, Dashboard/, Ride/), so "../" reaches the others.
+// Every page lives one folder deep (Home/, Calendar/, Dashboard/, Ride/), so "../" reaches the others.
 
 const PAGES = {
+    home: "../Home/home.html",
     calendar: "../Calendar/calendar.html",
     dashboard: "../Dashboard/dashboard.html",
     ride: "../Ride/ride.html",

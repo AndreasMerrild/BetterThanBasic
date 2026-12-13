@@ -4,11 +4,15 @@
     <meta charset="utf-8">
     <title>BetterThanBasic</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <!-- The start page is the calendar; keep ?athlete= and #YYYY-MM-DD from old links. -->
-    <script>location.replace("Calendar/calendar.html" + location.search + location.hash);</script>
-    <noscript><meta http-equiv="refresh" content="0; url=Calendar/calendar.html"></noscript>
+    <!-- The start page is the home page; keep ?athlete= from old links. Old links with a
+         #YYYY-MM-DD were calendar links, so those still open the calendar on that week. -->
+    <script>
+        const page = /^#\d{4}-\d{2}-\d{2}$/.test(location.hash) ? "Calendar/calendar.html" : "Home/home.html";
+        location.replace(page + location.search + location.hash);
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=Home/home.html"></noscript>
 </head>
 <body>
-<p><a href="Calendar/calendar.html">Open the calendar</a></p>
+<p><a href="Home/home.html">Open the home page</a></p>
 </body>
 </html>
