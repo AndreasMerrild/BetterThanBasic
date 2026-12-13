@@ -47,6 +47,13 @@ function fixed(value, digits = 0) {
     return value == null ? null : value.toFixed(digits);
 }
 
+/** A round gridline spacing giving about {@code ticks} lines over {@code range}. */
+function niceStep(range, ticks) {
+    const rough = range / ticks;
+    const power = 10 ** Math.floor(Math.log10(rough));
+    return [1, 2, 2.5, 5, 10].map((f) => f * power).find((step) => step >= rough);
+}
+
 function escapeHtml(text) {
     return String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }

@@ -2,7 +2,8 @@
 
 // BetterThanBasic calendar. The server works out everything shown (rides per day, week numbers and
 // week totals) via /api/calendar; this file only fetches weeks, lays them out and handles scrolling.
-// A week's summary column is drawn by WeekSummary/, each training by WorkoutCard/.
+// A week's summary column is drawn by WeekSummary/, each training by WorkoutCard/, and the training
+// load chart at the bottom by LoadChart/ (it follows the weeks in view here).
 
 const WEEKS_AROUND = 8;      // weeks shown before/after the target when jumping
 const WEEKS_PER_LOAD = 8;    // weeks fetched when scrolling near the top or bottom
@@ -138,6 +139,33 @@ function updateLabels() {
     el("range-label").textContent = monthYear.format(addDays(top, 3));
     el("jump-date").value = dayKey(top);
     history.replaceState(null, "", `#${dayKey(addDays(top, 7))}`); // goTo() shows this week second
+    syncLoadChart();
+}
+
+/** Monday of the last week (partly) in view. */
+function bottomWeek() {
+    const container = el("calendar");
+    const bottom = container.scrollTop + container.clientHeight;
+    let last = state.first;
+    for (const section of el("weeks").children) {
+        if (section.offsetTop >= bottom) break;
+        last = parseKey(section.dataset.monday);
+    }
+    return last;
+}
+
+let loadChartTimer;
+/**
+ * Lets the training load chart follow the calendar (LoadChart/load-chart.js): it is centred on the
+ * week in the address (the second week in view) and shades the weeks in view. Waits for scrolling to
+ * settle; {@code force} fetches again even for the same week (after the rides changed).
+ */
+function syncLoadChart(force = false) {
+    clearTimeout(loadChartTimer);
+    loadChartTimer = setTimeout(() => {
+        const top = topWeek();
+        updateLoadChart(dayKey(addDays(top, 7)), [dayKey(top), dayKey(bottomWeek())], force);
+    }, force ? 0 : 150);
 }
 
 /** Loads more weeks when the scroll gets near either edge. */
@@ -161,6 +189,8 @@ async function refresh(reload = false) {
             await renderRange(state.first, state.last);
             await scrollToWeek(top);
         });
+        syncLoadChart(true); // the rides (or the settings behind their TSS) may have changed
+
     } finally {
         el("reload").classList.remove("spinning");
     }
@@ -184,6 +214,8 @@ function wireEvents() {
         if (event.key === "ArrowRight") shift(1);
     });
     setupAthleteMenu(() => refresh());
+    // Clicking a week in the chart shows it in the calendar; opening/closing it changes what is in view.
+    setupLoadChart((monday) => goTo(monday), () => syncLoadChart());
 }
 
 async function init() {

@@ -1,0 +1,70 @@
+/* The collapsible training load chart at the bottom of the calendar (load-chart.js). */
+
+.load-chart-panel {
+    flex-shrink: 0;
+    border-top: 1px solid var(--line);
+    background: #fff;
+    box-shadow: 0 -2px 6px rgba(0, 0, 0, .06);
+}
+.load-chart-toggle {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 6px 14px;
+    border: none;
+    background: #f4f4f4;
+    font: inherit;
+    font-size: 13px;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+}
+.load-chart-toggle:hover { background: #ececec; }
+.load-chart-title { font-weight: 700; }
+.load-chart-caret { display: inline-block; width: 10px; transition: transform .15s; }
+.load-chart-toggle[aria-expanded="true"] .load-chart-caret { transform: rotate(90deg); }
+.load-chart-legend { display: flex; gap: 12px; font-size: 12px; color: var(--muted); }
+.load-chart-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.lc-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.lc-swatch-line { width: 16px; height: 0; border-top: 2px dashed #1f6b52; border-radius: 0; }
+.lc-swatch-model { background: repeating-linear-gradient(45deg, #bbb 0 2px, transparent 2px 4px); border: 1px dashed #999; }
+.load-chart-note { margin-left: auto; font-size: 12px; color: var(--muted); }
+
+.load-chart { position: relative; height: 230px; }
+.load-chart svg { display: block; font-size: 11px; }
+.lc-grid { stroke: #ececec; }
+.lc-axis { fill: var(--muted); }
+.lc-axis-ctl { fill: #1f6b52; }
+.lc-axis-title { fill: var(--muted); font-size: 11px; }
+.lc-year { font-weight: 700; fill: var(--ink); }
+.lc-in-view { fill: rgba(42, 120, 214, .08); stroke: rgba(42, 120, 214, .35); }
+.lc-model { fill: #f7f7f7; }
+.lc-model-label { fill: #999; font-size: 11px; font-style: italic; }
+.lc-projected { fill-opacity: .3; stroke-dasharray: 3 2; stroke-width: 1; }
+.lc-ctl { fill: none; stroke: #1f6b52; stroke-width: 2; }
+.lc-ctl-model { stroke-dasharray: 5 4; }
+.lc-today { stroke: #c0392b; stroke-dasharray: 2 3; stroke-width: 1.5; }
+.lc-today-label { fill: #c0392b; font-size: 10px; }
+.lc-hit { fill: transparent; cursor: pointer; }
+.lc-hit:hover { fill: rgba(0, 0, 0, .05); }
+
+.lc-tooltip {
+    position: absolute;
+    z-index: 5;
+    min-width: 170px;
+    padding: 8px 10px;
+    background: rgba(255, 255, 255, .97);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .15);
+    font-size: 12px;
+    pointer-events: none;
+}
+.lc-tooltip-title { font-weight: 700; }
+.lc-tooltip-status { font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+.lc-tooltip table { border-collapse: collapse; }
+.lc-tooltip td { padding: 1px 0; }
+.lc-tooltip td:first-child { padding-right: 14px; }
+.lc-tooltip td:last-child { font-variant-numeric: tabular-nums; }
+.lc-muted { color: var(--muted); font-size: 11px; }

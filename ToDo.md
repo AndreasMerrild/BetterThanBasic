@@ -47,6 +47,8 @@
 - Add a way to specify the power zones for the user. (Default to 7 zones, but allow the user to specify their own zones.)
 - Change the explanations in the Summary tab to be tooltips on the overall header. 
 - Add a way of choosing parts of the training session to view the data from that part of the session.
+- Add a way to include self reported data from the user, such as RPE, fatigue, soreness and Self evaluated performance for each training session.
+- 
 
   
 # Equipment info - primarily for chain waxing purposes
@@ -62,3 +64,14 @@
 - change the way files are loaded again, as it is very slow, and there needs to be a simple way when running on a server to load the files into the application. 
 - [Done] There needs to be a way of still uploading to the server. 
 - Login Screen for the application, so that multiple users can use the same server.
+- Adding aditional training types to the application, such as swimming, running, strength training, and other sports.
+- Adding a way to include non exercise sessions, such as Heat training (Sauna), Altitude training, and alike. 
+
+
+# Training planning
+- Add a way to make a plan for a single training session. 
+- Add a way to save single training sessions, to be used later. 
+- Add a way to add a training to the calendar, and have it show up in the calendar.
+- Add the planned training sessions to the CTL, ATL, and TSB calculations, so that the user can see how the planned training will affect their training load.
+- Add a different page for a planned training session.
+- 

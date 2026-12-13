@@ -28,13 +28,6 @@ function formatClock(seconds) {
         : `${m}:${String(s).padStart(2, "0")}`;
 }
 
-/** A round gridline spacing giving about {@code ticks} lines over {@code range}. */
-function niceStep(range, ticks) {
-    const rough = range / ticks;
-    const power = 10 ** Math.floor(Math.log10(rough));
-    return [1, 2, 2.5, 5, 10].map((f) => f * power).find((step) => step >= rough);
-}
-
 /** SVG path through the points; a null value (nothing recorded there) breaks the line. */
 function linePath(t, values, x, y) {
     let d = "";

@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="calendar.css">
     <link rel="stylesheet" href="WeekSummary/week-summary.css">
     <link rel="stylesheet" href="WorkoutCard/workout-card.css">
+    <link rel="stylesheet" href="LoadChart/load-chart.css">
 </head>
 <body>
 <header class="topbar">
@@ -53,6 +54,25 @@
     <div id="weeks"></div>
 </main>
 
+<section class="load-chart-panel" aria-label="Training load">
+    <button class="load-chart-toggle" id="load-chart-toggle" type="button" aria-expanded="true" aria-controls="load-chart-body">
+        <span class="load-chart-caret" aria-hidden="true">&#9656;</span>
+        <span class="load-chart-title">Training load</span>
+        <span class="load-chart-legend" aria-hidden="true">
+            <span><i class="lc-swatch" style="background:#3f9f80"></i>TSB ≥ 0</span>
+            <span><i class="lc-swatch" style="background:#e3b93c"></i>−15 to 0</span>
+            <span><i class="lc-swatch" style="background:#9c3b3b"></i>below −15</span>
+            <span><i class="lc-swatch lc-swatch-line"></i>CTL</span>
+            <span><i class="lc-swatch lc-swatch-model"></i>Modelled</span>
+        </span>
+        <span class="load-chart-note" id="load-chart-note"></span>
+    </button>
+    <div class="load-chart-body" id="load-chart-body">
+        <!-- Drawn by LoadChart/load-chart.js -->
+        <div class="load-chart" id="load-chart"></div>
+    </div>
+</section>
+
 <footer class="footer">
     <span>BetterThanBasic</span>
     <span>Personal training calendar</span>
@@ -69,6 +89,7 @@
 <!-- Parts of the calendar; calendar.js comes last as it starts the page -->
 <script src="WeekSummary/week-summary.js"></script>
 <script src="WorkoutCard/workout-card.js"></script>
+<script src="LoadChart/load-chart.js"></script>
 <script src="calendar.js"></script>
 </body>
 </html>
