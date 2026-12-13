@@ -88,3 +88,13 @@
   - [Done] W' balance
   - [Done] left/right balance
 - [Done] There needs to be a field where the user can input notes on the ride in the Summary tab, and this needs to be saved to the database and shown when the ride is viewed again.
+
+
+# File loading
+- [Done] Change the way the program loads fit files to actually load the fit files into a database and then extract the data from the database instead of loading the fit files every time.
+- [Done] Add a way to save the data to a file.
+- [Done] Add a way to load the data from a file.
+- [Done] Add a way to edit the data after it has been saved.
+- [Done] Add a way to delete the data after it has been saved.
+- [Done] Add a way to view the data after it has been saved.
+- [Done] When saving data make it so that it is for a single athlete

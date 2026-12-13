@@ -21,7 +21,7 @@ import java.util.TreeMap;
 
 /**
  * One athlete: their settings and their rides, read straight from the training files in the folder
- * chosen in their settings. The files are only read, never copied or changed; a small cache
+ * chosen in their settings. Existing files are never changed; uploads are saved into the folder. A small cache
  * ({@link RideCache}) remembers each file's summary so they are not all read on every start.
  */
 public final class Athlete {
@@ -230,5 +230,118 @@ public final class Athlete {
         List<RideSummary> updated = rides();
         int index = RideSummary.indexOf(updated, ride.id());
         return index < 0 ? null : updated.get(index);
+    }
+
+    /** What happened to an uploaded file: "added", "exists" or "failed" (with the reason). */
+    public record UploadResult(String status, String error) {
+        static UploadResult added() {
+            return new UploadResult("added", null);
+        }
+
+        static UploadResult exists(String why) {
+            return new UploadResult("exists", why);
+        }
+
+        static UploadResult failed(String reason) {
+            return new UploadResult("failed", reason);
+        }
+
+        public boolean isFailed() {
+            return status.equals("failed");
+        }
+    }
+
+    /** Longest accepted upload file name. */
+    private static final int MAX_FILE_NAME_LENGTH = 200;
+
+    /**
+     * Saves an uploaded training file in the athlete's training folder, so it is shown like every
+     * other file there. It goes into the sub-folder named after the ride's year (e.g. {@code 2026/})
+     * when the training folder has one, otherwise straight into the training folder. Nothing is ever
+     * overwritten: a file with the same name anywhere in the folder, or the same ride in another file
+     * (e.g. the FIT of a ride whose JSON is there), is not saved. A file that cannot be read as a ride
+     * is not saved either. The ride list is rebuilt on the next {@link #rides()}, so a batch of uploads
+     * only pays for that once.
+     *
+     * @param fileName a name from {@link #uploadFileName}
+     */
+    public UploadResult importUpload(String fileName, byte[] contents) throws IOException {
+        Path directory = settings.dataDirectoryPath();
+        if (directory == null || !Files.isDirectory(directory)) {
+            return UploadResult.failed(directory == null
+                    ? "Choose a training folder in Athlete settings first"
+                    : "The training folder was not found");
+        }
+        for (Path existing : TrainingFiles.list(directory)) {
+            if (existing.getFileName().toString().equalsIgnoreCase(fileName)) {
+                return UploadResult.exists("A file with this name is already in the training folder");
+            }
+        }
+
+        // Read the ride before putting anything in the training folder.
+        Path temporary = Files.createTempFile("btb-upload-", "-" + fileName);
+        try {
+            Files.write(temporary, contents);
+            FitActivity activity;
+            try {
+                activity = TrainingFiles.parse(temporary);
+            } catch (IOException | RuntimeException exception) {
+                return UploadResult.failed(readableReason(exception));
+            }
+            if (activity.startTime() == null) {
+                return UploadResult.failed("The file has no start time, so it is not a ride");
+            }
+            long start = activity.startTime().toEpochMilli();
+            RideSummary summary = RideSummary.of(activity.withEditedDistance(cache.editedDistances().get(start)));
+            TreeMap<Long, RideSummary> byStart = new TreeMap<>();
+            for (RideSummary ride : rides()) {
+                byStart.put(ride.id(), ride);
+            }
+            if (byStart.containsKey(start) || isSameRide(byStart, summary)) {
+                return UploadResult.exists("This ride is already in the training folder");
+            }
+
+            Path target = uploadFolder(directory, activity).resolve(fileName);
+            try {
+                Files.copy(temporary, target); // never replaces: fails when the name is taken
+            } catch (java.nio.file.FileAlreadyExistsException exception) {
+                return UploadResult.exists("A file with this name is already in the training folder");
+            } catch (IOException exception) {
+                return UploadResult.failed("Could not save the file in the training folder (is it read-only?)");
+            }
+            BasicFileAttributes attributes = Files.readAttributes(target, BasicFileAttributes.class);
+            cache.storeFile(target.toAbsolutePath().normalize().toString(), new RideCache.CachedFile(
+                    attributes.size(), attributes.lastModifiedTime().toMillis(), RideSummary.VERSION, start,
+                    summary.toJson()));
+            loaded = false;
+            return UploadResult.added();
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
+    }
+
+    /** The year sub-folder of the training folder for this ride (e.g. {@code 2026/}) when there is one, else the folder itself. */
+    private static Path uploadFolder(Path directory, FitActivity activity) {
+        int year = activity.startTime().atZone(java.time.ZoneId.systemDefault()).getYear();
+        Path yearFolder = directory.resolve(String.valueOf(year));
+        return Files.isDirectory(yearFolder) ? yearFolder : directory;
+    }
+
+    /** Why a file could not be read, without paths on the server. */
+    private static String readableReason(Exception exception) {
+        String reason = String.valueOf(exception.getMessage());
+        reason = reason.substring(reason.lastIndexOf(": ") + 1).trim();
+        return reason.isEmpty() || reason.equals("null") ? "Could not read the training file" : reason;
+    }
+
+    /** An uploaded file's name reduced to safe characters, or null if it is not a .fit or .json file. */
+    public static String uploadFileName(String requested) {
+        if (requested == null) {
+            return null;
+        }
+        String base = requested.substring(Math.max(requested.lastIndexOf('/'), requested.lastIndexOf('\\')) + 1);
+        String safe = base.replaceAll("[^A-Za-z0-9._() -]", "_").trim();
+        boolean ok = TrainingFiles.isTrainingFile(Path.of(safe)) && safe.length() <= MAX_FILE_NAME_LENGTH;
+        return ok ? safe : null;
     }
 }

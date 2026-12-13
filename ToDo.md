@@ -11,22 +11,13 @@
 - Add a way to show the ATL
 - Add a way to show the TSB
 - Add a graph to show the CTL, ATL, and TSB over time.
-
-
-# File loading 
-- [Done] Change the way the program loads fit files to actually load the fit files into a database and then extract the data from the database instead of loading the fit files every time.
-- Add a way to save the data to a file.
-- Add a way to load the data from a file.
-- Add a way to edit the data after it has been saved.
-- Add a way to delete the data after it has been saved.
-- Add a way to view the data after it has been saved.
-- [Done] When saving data make it so that it is for a single athlete
-
+- 
 
 # Running the Application
 - Add an EXE file for the front end to run the application.
 - [Done] Make the application run through Docker so that it can be run on any platform, and on a server.
 - Make the application automatically download new Fit files from Garmin Connect, Wahoo
+
 
 # FrontEnd
 - Make the application use Data from wearables
@@ -49,8 +40,8 @@
 - Add a way to quickly select equipment used for the ride, "Wheels and tyres", "Chain". 
   - Add a way to save equipment used for rides to quickly add them to future rides.
   - Add a way to view the equipment used for each ride in the Summary tab.
-- Allow the user to change distance of a ride in the Summary tab. (example if the user rides indoor or the distance is not correct for some reason.)
-- Make the rides use the calculated FTP/CP for the rides, with it being calculated from the last 90 days of rides. 
+- [Done] Allow the user to change distance of a ride in the Summary tab. (example if the user rides indoor or the distance is not correct for some reason.)
+- [Done] Make the rides use the calculated FTP/CP for the rides, with it being calculated from the last 90 days of rides. 
 - Show the time in zones for the ride. (Time spent in each power zone, and time spent in each heart rate zone.)
 - Add a way to specify the heart rate zones for the user. (Default to 5 zones, but allow the user to specify their own zones.)
 - Add a way to specify the power zones for the user. (Default to 7 zones, but allow the user to specify their own zones.)
@@ -69,5 +60,5 @@
 
 # Consider
 - change the way files are loaded again, as it is very slow, and there needs to be a simple way when running on a server to load the files into the application. 
-- There needs to be a way of still uploading to the server. 
+- [Done] There needs to be a way of still uploading to the server. 
 - Login Screen for the application, so that multiple users can use the same server.

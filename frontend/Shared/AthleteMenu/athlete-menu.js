@@ -1,7 +1,8 @@
 "use strict";
 
-// The Athlete dropdown in the top bar: switch / add / rename athletes and open their settings.
-// Needs Shared/AthleteSettings/athlete-settings.js.
+// The Athlete dropdown in the top bar: switch / add / rename athletes, open their settings and
+// upload training files into their training folder.
+// Needs Shared/AthleteSettings/athlete-settings.js and Shared/Upload/upload.js.
 
 /** Opens another athlete's calendar. */
 function switchAthlete(id) {
@@ -26,8 +27,9 @@ function menuItem(label, icon, onClick, checked) {
 
 /**
  * Wires the Athlete dropdown in the top bar: switch / add / rename athletes, their settings and their
- * training folder. {@code onSettingsChanged} runs after the athlete settings were saved (possibly
- * with another training folder, so other rides) and should fetch the page's data again.
+ * training folder, and uploading files into it. {@code onSettingsChanged} runs after the athlete
+ * settings were saved (possibly with another training folder, so other rides) or after uploaded
+ * rides were saved, and should fetch the page's data again.
  */
 async function setupAthleteMenu(onSettingsChanged) {
     const button = el("athlete-button");
@@ -103,6 +105,7 @@ async function setupAthleteMenu(onSettingsChanged) {
             setOpen(false);
             openAthleteSettings(current, onSettingsChanged);
         }));
+        dropdown.append(...uploadMenuItems(menuItem, () => setOpen(false), onSettingsChanged));
         remindAboutTrainingFolder(current, onSettingsChanged);
     }
 }

@@ -17,7 +17,7 @@ function loadFolder(path) {
 
 /**
  * The training folder field of the Athlete settings: a text field (a path can be pasted) and a
- * Browse button that opens a small folder picker under it. The files in the folder are only read.
+ * Browse button that opens a small folder picker under it. Existing files are never changed; uploads are added to it.
  * Returns {element, input}.
  */
 function trainingFolderField(current) {
@@ -42,7 +42,7 @@ function trainingFolderField(current) {
     row.append(input, browse);
     const help = document.createElement("span");
     help.className = "field-help";
-    help.textContent = "The .fit and .json files in this folder (and its sub-folders) are read directly; they are never copied or changed. New files show up after Reload.";
+    help.textContent = "The .fit and .json files in this folder (and its sub-folders) are read directly and never changed. Files uploaded through the Athlete menu are saved here (in the year sub-folder, e.g. 2026, when there is one). Files you add yourself show up after Reload.";
 
     const picker = document.createElement("div");
     picker.className = "folder-picker";

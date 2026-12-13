@@ -9,8 +9,8 @@ services:
       # Defaults to this project folder, so Docker sees the same athletes as run-server.ps1.
       # Set BTB_DATA to use another folder, e.g.  $env:BTB_DATA = "D:\BetterThanBasic"
       - "${BTB_DATA:-.}:/data"
-      # Your training files, read-only: the container can never change them. In Athlete settings,
-      # choose a folder under /rides. Set BTB_RIDES to the folder that holds them (or a folder
-      # above each athlete's own folder), e.g.  $env:BTB_RIDES = "D:\Rides"
-      - "${BTB_RIDES:-./rides}:/rides:ro"
+      # Your training files. Writable, so rides uploaded in the app are saved there (existing files
+      # are never changed or overwritten). In Athlete settings choose a folder under /rides. Set
+      # BTB_RIDES to the folder that holds them, e.g.  $env:BTB_RIDES = "D:\Rides"
+      - "${BTB_RIDES:-./rides}:/rides"
     restart: unless-stopped

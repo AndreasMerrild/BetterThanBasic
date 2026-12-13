@@ -48,6 +48,7 @@ public final class WebServer {
         server.createContext("/api/calendar", Http.safe(new CalendarHandler(athletes)));
         server.createContext("/api/dashboard", Http.safe(new DashboardHandler(athletes)));
         server.createContext("/api/reload", Http.safe(new ReloadHandler(athletes)));
+        server.createContext("/api/upload", Http.safe(new UploadHandler(athletes)));
         server.createContext("/api/folders", Http.safe(new FoldersHandler()));
         server.createContext("/", Http.safe(new StaticFilesHandler(frontend)));
         server.start();

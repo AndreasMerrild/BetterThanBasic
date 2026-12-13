@@ -45,7 +45,7 @@ docker compose up -d --build
 
 Then open <http://localhost:8080>. Stop it with `docker compose down`.
 
-- The container can only see folders you mount. Your training files are mounted **read-only** at
+- The container can only see folders you mount. Your training files are mounted at
   `/rides`: set `$env:BTB_RIDES = "D:\Rides"` before `docker compose up` (default: `rides/` in
   this project folder), then choose a folder under `/rides` in each athlete's settings.
 - The container uses this project folder for its own files (athletes and their settings), so it
@@ -78,8 +78,12 @@ Then open <http://localhost:8080>. Stop it with `docker compose down`.
   back they look, are chosen in the Athlete settings.
 - **Training folder** – in the Athlete menu (top right) → *Athlete settings*, type or browse to
   the folder holding the athlete's `.fit` and `.json` files (sub-folders are included). The
-  files are read straight from there and are never copied or changed. Put new rides in the folder
-  and press Reload on the calendar. A ride saved both as FIT and JSON is shown once.
+  files are read straight from there and existing files are never changed. Put new rides in the
+  folder and press Reload on the calendar. A ride saved both as FIT and JSON is shown once.
+- **Upload** – in the same menu, upload `.fit` or `.json` files or a whole folder. Each file is
+  saved in the athlete's training folder (in its year sub-folder, e.g. `2026/`, when there is one)
+  and shows up on the calendar right away. A file whose name or ride is already in the folder is
+  skipped, and nothing is ever overwritten.
 - **Athletes** – in the same menu, switch between athletes, add new ones or rename them.
   Each athlete has their own training folder.
 
@@ -101,7 +105,7 @@ know the project is built with Gradle: if it still shows it as a Maven project, 
 
 | What | Where |
 |---|---|
-| Rides | the training folder each athlete chose; only read |
+| Rides | the training folder each athlete chose (uploads are saved there too) |
 | Settings (weight, thresholds, training folder) | `athletes/<id>/settings.properties` |
 | Ride summaries, notes and typed-in distances | `athletes/<id>/ride-cache.db` |
 | List of athletes | `athletes.txt` |
@@ -117,7 +121,7 @@ distances out of `training.db` (and `athletes/<id>/training.db`). After that `tr
 
 ## How it is built
 
-- **Backend** (`src/`, Java, no web framework): reads the ride files from each athlete's folder (only reading them) and
+- **Backend** (`src/`, Java, no web framework): reads the ride files from each athlete's folder (and saves uploads there) and
   does **all** calculations. One folder per subject:
 
   | Folder | Holds |
@@ -163,6 +167,7 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `GET /api/activities/{id}/analysis?points=N` | the ride's summary: all metrics, W′ balance, best power per lap |
 | `GET /api/athletes/settings` / `POST …?dataDirectory=<folder>&…` | read or save an athlete's settings |
 | `GET /api/folders?path=<folder>` | the sub-folders of a folder (no path: the drives), for the folder picker |
+| `POST /api/upload?name=<file>` | upload a `.fit` or `.json` file (the body) into the training folder |
 | `POST /api/reload` | look through the training folder again |
 | `POST /api/athletes?name=` | add an athlete |
 | `POST /api/athletes/rename?athlete=&name=` | rename an athlete |

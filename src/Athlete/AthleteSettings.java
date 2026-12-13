@@ -23,7 +23,7 @@ import java.util.Properties;
  * @param thresholdDays how many of the latest days of the chosen period FTP and Critical Power are
  *                      worked out from (one of {@link #THRESHOLD_DAY_CHOICES}); 0 = the whole period
  * @param dataDirectory the folder the athlete's training files are read from (absolute), or null when
- *                      not chosen yet. The files there are only read, never changed or copied.
+ *                      not chosen yet. Existing files there are never changed; uploads are added.
  */
 public record AthleteSettings(Double weightKg, Threshold dashboardThreshold, Threshold zonesThreshold,
                               int thresholdDays, String dataDirectory) {
