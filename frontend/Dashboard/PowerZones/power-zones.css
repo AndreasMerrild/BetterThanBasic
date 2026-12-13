@@ -1,6 +1,5 @@
 /* The power zones table beside the charts (power-zones.js). */
 
-.zones-panel { position: sticky; top: 0; }
 .zones { border-collapse: collapse; width: 100%; font-size: 13px; }
 .zones th {
     text-align: left;

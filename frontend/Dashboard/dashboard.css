@@ -16,6 +16,8 @@
     align-items: start;
 }
 .dashboard-main { min-width: 0; }
+/* Power zones with the training load under them; they stay in view while the charts scroll. */
+.dashboard-side { position: sticky; top: 0; }
 @media (max-width: 900px) {
     .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
 }

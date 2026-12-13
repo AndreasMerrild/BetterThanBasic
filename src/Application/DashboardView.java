@@ -53,6 +53,8 @@ public final class DashboardView {
         result.put("threshold", threshold == Threshold.CP ? criticalPower(thresholdBests) : estimatedFtp(thresholdBests));
         result.put("zones", zones(thresholdBests, zonesThreshold));
         result.put("bests", bestRows(periodBests, bests(rides)));
+        // Today's CTL, ATL and TSB with their trend over the last week; not tied to the chosen period.
+        result.put("trainingLoad", TrainingLoad.today(rides, zone, now));
         result.put("rideCount", rides.size());
         result.put("ridesWithPower", RideTotals.countWithPower(rides));
         return result;

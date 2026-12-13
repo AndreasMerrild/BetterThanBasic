@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="PowerCurve/power-curve.css">
     <link rel="stylesheet" href="BestNumbers/best-numbers.css">
     <link rel="stylesheet" href="PowerZones/power-zones.css">
+    <link rel="stylesheet" href="TrainingLoad/training-load.css">
 </head>
 <body>
 <header class="topbar">
@@ -77,12 +78,22 @@
             </section>
         </div>
 
-        <aside class="panel zones-panel" aria-labelledby="zones-title">
-            <header class="panel-head">
-                <h2 id="zones-title">Power zones</h2>
-                <p id="zones-note"></p>
-            </header>
-            <table class="zones" id="zones"></table>
+        <aside class="dashboard-side">
+            <section class="panel zones-panel" aria-labelledby="zones-title">
+                <header class="panel-head">
+                    <h2 id="zones-title">Power zones</h2>
+                    <p id="zones-note"></p>
+                </header>
+                <table class="zones" id="zones"></table>
+            </section>
+
+            <section class="panel training-load-panel" aria-labelledby="training-load-title">
+                <header class="panel-head">
+                    <h2 id="training-load-title">Training load</h2>
+                    <p id="training-load-note"></p>
+                </header>
+                <table class="training-load" id="training-load"></table>
+            </section>
         </aside>
     </div>
 </main>
@@ -107,6 +118,7 @@
 <script src="PowerCurve/power-curve.js"></script>
 <script src="BestNumbers/best-numbers.js"></script>
 <script src="PowerZones/power-zones.js"></script>
+<script src="TrainingLoad/training-load.js"></script>
 <script src="dashboard.js"></script>
 </body>
 </html>

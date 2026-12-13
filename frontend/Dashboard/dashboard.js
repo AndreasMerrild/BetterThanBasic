@@ -3,7 +3,8 @@
 // Dashboard: best average power for each duration over a chosen period, compared with the best ever.
 // The server works out every number (period filtering, totals, bests, percentages, records and the
 // FTP estimate) via /api/dashboard. This file asks for the chosen period and hands the answer to
-// the parts in the folders next to it: PeriodPicker, Tiles, PowerCurve, BestNumbers and PowerZones.
+// the parts in the folders next to it: PeriodPicker, Tiles, PowerCurve, BestNumbers, PowerZones and
+// TrainingLoad.
 
 const state = {
     period: { kind: "all" }, // see PeriodPicker/period-picker.js
@@ -43,6 +44,7 @@ function render() {
     renderPowerCurve(view.bests, comparing, periodLabel(state.period));
     renderBestNumbers(view.bests, comparing);
     renderZones(view.zones, view.thresholdWindow);
+    renderTrainingLoad(view.trainingLoad);
 }
 
 function wireEvents() {
