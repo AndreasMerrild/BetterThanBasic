@@ -1,7 +1,7 @@
 "use strict";
 
-// The Summary pane: cards of metrics (Time, Power, Heart rate …), the rider's notes, and the
-// W′ balance and Best power panels. Those three have their own folders next to this file.
+// The Summary pane: cards of metrics (Time, Power, Heart rate …), time in power zones, the rider's
+// notes, and the W′ balance and Best power panels. Those have their own folders next to this file.
 
 const shownValue = (value, digits = 0) => (value == null ? null : fixed(value, digits));
 const kilojoules = (joules) => (joules == null ? null : fixed(joules / 1000, 1));
@@ -106,7 +106,7 @@ function renderSummaryGroups(analysis) {
         card.append(heading, list);
         box.append(card);
     }
-    box.append(notesCard(analysis.notes || ""));
+    box.append(timeInZonesCard(analysis.powerZones), notesCard(analysis.notes || ""));
 }
 
 /** After a new distance: the stat tiles, the laps' "Whole ride" row and this summary all use it. */

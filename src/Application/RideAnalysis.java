@@ -3,6 +3,7 @@ package Application;
 import CP.cp;
 import Fit.FitActivity;
 import Fit.FitRecord;
+import Ftp.ftp;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -14,8 +15,8 @@ import java.util.TreeMap;
 
 /**
  * A ride's summary page: time (elapsed, riding, paused), every average and maximum, NP, VI, IF, TSS,
- * left/right balance, W′ (balance through the ride, deepest depletion, work above Critical Power)
- * and the best power for each duration in the whole ride and in each lap.
+ * left/right balance, time in each power zone, W′ (balance through the ride, deepest depletion, work
+ * above Critical Power) and the best power for each duration in the whole ride and in each lap.
  */
 public final class RideAnalysis {
     /** Durations shown in the best-power-per-lap table. */
@@ -52,6 +53,7 @@ public final class RideAnalysis {
         metrics.put("elevationLossM", totals.descentMeters());
         result.put("metrics", metrics);
 
+        result.put("powerZones", timeInZones(records, ride.threshold()));
         result.put("wPrime", wPrime(records, ride, rides, thresholdDays, activity, points));
         result.put("bestPower", bestPowerPerLap(activity, ride));
         return result;
@@ -98,6 +100,67 @@ public final class RideAnalysis {
         time.put("ridingSeconds", Math.max(0, elapsed - paused));
         time.put("pausedSeconds", paused);
         return time;
+    }
+
+    // ---------- Time in power zones ----------
+
+    /**
+     * How long the ride spent in each of the seven power zones (see {@link ftp#zones}) of the ride's
+     * threshold, the same FTP or CP its IF and TSS use: {@code {"available", "reason", "basedOn",
+     * "thresholdWatts", "fromHeadUnit", "totalSeconds", "zones": [{"number", "name", "fromWatts", "toWatts",
+     * "openEnded", "seconds", "percent"}, ...]}}. A zone runs from its own lower limit up to the next
+     * zone's, so no power falls between zones. Each sample counts for the time since the one before it;
+     * pauses in the recording (longer than {@link RideGraph#BRIDGE_SECONDS}) and seconds without a power
+     * reading are left out, and {@code percent} is the share of the time that is counted.
+     */
+    public static Map<String, Object> timeInZones(List<FitRecord> records, RideThreshold threshold) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        boolean hasPower = records.stream().anyMatch(r -> r.power() != null && r.power() > 0);
+        if (!hasPower || threshold == null || threshold.watts() <= 0) {
+            result.put("available", false);
+            result.put("reason", !hasPower ? "This ride has no power data."
+                    : "Power zones need an FTP or CP: the rides before this one have no efforts to work one "
+                    + "out from, and the head unit stored no FTP.");
+            return result;
+        }
+        ftp.Zone[] zones = ftp.zones(threshold.watts());
+        double[] spent = new double[zones.length];
+        double total = 0;
+        double[] seconds = RideGraph.secondsFrom(records.get(0).timestamp(), records);
+        for (int i = 1; i < records.size(); i++) {
+            double dt = seconds[i] - seconds[i - 1];
+            Integer power = records.get(i).power();
+            if (dt <= 0 || dt > RideGraph.BRIDGE_SECONDS || power == null) {
+                continue;
+            }
+            int zone = 0;
+            while (zone + 1 < zones.length && power >= zones[zone + 1].fromWatts()) {
+                zone++;
+            }
+            spent[zone] += dt;
+            total += dt;
+        }
+
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (int i = 0; i < zones.length; i++) {
+            ftp.Zone zone = zones[i];
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("number", zone.number());
+            map.put("name", zone.name());
+            map.put("fromWatts", Math.round(zone.fromWatts()));
+            map.put("toWatts", zone.openEnded() ? null : Math.round(zone.toWatts()));
+            map.put("openEnded", zone.openEnded());
+            map.put("seconds", spent[i]);
+            map.put("percent", total > 0 ? spent[i] / total * 100 : 0.0);
+            list.add(map);
+        }
+        result.put("available", true);
+        result.put("basedOn", threshold.kind().name());
+        result.put("thresholdWatts", threshold.watts());
+        result.put("fromHeadUnit", threshold.isFromHeadUnit());
+        result.put("totalSeconds", total);
+        result.put("zones", list);
+        return result;
     }
 
     // ---------- W′ ----------

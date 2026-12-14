@@ -24,12 +24,11 @@
 - [Done] Make the application show CTL, ATL, and TSB in the week summary. 
 - Make the dashboard show the CTL, ATL, and TSB as a graph over time.
 - Make the filename for the calender to calender.html instead of index.html
-- Add a way to plan training sessions and show them in the calender.
 - Add a way to manually add training sessions to the calender in the past.
 - Add a way to get an overview of all the training sessions and the data from them. (CTL, ATL, TSB).
 - Add a way to view the best power graph with time on x axis and power/weight on y axis in the graphical user interface.
-- Make a homepage for the application. 
-- Make the logo for the application be a link to the homepage.
+- [Done] Make a homepage for the application. 
+- [Done] Make the logo for the application be a link to the homepage.
 
 
 # Ride Analysis
@@ -42,7 +41,7 @@
   - Add a way to view the equipment used for each ride in the Summary tab.
 - [Done] Allow the user to change distance of a ride in the Summary tab. (example if the user rides indoor or the distance is not correct for some reason.)
 - [Done] Make the rides use the calculated FTP/CP for the rides, with it being calculated from the last 90 days of rides. 
-- Show the time in zones for the ride. (Time spent in each power zone, and time spent in each heart rate zone.)
+- [Done] Show the time in zones for the ride. (Time spent in each power zone, and time spent in each heart rate zone.)
 - Add a way to specify the heart rate zones for the user. (Default to 5 zones, but allow the user to specify their own zones.)
 - Add a way to specify the power zones for the user. (Default to 7 zones, but allow the user to specify their own zones.)
 - Change the explanations in the Summary tab to be tooltips on the overall header. 
