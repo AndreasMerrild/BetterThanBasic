@@ -8,9 +8,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 /**
  * One athlete's equipment, kept in a small JSON file. Not in the ride cache, because that one may be
@@ -37,9 +39,9 @@ public final class EquipmentStore {
 
     /**
      * Adds a chain that already has {@code km} on it, not in use yet. The name must be new, so the
-     * chains can be told apart.
+     * chains can be told apart. A waxed chain needs the day it was last waxed, see {@link Chain}.
      */
-    public void addChain(String name, double km) throws IOException {
+    public void addChain(String name, double km, boolean waxed, LocalDate lastWaxed) throws IOException {
         String clean = name == null ? "" : name.replaceAll("\\p{Cntrl}", " ").trim().replaceAll("\\s+", " ");
         if (clean.isEmpty()) {
             throw new IllegalArgumentException("Please give the chain a name");
@@ -53,23 +55,31 @@ public final class EquipmentStore {
         requireValidKm(km);
         long highestId = chains().stream().mapToLong(chain -> Long.parseLong(chain.id())).max().orElse(0);
         List<Chain> changed = new ArrayList<>(chains());
-        changed.add(new Chain(String.valueOf(highestId + 1), clean, km, false));
+        changed.add(new Chain(String.valueOf(highestId + 1), clean, km, false, waxed, lastWaxed));
         save(changed);
     }
 
     /** Puts this chain in use instead of the one that was. */
     public void useChain(String id) throws IOException {
         requireChain(id);
-        save(chains().stream()
-                .map(chain -> new Chain(chain.id(), chain.name(), chain.km(), chain.id().equals(id))).toList());
+        save(chains().stream().map(chain -> chain.withInUse(chain.id().equals(id))).toList());
     }
 
     /** States the distance already on this chain. */
     public void setChainKm(String id, double km) throws IOException {
-        requireChain(id);
         requireValidKm(km);
-        save(chains().stream()
-                .map(chain -> chain.id().equals(id) ? new Chain(id, chain.name(), km, chain.inUse()) : chain).toList());
+        change(id, chain -> chain.withKm(km));
+    }
+
+    /** States whether this chain is waxed and, only when it is, the day it was last waxed. */
+    public void setChainWax(String id, boolean waxed, LocalDate lastWaxed) throws IOException {
+        change(id, chain -> chain.withWax(waxed, lastWaxed));
+    }
+
+    /** Saves a changed version of one chain. */
+    private void change(String id, UnaryOperator<Chain> change) throws IOException {
+        requireChain(id);
+        save(chains().stream().map(chain -> chain.id().equals(id) ? change.apply(chain) : chain).toList());
     }
 
     /** A typed-in distance (with a decimal point or comma); empty means 0. */

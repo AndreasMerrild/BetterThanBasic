@@ -132,7 +132,7 @@ distances out of `training.db` (and `athletes/<id>/training.db`). After that `tr
   | `src/CP` | Critical Power, W′ and PMax |
   | `src/Application` | best power per duration, ride summaries, graph data, calendar and dashboard, the console app |
   | `src/Athlete` | the athletes, their settings and training folder, the ride cache (SQLite) |
-  | `src/Equipment` | the athlete's chains, the km on them and which one is in use |
+  | `src/Equipment` | the athlete's chains: the km on them, their last waxing and which one is in use |
   | `src/Server` | only the web server: each handler reads the request, calls the folders above and sends the answer |
 - **Frontend** (`frontend/`, plain HTML/CSS/JavaScript, no packages): only fetches the
   results from the backend and draws them. One folder per page, and inside it one folder per part
@@ -144,7 +144,7 @@ distances out of `training.db` (and `athletes/<id>/training.db`). After that `tr
   | `frontend/Home` | the home page, the start page; empty for now |
   | `frontend/Calendar` | the calendar page; `WeekSummary/` (the week's totals, CTL, ATL and TSB), `WorkoutCard/` (one training), `LoadChart/` (the collapsible weekly TSS / TSB / CTL chart at the bottom, from `/api/training-load`) |
   | `frontend/Dashboard` | the dashboard page; `PeriodPicker/`, `Tiles/`, `PowerCurve/`, `BestNumbers/`, `PowerZones/`, `TrainingLoad/` (today's CTL, ATL and TSB with their week trend) |
-  | `frontend/Equipment` | the equipment page; `Chains/` (add chains, state the km already on them and choose the one in use); tyres and wheels are empty for now |
+  | `frontend/Equipment` | the equipment page; `Chains/` (add chains, state the km already on them and their last waxing, and choose the one in use); tyres and wheels are empty for now |
   | `frontend/Ride` | the ride page; `Stats/` (tiles above the tabs), one folder per tab: `Summary/` (with `Notes/`, `DistanceEditor/`, `WPrimeBalance/`, `BestPower/`), `Graphs/`, `Laps/` (with `LapGraph/`), and `Charts/` for drawing shared by the tabs |
 
   `frontend/index.html` only forwards to `Home/home.html` (or to the calendar for old `#YYYY-MM-DD`
@@ -173,10 +173,11 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `GET /api/athletes/settings` / `POST …?dataDirectory=<folder>&…` | read or save an athlete's settings |
 | `GET /api/folders?path=<folder>` | the sub-folders of a folder (no path: the drives), for the folder picker |
 | `POST /api/upload?name=<file>` | upload a `.fit` or `.json` file (the body) into the training folder |
-| `GET /api/equipment` | the athlete's chains, the km on them and which one is in use |
-| `POST /api/equipment/chains?name=&km=` | add a chain with the km already on it |
+| `GET /api/equipment` | the athlete's chains: the km on them, their last waxing and which one is in use |
+| `POST /api/equipment/chains?name=&km=&waxed=&lastWaxed=` | add a chain with the km already on it; `waxed=true` needs `lastWaxed=YYYY-MM-DD` |
 | `POST /api/equipment/chains/use?id=` | put a chain in use instead of the current one |
 | `POST /api/equipment/chains/km?id=&km=` | state the km already on a chain |
+| `POST /api/equipment/chains/wax?id=&waxed=&lastWaxed=` | state whether a chain is waxed and when it last was |
 | `POST /api/reload` | look through the training folder again |
 | `POST /api/athletes?name=` | add an athlete |
 | `POST /api/athletes/rename?athlete=&name=` | rename an athlete |

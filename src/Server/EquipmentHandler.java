@@ -8,13 +8,18 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.Map;
 
 /**
- * {@code GET /api/equipment?athlete=} — the athlete's equipment: {@code {"chains": [{id, name, km, inUse}]}};
- * {@code POST /api/equipment/chains?athlete=&name=&km=} adds a chain with the km already on it (empty: 0);
+ * {@code GET /api/equipment?athlete=} — the athlete's equipment:
+ * {@code {"chains": [{id, name, km, inUse, waxed, lastWaxed}]}} (lastWaxed is null unless it is waxed);
+ * {@code POST /api/equipment/chains?athlete=&name=&km=&waxed=true|false&lastWaxed=YYYY-MM-DD&tz=} adds a
+ * chain with the km already on it (empty: 0);
  * {@code POST /api/equipment/chains/use?athlete=&id=} puts that chain in use instead of the current one;
- * {@code POST /api/equipment/chains/km?athlete=&id=&km=} states the km already on that chain.
+ * {@code POST /api/equipment/chains/km?athlete=&id=&km=} states the km already on that chain;
+ * {@code POST /api/equipment/chains/wax?athlete=&id=&waxed=true|false&lastWaxed=YYYY-MM-DD&tz=} states
+ * whether that chain is waxed and when that was last done.
  * Changes answer with all equipment again.
  */
 final class EquipmentHandler implements HttpHandler {
@@ -38,11 +43,14 @@ final class EquipmentHandler implements HttpHandler {
         EquipmentStore equipment = athlete.equipment();
         try {
             if (path.equals("/api/equipment/chains")) {
-                equipment.addChain(Http.query(exchange, "name"), EquipmentStore.parseKm(Http.query(exchange, "km")));
+                equipment.addChain(Http.query(exchange, "name"), EquipmentStore.parseKm(Http.query(exchange, "km")),
+                        waxed(exchange), lastWaxed(exchange));
             } else if (path.equals("/api/equipment/chains/use")) {
                 equipment.useChain(Http.query(exchange, "id"));
             } else if (path.equals("/api/equipment/chains/km")) {
                 equipment.setChainKm(Http.query(exchange, "id"), EquipmentStore.parseKm(Http.query(exchange, "km")));
+            } else if (path.equals("/api/equipment/chains/wax")) {
+                equipment.setChainWax(Http.query(exchange, "id"), waxed(exchange), lastWaxed(exchange));
             } else if (!read) {
                 Http.sendError(exchange, 404, "Not found");
                 return;
@@ -52,5 +60,18 @@ final class EquipmentHandler implements HttpHandler {
             return;
         }
         Http.sendJson(exchange, 200, Map.of("chains", equipment.chains().stream().map(Chain::toMap).toList()));
+    }
+
+    private static boolean waxed(HttpExchange exchange) {
+        return "true".equals(Http.query(exchange, "waxed"));
+    }
+
+    /** The {@code ?lastWaxed=} of a waxed chain (null when missing or unreadable), or null when it is not waxed. */
+    private static LocalDate lastWaxed(HttpExchange exchange) {
+        LocalDate date = waxed(exchange) ? Http.queryDate(exchange, "lastWaxed") : null;
+        if (date != null && date.isAfter(LocalDate.now(Http.zone(exchange)))) {
+            throw new IllegalArgumentException("The date of last waxing cannot be in the future");
+        }
+        return date;
     }
 }
