@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BetterThanBasic · Equipment</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../Shared/base.css">
+    <link rel="stylesheet" href="../Shared/AthleteMenu/athlete-menu.css">
+    <link rel="stylesheet" href="../Shared/AthleteSettings/athlete-settings.css">
+    <link rel="stylesheet" href="equipment.css">
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="../Home/home.html" title="Home">BetterThanBasic</a>
+    <nav class="nav">
+        <a class="nav-item" href="../Dashboard/dashboard.html">Dashboard</a>
+        <a class="nav-item" href="../Calendar/calendar.html">Calendar</a>
+        <a class="nav-item active" href="equipment.html">Equipment</a>
+    </nav>
+    <div class="tools">
+        <div class="athlete-menu">
+            <button class="user-badge" id="athlete-button" type="button" aria-haspopup="menu" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 14a8 8 0 0 1-6.2-2.95C7.2 15.4 9.5 14.5 12 14.5s4.8.9 6.2 2.55A8 8 0 0 1 12 20z"/></svg>
+                <span id="athlete-name">Athlete</span> <span class="caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <!-- Filled by setupAthleteMenu() in Shared/AthleteMenu/athlete-menu.js -->
+            <div class="menu" id="athlete-dropdown" role="menu" hidden></div>
+        </div>
+    </div>
+</header>
+
+<div class="toolbar">
+    <h1>Equipment</h1>
+</div>
+
+<!-- One panel per group of equipment. Empty for now: equipment cannot be added yet. -->
+<main class="equipment" id="equipment">
+    <section class="panel" aria-labelledby="chains-title">
+        <h2 id="chains-title">Chains</h2>
+        <p class="empty">No chains yet.</p>
+    </section>
+    <section class="panel" aria-labelledby="tyres-title">
+        <h2 id="tyres-title">Tyres</h2>
+        <p class="empty">No tyres yet.</p>
+    </section>
+    <section class="panel" aria-labelledby="wheels-title">
+        <h2 id="wheels-title">Wheels</h2>
+        <p class="empty">No wheels yet.</p>
+    </section>
+</main>
+
+<footer class="footer">
+    <span>BetterThanBasic</span>
+    <span>Equipment</span>
+</footer>
+
+<!-- Shared by every page -->
+<script src="../Shared/format.js"></script>
+<script src="../Shared/api.js"></script>
+<script src="../Shared/toast.js"></script>
+<script src="../Shared/icons.js"></script>
+<script src="../Shared/AthleteSettings/athlete-settings.js"></script>
+<script src="../Shared/Upload/upload.js"></script>
+<script src="../Shared/AthleteMenu/athlete-menu.js"></script>
+<!-- equipment.js comes last as it starts the page -->
+<script src="equipment.js"></script>
+</body>
+</html>

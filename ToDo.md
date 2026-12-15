@@ -51,7 +51,7 @@
 
   
 # Equipment info - primarily for chain waxing purposes
-- Add equipment to the user interface.
+- [Done] Add equipment to the user interface.
 - Add a button to add new equipment to the user interface.
 - Add groups of equipment to the user interface. (Wheels, Tyres, Chains, inside or outside, etc.)
 - Add a way to show equipment kms and time used in a new dashboard called "Equipment info"

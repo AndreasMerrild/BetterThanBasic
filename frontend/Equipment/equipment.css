@@ -1,0 +1,8 @@
+/* Equipment page (equipment.html): one panel per group of equipment. Shared look (top bar, toolbar,
+   footer, colours) comes from Shared/base.css. */
+
+.equipment { flex: 1; min-height: 0; overflow: auto; padding: 16px 20px 24px; background: #f6f6f6; }
+
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 14px 18px 16px; margin-bottom: 16px; }
+.panel h2 { margin: 0; font-size: 16px; }
+.panel .empty { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
