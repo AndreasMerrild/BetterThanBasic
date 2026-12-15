@@ -13,8 +13,9 @@ import java.util.Map;
 /**
  * The athletes the web app knows. Each one reads their rides from the training folder chosen in
  * their settings; the app keeps only small files of its own per athlete in {@code athletes/<id>/}:
- * {@code settings.properties} (weight, CP or FTP choices, the training folder) and
- * {@code ride-cache.db} (ride summaries, notes and typed-in distances, see {@link RideCache}).
+ * {@code settings.properties} (weight, CP or FTP choices, the training folder),
+ * {@code ride-cache.db} (ride summaries, notes and typed-in distances, see {@link RideCache}) and
+ * {@code equipment.json} (see {@link Equipment.EquipmentStore}).
  * The list itself is {@code athletes.txt}: one {@code id<TAB>name} line per athlete.
  *
  * Before rides were read from a folder they were copied into {@code training.db} (the first athlete)

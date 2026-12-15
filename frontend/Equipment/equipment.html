@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="../Shared/AthleteMenu/athlete-menu.css">
     <link rel="stylesheet" href="../Shared/AthleteSettings/athlete-settings.css">
     <link rel="stylesheet" href="equipment.css">
+    <link rel="stylesheet" href="Chains/chains.css">
 </head>
 <body>
 <header class="topbar">
@@ -34,11 +35,20 @@
     <h1>Equipment</h1>
 </div>
 
-<!-- One panel per group of equipment. Empty for now: equipment cannot be added yet. -->
+<!-- One panel per group of equipment. Only chains can be added so far. -->
 <main class="equipment" id="equipment">
     <section class="panel" aria-labelledby="chains-title">
         <h2 id="chains-title">Chains</h2>
-        <p class="empty">No chains yet.</p>
+        <p class="empty" id="chains-empty" hidden>No chains yet.</p>
+        <!-- Filled by Chains/chains.js -->
+        <div class="chains" id="chains" role="radiogroup" aria-label="Chain in use"></div>
+        <form class="chain-form" id="chain-form">
+            <input type="text" id="chain-name" maxlength="60" required autocomplete="off"
+                   aria-label="Name of the new chain" placeholder="e.g. Chain A">
+            <label class="chain-km"><input type="number" id="chain-start-km" min="0" max="100000" step="any"
+                   aria-label="Km already on the new chain" title="Km already on the chain" placeholder="0">km already on it</label>
+            <button type="submit">Add chain</button>
+        </form>
     </section>
     <section class="panel" aria-labelledby="tyres-title">
         <h2 id="tyres-title">Tyres</h2>
@@ -63,7 +73,8 @@
 <script src="../Shared/AthleteSettings/athlete-settings.js"></script>
 <script src="../Shared/Upload/upload.js"></script>
 <script src="../Shared/AthleteMenu/athlete-menu.js"></script>
-<!-- equipment.js comes last as it starts the page -->
+<!-- Parts of the equipment page; equipment.js comes last as it starts the page -->
+<script src="Chains/chains.js"></script>
 <script src="equipment.js"></script>
 </body>
 </html>

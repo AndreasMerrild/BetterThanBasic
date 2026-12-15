@@ -2,6 +2,7 @@ package Athlete;
 
 import Application.RideSummary;
 import Application.RideThreshold;
+import Equipment.EquipmentStore;
 import Fit.FitActivity;
 import Fit.TrainingFiles;
 
@@ -33,6 +34,7 @@ public final class Athlete {
     private final Path settingsFile;
     private final Path cacheFile;
     private final RideCache cache;
+    private final EquipmentStore equipment;
     private AthleteSettings settings;
     /** Start time (epoch ms, the id the web app uses) → the training file it was read from. */
     private Map<Long, Path> fileByStart = Map.of();
@@ -50,6 +52,7 @@ public final class Athlete {
         this.settingsFile = settingsFile;
         this.cacheFile = cacheFile;
         this.cache = new RideCache(cacheFile);
+        this.equipment = new EquipmentStore(cacheFile.resolveSibling("equipment.json"));
         this.settings = AthleteSettings.read(settingsFile);
         int copied = cache.copyEditsFrom(legacyDatabase);
         if (copied > 0) {
@@ -73,6 +76,11 @@ public final class Athlete {
     /** The cache of ride summaries, notes and typed-in distances. */
     public Path cacheFile() {
         return cacheFile;
+    }
+
+    /** The athlete's equipment (chains, for now). */
+    public EquipmentStore equipment() {
+        return equipment;
     }
 
     public AthleteSettings settings() {

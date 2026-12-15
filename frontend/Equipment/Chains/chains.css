@@ -1,0 +1,38 @@
+/* The Chains panel of the equipment page (chains.js). */
+
+.chains { margin-top: 8px; max-width: 560px; }
+.chain { display: flex; align-items: center; gap: 12px; padding: 4px; border-bottom: 1px solid #efefef; }
+.chain:hover { background: #fafafa; }
+.chain-choice { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 4px 0; cursor: pointer; }
+.chain-choice input { accent-color: var(--red); margin: 0; flex-shrink: 0; }
+.chain-name { min-width: 0; overflow-wrap: anywhere; }
+.chain-badge {
+    margin-left: auto;
+    flex-shrink: 0;
+    background: var(--red);
+    color: #fff;
+    border-radius: 3px;
+    padding: 1px 8px;
+    font-size: 12px;
+}
+
+.chain-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; max-width: 560px; }
+.chain-form input, .chain-km input {
+    font: inherit;
+    padding: 4px 6px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+}
+.chain-form input[type="text"] { flex: 1; min-width: 140px; }
+.chain-form input:focus-visible, .chain-km input:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+.chain-km { display: flex; align-items: center; gap: 5px; flex-shrink: 0; color: var(--muted); font-size: 13px; }
+.chain-km input { width: 90px; text-align: right; font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.chain-form button {
+    background: var(--red);
+    border: 1px solid var(--red);
+    border-radius: 3px;
+    padding: 4px 14px;
+    color: #fff;
+}
+.chain-form button:hover { background: var(--red-dark); }
+.chain-form button:disabled { opacity: .6; cursor: default; }

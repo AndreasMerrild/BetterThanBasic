@@ -108,6 +108,7 @@ know the project is built with Gradle: if it still shows it as a Maven project, 
 | Rides | the training folder each athlete chose (uploads are saved there too) |
 | Settings (weight, thresholds, training folder) | `athletes/<id>/settings.properties` |
 | Ride summaries, notes and typed-in distances | `athletes/<id>/ride-cache.db` |
+| Equipment (chains) | `athletes/<id>/equipment.json` |
 | List of athletes | `athletes.txt` |
 
 The ride cache only remembers what was worked out from each file, so the files are not all read
@@ -131,6 +132,7 @@ distances out of `training.db` (and `athletes/<id>/training.db`). After that `tr
   | `src/CP` | Critical Power, W′ and PMax |
   | `src/Application` | best power per duration, ride summaries, graph data, calendar and dashboard, the console app |
   | `src/Athlete` | the athletes, their settings and training folder, the ride cache (SQLite) |
+  | `src/Equipment` | the athlete's chains, the km on them and which one is in use |
   | `src/Server` | only the web server: each handler reads the request, calls the folders above and sends the answer |
 - **Frontend** (`frontend/`, plain HTML/CSS/JavaScript, no packages): only fetches the
   results from the backend and draws them. One folder per page, and inside it one folder per part
@@ -142,7 +144,7 @@ distances out of `training.db` (and `athletes/<id>/training.db`). After that `tr
   | `frontend/Home` | the home page, the start page; empty for now |
   | `frontend/Calendar` | the calendar page; `WeekSummary/` (the week's totals, CTL, ATL and TSB), `WorkoutCard/` (one training), `LoadChart/` (the collapsible weekly TSS / TSB / CTL chart at the bottom, from `/api/training-load`) |
   | `frontend/Dashboard` | the dashboard page; `PeriodPicker/`, `Tiles/`, `PowerCurve/`, `BestNumbers/`, `PowerZones/`, `TrainingLoad/` (today's CTL, ATL and TSB with their week trend) |
-  | `frontend/Equipment` | the equipment page: a panel for chains, tyres and wheels; empty for now |
+  | `frontend/Equipment` | the equipment page; `Chains/` (add chains, state the km already on them and choose the one in use); tyres and wheels are empty for now |
   | `frontend/Ride` | the ride page; `Stats/` (tiles above the tabs), one folder per tab: `Summary/` (with `Notes/`, `DistanceEditor/`, `WPrimeBalance/`, `BestPower/`), `Graphs/`, `Laps/` (with `LapGraph/`), and `Charts/` for drawing shared by the tabs |
 
   `frontend/index.html` only forwards to `Home/home.html` (or to the calendar for old `#YYYY-MM-DD`
@@ -171,6 +173,10 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `GET /api/athletes/settings` / `POST …?dataDirectory=<folder>&…` | read or save an athlete's settings |
 | `GET /api/folders?path=<folder>` | the sub-folders of a folder (no path: the drives), for the folder picker |
 | `POST /api/upload?name=<file>` | upload a `.fit` or `.json` file (the body) into the training folder |
+| `GET /api/equipment` | the athlete's chains, the km on them and which one is in use |
+| `POST /api/equipment/chains?name=&km=` | add a chain with the km already on it |
+| `POST /api/equipment/chains/use?id=` | put a chain in use instead of the current one |
+| `POST /api/equipment/chains/km?id=&km=` | state the km already on a chain |
 | `POST /api/reload` | look through the training folder again |
 | `POST /api/athletes?name=` | add an athlete |
 | `POST /api/athletes/rename?athlete=&name=` | rename an athlete |
