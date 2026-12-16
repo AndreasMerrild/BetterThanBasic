@@ -1,10 +1,12 @@
 "use strict";
 
 // Equipment page: the athlete's equipment from /api/equipment. Chains can be added and chosen, with the
-// km already on them and their last waxing (see Chains/); tyres and wheels are still empty.
+// km already on them and their last waxing (see Chains/), and the km since that
+// waxing are shown (see SinceWax/); tyres and wheels are still empty.
 
 function showEquipment(equipment) {
     renderChains(equipment.chains, { use: useChain, km: saveChainKm, wax: saveChainWax });
+    renderSinceWax(equipment.chains);
 }
 
 /** Fetches and draws the page's data; runs again after the athlete settings change. */
@@ -56,7 +58,8 @@ async function saveChainKm(chain, km) {
 /** Saves whether a chain is waxed and when it last was; like the km, without drawing the list again. */
 async function saveChainWax(chain, { waxed, lastWaxed }) {
     try {
-        await postChange("/api/equipment/chains/wax", { id: chain.id, waxed, lastWaxed });
+        const equipment = await postChange("/api/equipment/chains/wax", { id: chain.id, waxed, lastWaxed });
+        renderSinceWax(equipment.chains); // the km count from the new date
         showToast(waxed
             ? `${chain.name}: last waxed ${longDate.format(parseKey(lastWaxed))}, saved.`
             : `${chain.name}: not waxed, saved.`);

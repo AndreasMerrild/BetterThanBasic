@@ -55,14 +55,14 @@ public final class EquipmentStore {
         requireValidKm(km);
         long highestId = chains().stream().mapToLong(chain -> Long.parseLong(chain.id())).max().orElse(0);
         List<Chain> changed = new ArrayList<>(chains());
-        changed.add(new Chain(String.valueOf(highestId + 1), clean, km, false, waxed, lastWaxed));
+        changed.add(new Chain(String.valueOf(highestId + 1), clean, km, List.of(), waxed, lastWaxed));
         save(changed);
     }
 
-    /** Puts this chain in use instead of the one that was. */
-    public void useChain(String id) throws IOException {
+    /** Puts this chain in use instead of the one that was, from {@code now} (epoch ms). */
+    public void useChain(String id, long now) throws IOException {
         requireChain(id);
-        save(chains().stream().map(chain -> chain.withInUse(chain.id().equals(id))).toList());
+        save(chains().stream().map(chain -> chain.withInUse(chain.id().equals(id), now)).toList());
     }
 
     /** States the distance already on this chain. */
