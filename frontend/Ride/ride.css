@@ -1,10 +1,10 @@
 /* Ride page (ride.html): page layout, the tabs and the tables the panes share.
    Shared look (top bar, toolbar, footer, colours) comes from Shared/base.css; each part has its
-   own stylesheet in its folder (Stats, Summary, Graphs, Laps, Charts). */
+   own stylesheet in its folder (Stats, Summary, Graphs, Laps, Equipment, Charts). */
 
 .ride-page { flex: 1; min-height: 0; overflow: auto; }
 
-/* ---------- Tabs: Summary | Graphs | Laps ---------- */
+/* ---------- Tabs: Summary | Graphs | Laps | Equipment ---------- */
 .ride-tabs {
     display: flex;
     gap: 2px;

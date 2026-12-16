@@ -1,5 +1,6 @@
 package Server;
 
+import Application.EquipmentView;
 import Application.RideAnalysis;
 import Application.RideGraph;
 import Application.RideLaps;
@@ -27,7 +28,9 @@ import java.util.Map;
  * {@code POST /api/activities/{id}/notes} with the notes as plain UTF-8 text in the body — saves the
  *     rider's notes on the ride (empty clears them); answers {@code {"notes": text}};
  * {@code POST /api/activities/{id}/distance?km=N} — sets the ride's distance by hand (e.g. an indoor
- *     ride); an empty {@code km} goes back to the recorded distance; answers {@code {"ride": summary}}.
+ *     ride); an empty {@code km} goes back to the recorded distance; answers {@code {"ride": summary}};
+ * {@code GET /api/activities/{id}/equipment} — the chain chosen for the ride and what can be chosen (see
+ *     {@link EquipmentView#ofRide}); {@code POST …/equipment?chain=ID|none|auto} chooses it, and answers the same.
  * The id is the ride's start time in epoch ms.
  */
 final class ActivitiesHandler implements HttpHandler {
@@ -74,6 +77,8 @@ final class ActivitiesHandler implements HttpHandler {
             saveNotes(exchange, athlete, rides.get(index), body);
         } else if (parts.length == 5 && parts[4].equals("distance")) {
             saveDistance(exchange, athlete, rides.get(index));
+        } else if (parts.length == 5 && parts[4].equals("equipment")) {
+            rideEquipment(exchange, athlete, rides.get(index));
         } else {
             Http.sendError(exchange, 404, "Not found");
         }
@@ -152,6 +157,22 @@ final class ActivitiesHandler implements HttpHandler {
         } else {
             Http.sendJson(exchange, 200, Map.of("ride", summary.toMap()));
         }
+    }
+
+    /** Sends the equipment of the ride, after choosing its chain when the request is a POST. */
+    private static void rideEquipment(HttpExchange exchange, Athlete athlete, RideSummary ride) throws IOException {
+        if (!Http.isGet(exchange)) {
+            if (!Http.allowedToWrite(exchange)) {
+                return;
+            }
+            try {
+                athlete.equipment().chooseRideChain(ride.id(), Http.query(exchange, "chain"));
+            } catch (IllegalArgumentException exception) {
+                Http.sendError(exchange, 400, exception.getMessage());
+                return;
+            }
+        }
+        Http.sendJson(exchange, 200, EquipmentView.ofRide(athlete.equipment(), ride));
     }
 
     private static void saveNotes(HttpExchange exchange, Athlete athlete, RideSummary ride, byte[] body)

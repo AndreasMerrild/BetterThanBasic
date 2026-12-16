@@ -10,7 +10,7 @@ function rideApiPath(suffix = "") {
     return `/api/activities/${encodeURIComponent(rideId)}${suffix}`;
 }
 
-// ---------- Panes (the tabs: Summary | Graphs | Laps) ----------
+// ---------- Panes (the tabs: Summary | Graphs | Laps | Equipment) ----------
 // Each pane's own file registers itself, so a new tab only needs its folder, a tab button and a
 // section in ride.html, and a registerPane() call.
 

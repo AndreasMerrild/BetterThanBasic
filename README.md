@@ -68,6 +68,8 @@ Then open <http://localhost:8080>. Stop it with `docker compose down`.
   The **Graphs** tab shows power, heart rate, speed and cadence; hover a graph to read the values.
   The **Laps** tab breaks the ride down lap by lap, and under the table one graph shows the whole
   ride, or the lap you click, with the metrics you choose drawn together.
+  The **Equipment** tab chooses the chain the ride was ridden with. By default that is the chain that
+  was in use when the ride started.
 - **Dashboard** – your best power for every duration (1 s – 3 h) for the last 7, 42, 90 or
   365 days, all time or custom dates, compared with your best ever. Also shows an
   estimated FTP (95% of your best 20 minutes) or Critical Power (GoldenCheetah's envelope
@@ -108,7 +110,7 @@ know the project is built with Gradle: if it still shows it as a Maven project, 
 | Rides | the training folder each athlete chose (uploads are saved there too) |
 | Settings (weight, thresholds, training folder) | `athletes/<id>/settings.properties` |
 | Ride summaries, notes and typed-in distances | `athletes/<id>/ride-cache.db` |
-| Equipment (chains) | `athletes/<id>/equipment.json` |
+| Equipment (chains, and the chain chosen for a ride) | `athletes/<id>/equipment.json` |
 | List of athletes | `athletes.txt` |
 
 The ride cache only remembers what was worked out from each file, so the files are not all read
@@ -145,7 +147,7 @@ distances out of `training.db` (and `athletes/<id>/training.db`). After that `tr
   | `frontend/Calendar` | the calendar page; `WeekSummary/` (the week's totals, CTL, ATL and TSB), `WorkoutCard/` (one training), `LoadChart/` (the collapsible weekly TSS / TSB / CTL chart at the bottom, from `/api/training-load`) |
   | `frontend/Dashboard` | the dashboard page; `PeriodPicker/`, `Tiles/`, `PowerCurve/`, `BestNumbers/`, `PowerZones/`, `TrainingLoad/` (today's CTL, ATL and TSB with their week trend) |
   | `frontend/Equipment` | the equipment page; `Chains/` (add chains, state the km already on them and their last waxing, and choose the one in use), `SinceWax/` (km since the last waxing, as worked out by the backend); tyres and wheels are empty for now |
-  | `frontend/Ride` | the ride page; `Stats/` (tiles above the tabs), one folder per tab: `Summary/` (with `Notes/`, `DistanceEditor/`, `WPrimeBalance/`, `BestPower/`), `Graphs/`, `Laps/` (with `LapGraph/`), and `Charts/` for drawing shared by the tabs |
+  | `frontend/Ride` | the ride page; `Stats/` (tiles above the tabs), one folder per tab: `Summary/` (with `Notes/`, `DistanceEditor/`, `WPrimeBalance/`, `BestPower/`), `Graphs/`, `Laps/` (with `LapGraph/`), `Equipment/` (choose the chain of the ride), and `Charts/` for drawing shared by the tabs |
 
   `frontend/index.html` only forwards to `Home/home.html` (or to the calendar for old `#YYYY-MM-DD`
   links); the logo on the left of the top bar links to the home page. Each page's own script
@@ -170,10 +172,12 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `GET /api/activities/{id}/graph?points=N[&from=S&to=S]` | graph data for one ride, or only seconds S–S of it (e.g. a lap) |
 | `GET /api/activities/{id}/laps` | lap breakdown for one ride |
 | `GET /api/activities/{id}/analysis?points=N` | the ride's summary: all metrics, W′ balance, best power per lap |
+| `GET /api/activities/{id}/equipment` | the chain chosen for the ride, and the ones to choose from |
+| `POST /api/activities/{id}/equipment?chain=<id>\|none\|auto` | choose the chain of the ride (`auto`: the one in use when it started) |
 | `GET /api/athletes/settings` / `POST …?dataDirectory=<folder>&…` | read or save an athlete's settings |
 | `GET /api/folders?path=<folder>` | the sub-folders of a folder (no path: the drives), for the folder picker |
 | `POST /api/upload?name=<file>` | upload a `.fit` or `.json` file (the body) into the training folder |
-| `GET /api/equipment` | the athlete's chains: the km on them, which one is in use and when each was, their last waxing and `sinceWax` (km and rides since then while in use) |
+| `GET /api/equipment` | the athlete's chains: the km on them, which one is in use and when each was, their last waxing and `sinceWax` (km and rides with the chain since then) |
 | `POST /api/equipment/chains?name=&km=&waxed=&lastWaxed=` | add a chain with the km already on it; `waxed=true` needs `lastWaxed=YYYY-MM-DD` |
 | `POST /api/equipment/chains/use?id=` | put a chain in use instead of the current one, from now |
 | `POST /api/equipment/chains/km?id=&km=` | state the km already on a chain |

@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="Graphs/graphs.css">
     <link rel="stylesheet" href="Laps/laps.css">
     <link rel="stylesheet" href="Laps/LapGraph/lap-graph.css">
+    <link rel="stylesheet" href="Equipment/ride-equipment.css">
 </head>
 <body>
 <header class="topbar">
@@ -55,6 +56,7 @@
         <button type="button" role="tab" id="tab-summary" aria-controls="pane-summary" data-pane="summary">Summary</button>
         <button type="button" role="tab" id="tab-graphs" aria-controls="ride-charts" data-pane="graphs">Graphs</button>
         <button type="button" role="tab" id="tab-laps" aria-controls="pane-laps" data-pane="laps">Laps</button>
+        <button type="button" role="tab" id="tab-equipment" aria-controls="pane-equipment" data-pane="equipment">Equipment</button>
     </nav>
     <section class="ride-summary" id="pane-summary" role="tabpanel" aria-labelledby="tab-summary">
         <p class="summary-status" id="summary-status">Loading summary…</p>
@@ -95,6 +97,8 @@
             <div class="combined-chart" id="combined-chart"></div>
         </section>
     </section>
+    <!-- Filled by Equipment/ride-equipment.js with Equipment/ride-equipment.html -->
+    <section class="ride-equipment" id="pane-equipment" role="tabpanel" aria-labelledby="tab-equipment" hidden></section>
 </main>
 
 <footer class="footer">
@@ -126,6 +130,7 @@
 <script src="Graphs/graphs.js"></script>
 <script src="Laps/LapGraph/lap-graph.js"></script>
 <script src="Laps/laps.js"></script>
+<script src="Equipment/ride-equipment.js"></script>
 <!-- Comes last: starts the page -->
 <script src="ride.js"></script>
 </body>

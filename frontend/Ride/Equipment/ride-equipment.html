@@ -1,0 +1,9 @@
+<!-- The Equipment pane of the ride page: ride-equipment.js puts this in the page and adds one choice, a
+     copy of the template, per chain. -->
+<h2 id="ride-chain-title">Chain</h2>
+<p class="ride-equipment-note">The km of this ride count for the chain you choose here.</p>
+<p class="ride-equipment-note" id="ride-chain-empty" hidden>No chains yet. Add them on the <a href="../Equipment/equipment.html">Equipment page</a>.</p>
+<div class="ride-chains" id="ride-chains" role="radiogroup" aria-labelledby="ride-chain-title" hidden></div>
+<template id="ride-chain-choice">
+    <label class="ride-chain"><input type="radio" name="ride-chain"><span class="ride-chain-name"></span><span class="ride-chain-note"></span></label>
+</template>

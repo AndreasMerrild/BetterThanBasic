@@ -59,7 +59,7 @@ final class EquipmentHandler implements HttpHandler {
             Http.sendError(exchange, 400, exception.getMessage());
             return;
         }
-        Http.sendJson(exchange, 200, EquipmentView.of(equipment.chains(), athlete.rides(), Http.zone(exchange)));
+        Http.sendJson(exchange, 200, EquipmentView.of(equipment, athlete.rides(), Http.zone(exchange)));
     }
 
     private static boolean waxed(HttpExchange exchange) {

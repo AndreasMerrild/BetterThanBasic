@@ -1,0 +1,14 @@
+/* The Equipment pane of the ride page (ride-equipment.html, ride-equipment.js). */
+
+.ride-equipment { padding: 14px 20px 20px; }
+.ride-equipment[hidden] { display: none; }
+.ride-equipment h2 { margin: 0; font-size: 16px; }
+.ride-equipment-note { margin: 2px 0 8px; font-size: 13px; color: var(--muted); }
+.ride-equipment-note a { color: var(--red-dark); }
+.ride-chains { max-width: 560px; }
+.ride-chain { display: flex; align-items: baseline; gap: 10px; padding: 8px 4px; border-bottom: 1px solid #efefef; cursor: pointer; }
+.ride-chain:hover { background: #fafafa; }
+.ride-chain input { accent-color: var(--red); margin: 0; flex-shrink: 0; align-self: center; }
+.ride-chain input:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+.ride-chain-name { min-width: 0; overflow-wrap: anywhere; }
+.ride-chain-note { font-size: 13px; color: var(--muted); }

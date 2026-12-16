@@ -1,0 +1,16 @@
+/* The "Km since last waxing" part of the equipment page (since-wax.html, since-wax.js). */
+
+.since-wax-note { margin: 2px 0 8px; font-size: 13px; color: var(--muted); }
+.since-wax { border-collapse: collapse; width: 100%; max-width: 760px; }
+.since-wax th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+    padding: 6px 4px;
+}
+.since-wax td { padding: 7px 4px; border-bottom: 1px solid #efefef; }
+.since-wax .num { text-align: right; font-variant-numeric: tabular-nums; }
+.since-wax-chain { overflow-wrap: anywhere; }
+.since-wax-km { font-weight: 600; }

@@ -52,6 +52,13 @@ async function apiPost(path, params) {
     return result;
 }
 
+/** Puts a part's own html file (our own markup, never data) in the element with this id. */
+async function loadPart(elementId, url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Server answered ${response.status}`);
+    document.getElementById(elementId).innerHTML = await response.text();
+}
+
 /** Makes the server look through the current athlete's training folder again (new, changed or deleted files). */
 async function reloadTrainings() {
     const response = await fetch(apiUrl("/api/reload"), { method: "POST" });
