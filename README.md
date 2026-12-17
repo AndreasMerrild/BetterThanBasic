@@ -146,7 +146,7 @@ distances out of `training.db` (and `athletes/<id>/training.db`). After that `tr
   | `frontend/Home` | the home page, the start page; empty for now |
   | `frontend/Calendar` | the calendar page; `WeekSummary/` (the week's totals, CTL, ATL and TSB), `WorkoutCard/` (one training), `LoadChart/` (the collapsible weekly TSS / TSB / CTL chart at the bottom, from `/api/training-load`) |
   | `frontend/Dashboard` | the dashboard page; `PeriodPicker/`, `Tiles/`, `PowerCurve/`, `BestNumbers/`, `PowerZones/`, `TrainingLoad/` (today's CTL, ATL and TSB with their week trend) |
-  | `frontend/Equipment` | the equipment page; `Chains/` (add chains, state the km already on them and their last waxing, and choose the one in use), `SinceWax/` (km since the last waxing, as worked out by the backend); tyres and wheels are empty for now |
+  | `frontend/Equipment` | the equipment page; `Chains/` (add chains, state the km already on them and their last waxing, and choose the one in use), `SinceWax/` (km since the last waxing in each chain's row, as worked out by the backend); tyres and wheels are empty for now |
   | `frontend/Ride` | the ride page; `Stats/` (tiles above the tabs), one folder per tab: `Summary/` (with `Notes/`, `DistanceEditor/`, `WPrimeBalance/`, `BestPower/`), `Graphs/`, `Laps/` (with `LapGraph/`), `Equipment/` (choose the chain of the ride), and `Charts/` for drawing shared by the tabs |
 
   `frontend/index.html` only forwards to `Home/home.html` (or to the calendar for old `#YYYY-MM-DD`

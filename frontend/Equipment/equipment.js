@@ -1,8 +1,8 @@
 "use strict";
 
 // Equipment page: the athlete's equipment from /api/equipment. Chains can be added and chosen, with the
-// km already on them and their last waxing (see Chains/), and the km since that
-// waxing are shown (see SinceWax/); tyres and wheels are still empty.
+// km already on them and their last waxing (see Chains/); each
+// waxed chain shows its km since that waxing (see SinceWax/); tyres and wheels are still empty.
 
 function showEquipment(equipment) {
     renderChains(equipment.chains, { use: useChain, km: saveChainKm, wax: saveChainWax });

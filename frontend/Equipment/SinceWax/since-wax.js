@@ -1,14 +1,16 @@
 "use strict";
 
-// The "Km since last waxing" part of the equipment page. The server adds up the rides (sinceWax in
-// /api/equipment); this only shows the result.
+// The km since last waxing, shown in each waxed chain's row of the Chains panel, right after its km.
+// The server adds up the rides (sinceWax in /api/equipment); this only shows the result.
 
-const waxDay = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" });
+/** Puts since-wax.html (the template) in the page, once. */
+const sinceWaxReady = loadPart("since-wax-parts", "SinceWax/since-wax.html");
 
-/** Puts since-wax.html in the page, once. */
-const sinceWaxReady = loadPart("since-wax", "SinceWax/since-wax.html");
-
-/** Shows the waxed chains among [{name, lastWaxed, sinceWax: {km, rides}}]; sinceWax is null for the others. */
+/**
+ * Shows the km since waxing at the end of each chain's row (found by its data-chain-id) among
+ * [{id, sinceWax: {km, rides}}]; sinceWax is null for a chain that is not waxed, which gets an empty space.
+ * Runs again after a change, without drawing the chain rows again.
+ */
 async function renderSinceWax(chains) {
     try {
         await sinceWaxReady;
@@ -16,15 +18,18 @@ async function renderSinceWax(chains) {
         showToast(`Could not show the km since waxing: ${error.message}`);
         return;
     }
-    const waxed = chains.filter((chain) => chain.sinceWax);
-    el("since-wax-empty").hidden = waxed.length > 0;
-    el("since-wax-table").hidden = waxed.length === 0;
-    el("since-wax-rows").replaceChildren(...waxed.map((chain) => {
-        const row = el("since-wax-row").content.cloneNode(true);
-        row.querySelector(".since-wax-chain").textContent = chain.name;
-        row.querySelector(".since-wax-date").textContent = waxDay.format(parseKey(chain.lastWaxed));
-        row.querySelector(".since-wax-rides").textContent = chain.sinceWax.rides;
-        row.querySelector(".since-wax-km").textContent = `${fixed(chain.sinceWax.km, 1)} km`;
-        return row;
-    }));
+    for (const chain of chains) {
+        const row = document.querySelector(`#chains .chain[data-chain-id="${CSS.escape(chain.id)}"]`);
+        if (!row) continue;
+        row.querySelector(".since-wax")?.remove();
+        const part = el("since-wax-template").content.firstElementChild.cloneNode(true);
+        if (chain.sinceWax) {
+            const { km, rides } = chain.sinceWax;
+            part.querySelector(".since-wax-km").textContent = `${fixed(km, 1)} km`;
+            part.querySelector(".since-wax-rides").textContent = `(${rides} ${rides === 1 ? "ride" : "rides"})`;
+        } else {
+            part.classList.add("since-wax-none"); // an empty space, so the rows still line up
+        }
+        row.append(part);
+    }
 }

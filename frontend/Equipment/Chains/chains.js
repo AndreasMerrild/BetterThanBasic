@@ -13,6 +13,7 @@ function renderChains(chains, on) {
     el("chains").replaceChildren(...chains.map((chain) => {
         const row = document.createElement("div");
         row.className = "chain";
+        row.dataset.chainId = chain.id; // where SinceWax/ puts the km since waxing
         const choice = document.createElement("label");
         choice.className = "chain-choice";
         const input = document.createElement("input");

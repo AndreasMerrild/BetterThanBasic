@@ -55,7 +55,7 @@
 - Add a button to add new equipment to the user interface.
 - Add groups of equipment to the user interface. (Wheels, Tyres, Chains, inside or outside, etc.)
 - Add a way to show equipment kms and time used in a new dashboard called "Equipment info"
-- Add a way to calculate the distance covered by chains to make waxing of chains easier to know when to wax them.
+- [Done] Add a way to calculate the distance covered by chains to make waxing of chains easier to know when to wax them.
 - Add a way to indicate a new waxing of a chain has occured. 
 - Add a way to indicate that a chain needs rewaxing or replacing.
 

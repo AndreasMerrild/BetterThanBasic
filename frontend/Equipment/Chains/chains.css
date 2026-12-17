@@ -1,6 +1,6 @@
 /* The Chains panel of the equipment page (chains.js). */
 
-.chains { margin-top: 8px; max-width: 760px; }
+.chains { margin-top: 8px; max-width: 960px; }
 .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 4px; border-bottom: 1px solid #efefef; }
 .chain:hover { background: #fafafa; }
 .chain-choice { flex: 1 1 180px; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 4px 0; cursor: pointer; }

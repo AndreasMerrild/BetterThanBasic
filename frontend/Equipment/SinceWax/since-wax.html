@@ -1,16 +1,7 @@
-<!-- The "Km since last waxing" part of the equipment page: since-wax.js puts this in the page and adds
-     one row, a copy of the template, per waxed chain. -->
-<h2 id="since-wax-title">Km since last waxing</h2>
-<p class="since-wax-note">Rides from the day of waxing until today with this chain: the one in use, or the one you chose on the ride.</p>
-<p class="empty" id="since-wax-empty" hidden>No waxed chains.</p>
-<div class="table-wrap">
-    <table class="since-wax" id="since-wax-table" hidden>
-        <thead>
-            <tr><th>Chain</th><th>Last waxed</th><th class="num">Rides</th><th class="num">Km</th></tr>
-        </thead>
-        <tbody id="since-wax-rows"></tbody>
-    </table>
-</div>
-<template id="since-wax-row">
-    <tr><td class="since-wax-chain"></td><td class="since-wax-date"></td><td class="num since-wax-rides"></td><td class="num since-wax-km"></td></tr>
+<!-- The km since last waxing, shown in each waxed chain's row in the Chains panel, right after its km:
+     since-wax.js puts this in the page and adds a copy of the template to each of those rows. -->
+<template id="since-wax-template">
+    <span class="since-wax" title="Rides from the day of waxing until today with this chain: the one in use, or the one you chose on the ride">
+        <span class="since-wax-km"></span> since waxing <span class="since-wax-rides"></span>
+    </span>
 </template>
