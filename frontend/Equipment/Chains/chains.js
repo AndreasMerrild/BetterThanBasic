@@ -1,11 +1,13 @@
 "use strict";
 
-// The Chains panel of the equipment page: the athlete's chains, choosing the one in use, stating the
-// km already on them and whether (and when last) they were waxed, and adding one.
+// The Chains panel of the equipment page: the athlete's chains, choosing the one in use, their total
+// km (the km stated plus the rides with them since, from the server), whether (and when last) they
+// were waxed, and adding one.
 
 /**
- * Shows the chains [{id, name, km, inUse, waxed, lastWaxed}]. {@code on} holds what to run:
- * {@code use(id)} when another chain is chosen, {@code km(chain, km)} when its km are changed and
+ * Shows the chains [{id, name, km, kmSince, totalKm, ridden, inUse, waxed, lastWaxed}]. {@code on} holds
+ * what to run: {@code use(id)} when another chain is chosen, {@code km(chain, km)} when its total km are
+ * changed (answering the saved chain) and
  * {@code wax(chain, {waxed, lastWaxed})} when its waxing is.
  */
 function renderChains(chains, on) {
@@ -38,7 +40,10 @@ function renderChains(chains, on) {
     }));
 }
 
-/** The km already on a chain, in a field that saves when it is changed. */
+/**
+ * The km on a chain in total, from the server: the km stated plus the rides with it since. A field that
+ * saves a changed total as the new starting point; {@code onKm} answers the chain as saved, or nothing.
+ */
 function chainKm(chain, onKm) {
     const wrapper = document.createElement("label");
     wrapper.className = "chain-km";
@@ -47,14 +52,24 @@ function chainKm(chain, onKm) {
     input.min = "0";
     input.max = "100000";
     input.step = "any";
-    input.value = String(chain.km);
-    input.setAttribute("aria-label", `Km already on ${chain.name}`);
-    input.title = "Km already on the chain";
-    input.addEventListener("change", () => {
-        if (input.reportValidity()) onKm(chain, input.value);
+    input.value = String(Math.round(chain.totalKm * 10) / 10);
+    input.setAttribute("aria-label", `Total km on ${chain.name}`);
+    input.title = totalKmNote(chain);
+    input.addEventListener("change", async () => {
+        if (!input.reportValidity()) return;
+        const saved = await onKm(chain, input.value);
+        if (saved) input.title = totalKmNote(saved);
     });
     wrapper.append(input, "km");
     return wrapper;
+}
+
+/** Where the total comes from, e.g. "3882 km stated on 15 December 2026, plus 67.2 km on 1 ride since". */
+function totalKmNote({ km, kmSince, ridden }) {
+    const stated = `${fixed(km, 1)} km stated on ${longDate.format(new Date(kmSince))}`;
+    const since = ridden.rides === 0 ? "no rides with this chain since"
+        : `plus ${fixed(ridden.km, 1)} km on ${ridden.rides} ${ridden.rides === 1 ? "ride" : "rides"} since`;
+    return `${stated}, ${since}. Type the total to start again from it.`;
 }
 
 /**

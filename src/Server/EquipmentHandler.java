@@ -12,12 +12,13 @@ import java.time.LocalDate;
 
 /**
  * {@code GET /api/equipment?athlete=&tz=} — the athlete's equipment:
- * {@code {"chains": [{id, name, km, inUse, periods, waxed, lastWaxed, sinceWax: {km, rides}}]}}
- * (lastWaxed and sinceWax are null unless it is waxed, see {@link EquipmentView});
+ * {@code {"chains": [{id, name, km, kmSince, totalKm, ridden: {km, rides}, inUse, periods, waxed,
+ * lastWaxed, sinceWax: {km, rides}}]}} (lastWaxed and sinceWax are null unless it is waxed; totalKm is km plus
+ * the rides ridden with it since kmSince; see {@link EquipmentView});
  * {@code POST /api/equipment/chains?athlete=&name=&km=&waxed=true|false&lastWaxed=YYYY-MM-DD&tz=} adds a
  * chain with the km already on it (empty: 0);
  * {@code POST /api/equipment/chains/use?athlete=&id=} puts that chain in use instead of the current one, from now;
- * {@code POST /api/equipment/chains/km?athlete=&id=&km=} states the km already on that chain;
+ * {@code POST /api/equipment/chains/km?athlete=&id=&km=} states the km on that chain now, the new starting point of its total;
  * {@code POST /api/equipment/chains/wax?athlete=&id=&waxed=true|false&lastWaxed=YYYY-MM-DD&tz=} states
  * whether that chain is waxed and when that was last done.
  * Changes answer with all equipment again.
@@ -44,11 +45,12 @@ final class EquipmentHandler implements HttpHandler {
         try {
             if (path.equals("/api/equipment/chains")) {
                 equipment.addChain(Http.query(exchange, "name"), EquipmentStore.parseKm(Http.query(exchange, "km")),
-                        waxed(exchange), lastWaxed(exchange));
+                        waxed(exchange), lastWaxed(exchange), System.currentTimeMillis());
             } else if (path.equals("/api/equipment/chains/use")) {
                 equipment.useChain(Http.query(exchange, "id"), System.currentTimeMillis());
             } else if (path.equals("/api/equipment/chains/km")) {
-                equipment.setChainKm(Http.query(exchange, "id"), EquipmentStore.parseKm(Http.query(exchange, "km")));
+                equipment.setChainKm(Http.query(exchange, "id"), EquipmentStore.parseKm(Http.query(exchange, "km")),
+                        System.currentTimeMillis());
             } else if (path.equals("/api/equipment/chains/wax")) {
                 equipment.setChainWax(Http.query(exchange, "id"), waxed(exchange), lastWaxed(exchange));
             } else if (!read) {

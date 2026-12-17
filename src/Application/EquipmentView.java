@@ -11,15 +11,22 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The equipment page (the athlete's chains and how far each waxed one was ridden since its last waxing)
- * and the equipment of a single ride.
+ * The equipment page (the athlete's chains, their total km and how far each waxed one was ridden since its
+ * last waxing) and the equipment of a single ride.
  */
 public final class EquipmentView {
     private EquipmentView() {
     }
 
     /**
-     * {@code {"chains": [...]}}: each chain with its {@code sinceWax}, see {@link #sinceWax}.
+     * {@code {"chains": [...]}}: each chain with
+     * <ul>
+     *   <li>{@code ridden}: {@code {"km", "rides"}} of the rides with it since its km were stated (kmSince);</li>
+     *   <li>{@code totalKm}: the stated km plus those, the distance on the chain now;</li>
+     *   <li>{@code sinceWax}: {@code {"km", "rides"}} of the rides with it from the day of its last waxing (that
+     *   day included), or null for a chain that is not waxed.</li>
+     * </ul>
+     * A ride counts for the chain chosen for it, otherwise for the one in use when it started.
      *
      * @param rides all rides of the athlete
      * @param zone  the viewer's time zone, which decides when the day of waxing starts
@@ -28,8 +35,13 @@ public final class EquipmentView {
             throws IOException {
         List<Map<String, Object>> chainMaps = new ArrayList<>();
         for (Chain chain : equipment.chains()) {
+            Map<String, Object> ridden = ridden(chain, equipment, rides, chain.kmSince());
             Map<String, Object> map = chain.toMap();
-            map.put("sinceWax", sinceWax(chain, equipment, rides, zone));
+            map.put("ridden", ridden);
+            map.put("totalKm", chain.km() + (double) ridden.get("km"));
+            map.put("sinceWax", chain.waxed()
+                    ? ridden(chain, equipment, rides, chain.lastWaxed().atStartOfDay(zone).toInstant().toEpochMilli())
+                    : null);
             chainMaps.add(map);
         }
         return Map.of("chains", chainMaps);
@@ -56,21 +68,13 @@ public final class EquipmentView {
         return result;
     }
 
-    /**
-     * {@code {"km", "rides"}} of the rides from the day of last waxing (that day included) until now that
-     * were ridden with the chain: the one chosen for the ride, otherwise the one in use when it started.
-     * Null for a chain that is not waxed.
-     */
-    private static Map<String, Object> sinceWax(Chain chain, EquipmentStore equipment, List<RideSummary> rides,
-                                                ZoneId zone) throws IOException {
-        if (!chain.waxed()) {
-            return null;
-        }
-        long waxed = chain.lastWaxed().atStartOfDay(zone).toInstant().toEpochMilli();
+    /** {@code {"km", "rides"}} of the rides ridden with the chain that started at or after {@code from} (epoch ms). */
+    private static Map<String, Object> ridden(Chain chain, EquipmentStore equipment, List<RideSummary> rides,
+                                              long from) throws IOException {
         double km = 0;
         int count = 0;
         for (RideSummary ride : rides) {
-            if (ride.start() != null && ride.start() >= waxed && chain.equals(equipment.chainOf(ride.start()))) {
+            if (ride.start() != null && ride.start() >= from && chain.equals(equipment.chainOf(ride.start()))) {
                 km += ride.distanceKm();
                 count++;
             }

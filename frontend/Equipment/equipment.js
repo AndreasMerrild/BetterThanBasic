@@ -44,11 +44,15 @@ async function useChain(id) {
     }
 }
 
-/** Saves the km already on a chain. The list is not drawn again, so the cursor stays where it is. */
+/**
+ * Saves the total km on a chain, the new starting point that later rides are added to. The list is not
+ * drawn again, so the cursor stays where it is. Answers the chain as saved, or nothing when that failed.
+ */
 async function saveChainKm(chain, km) {
     try {
-        await postChange("/api/equipment/chains/km", { id: chain.id, km });
+        const equipment = await postChange("/api/equipment/chains/km", { id: chain.id, km });
         showToast(`${chain.name}: ${km || 0} km saved.`);
+        return equipment.chains.find((saved) => saved.id === chain.id);
     } catch (error) {
         showToast(`Could not save the km: ${error.message}`);
         loadEquipment(); // back to the saved km

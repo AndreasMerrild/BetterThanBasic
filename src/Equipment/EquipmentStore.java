@@ -47,10 +47,10 @@ public final class EquipmentStore {
     }
 
     /**
-     * Adds a chain that already has {@code km} on it, not in use yet. The name must be new, so the
+     * Adds a chain that already has {@code km} on it at {@code now} (epoch ms), not in use yet. The name must be new, so the
      * chains can be told apart. A waxed chain needs the day it was last waxed, see {@link Chain}.
      */
-    public void addChain(String name, double km, boolean waxed, LocalDate lastWaxed) throws IOException {
+    public void addChain(String name, double km, boolean waxed, LocalDate lastWaxed, long now) throws IOException {
         String clean = name == null ? "" : name.replaceAll("\\p{Cntrl}", " ").trim().replaceAll("\\s+", " ");
         if (clean.isEmpty()) {
             throw new IllegalArgumentException("Please give the chain a name");
@@ -64,7 +64,7 @@ public final class EquipmentStore {
         requireValidKm(km);
         long highestId = chains().stream().mapToLong(chain -> Long.parseLong(chain.id())).max().orElse(0);
         List<Chain> changed = new ArrayList<>(chains());
-        changed.add(new Chain(String.valueOf(highestId + 1), clean, km, List.of(), waxed, lastWaxed));
+        changed.add(new Chain(String.valueOf(highestId + 1), clean, km, now, List.of(), waxed, lastWaxed));
         save(changed, rideChains);
     }
 
@@ -74,10 +74,10 @@ public final class EquipmentStore {
         save(chains().stream().map(chain -> chain.withInUse(chain.id().equals(id), now)).toList(), rideChains);
     }
 
-    /** States the distance already on this chain. */
-    public void setChainKm(String id, double km) throws IOException {
+    /** States the distance on this chain at {@code now} (epoch ms): rides after that are added to it. */
+    public void setChainKm(String id, double km, long now) throws IOException {
         requireValidKm(km);
-        change(id, chain -> chain.withKm(km));
+        change(id, chain -> chain.withKm(km, now));
     }
 
     /** States whether this chain is waxed and, only when it is, the day it was last waxed. */
@@ -172,9 +172,10 @@ public final class EquipmentStore {
         Map<Long, String> savedRides = new TreeMap<>();
         if (Files.isRegularFile(file)) {
             try {
+                long savedAt = Files.getLastModifiedTime(file).toMillis();
                 Map<?, ?> map = (Map<?, ?>) JsonReader.parse(Files.readString(file, StandardCharsets.UTF_8));
                 savedChains = ((List<?>) map.get("chains")).stream()
-                        .map(chain -> Chain.fromMap((Map<?, ?>) chain)).toList();
+                        .map(chain -> Chain.fromMap((Map<?, ?>) chain, savedAt)).toList();
                 if (map.get("rideChains") instanceof Map<?, ?> choices) { // not there in older files
                     choices.forEach((start, choice) -> savedRides.put(Long.parseLong((String) start), (String) choice));
                 }
