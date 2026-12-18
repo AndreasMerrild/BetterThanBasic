@@ -6,8 +6,6 @@
     --band-text: #fff;
     --summary-bg: #ececec;
     --bike: #f7df7a;
-    --summary-width: 170px;
-    --day-min: 150px;
 }
 
 /* ---------- Top bar: jump to a date, reload ---------- */
@@ -48,8 +46,9 @@
 
 .cal-head, .week {
     display: grid;
-    grid-template-columns: var(--summary-width) repeat(7, minmax(var(--day-min), 1fr));
-    min-width: calc(var(--summary-width) + 7 * var(--day-min));
+    /* The summary and the seven days each take 1/8 of the width, borders included, and follow
+       the window size. minmax(0, …) keeps long content from widening a column. */
+    grid-template-columns: repeat(8, minmax(0, 1fr));
 }
 
 .cal-head {
@@ -64,7 +63,7 @@
     text-transform: uppercase;
     letter-spacing: .4px;
 }
-.cal-head div { padding: 4px 6px; }
+.cal-head div { padding: 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .week > div { border-right: 1px solid var(--line); min-height: 157px; }
 .week > div:last-child { border-right: none; }
@@ -77,6 +76,9 @@
     height: 27px;
     line-height: 21px;
     font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .day.today .band { background: var(--red); }

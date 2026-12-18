@@ -35,6 +35,9 @@
 }
 .workout-line {
     font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
 }
