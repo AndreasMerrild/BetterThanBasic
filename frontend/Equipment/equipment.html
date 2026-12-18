@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="equipment.css">
     <link rel="stylesheet" href="Chains/chains.css">
     <link rel="stylesheet" href="SinceWax/since-wax.css">
+    <link rel="stylesheet" href="IndoorOutdoor/indoor-outdoor.css">
 </head>
 <body>
 <header class="topbar">
@@ -55,6 +56,8 @@
         <!-- SinceWax/since-wax.html, whose template since-wax.js adds to each waxed chain's row -->
         <div id="since-wax-parts" hidden></div>
     </section>
+    <!-- Filled by IndoorOutdoor/indoor-outdoor.js with IndoorOutdoor/indoor-outdoor.html -->
+    <section class="panel" id="indoor-outdoor" aria-labelledby="indoor-outdoor-title"></section>
     <section class="panel" aria-labelledby="tyres-title">
         <h2 id="tyres-title">Tyres</h2>
         <p class="empty">No tyres yet.</p>
@@ -81,6 +84,7 @@
 <!-- Parts of the equipment page; equipment.js comes last as it starts the page -->
 <script src="Chains/chains.js"></script>
 <script src="SinceWax/since-wax.js"></script>
+<script src="IndoorOutdoor/indoor-outdoor.js"></script>
 <script src="equipment.js"></script>
 </body>
 </html>

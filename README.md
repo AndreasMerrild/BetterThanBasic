@@ -68,8 +68,9 @@ Then open <http://localhost:8080>. Stop it with `docker compose down`.
   The **Graphs** tab shows power, heart rate, speed and cadence; hover a graph to read the values.
   The **Laps** tab breaks the ride down lap by lap, and under the table one graph shows the whole
   ride, or the lap you click, with the metrics you choose drawn together.
-  The **Equipment** tab chooses the chain the ride was ridden with. By default that is the chain that
-  was in use when the ride started.
+  The **Equipment** tab chooses whether the ride was indoor or outdoor, and the chain it was ridden
+  with. By default those are the standard and the chain in use when the ride started (set on the
+  Equipment page).
 - **Dashboard** – your best power for every duration (1 s – 3 h) for the last 7, 42, 90 or
   365 days, all time or custom dates, compared with your best ever. Also shows an
   estimated FTP (95% of your best 20 minutes) or Critical Power (GoldenCheetah's envelope
@@ -110,7 +111,7 @@ know the project is built with Gradle: if it still shows it as a Maven project, 
 | Rides | the training folder each athlete chose (uploads are saved there too) |
 | Settings (weight, thresholds, training folder) | `athletes/<id>/settings.properties` |
 | Ride summaries, notes and typed-in distances | `athletes/<id>/ride-cache.db` |
-| Equipment (chains, and the chain chosen for a ride) | `athletes/<id>/equipment.json` |
+| Equipment (chains, the indoor/outdoor standard, and what was chosen for a ride) | `athletes/<id>/equipment.json` |
 | List of athletes | `athletes.txt` |
 
 The ride cache only remembers what was worked out from each file, so the files are not all read
@@ -134,7 +135,7 @@ distances out of `training.db` (and `athletes/<id>/training.db`). After that `tr
   | `src/CP` | Critical Power, W′ and PMax |
   | `src/Application` | best power per duration, ride summaries, graph data, calendar and dashboard, the console app |
   | `src/Athlete` | the athletes, their settings and training folder, the ride cache (SQLite) |
-  | `src/Equipment` | the athlete's chains: the km stated for them and when, their last waxing and when each was in use |
+  | `src/Equipment` | the athlete's chains: the km stated for them and when, their last waxing and when each was in use; the indoor/outdoor standard (`IndoorOutdoor`) |
   | `src/Server` | only the web server: each handler reads the request, calls the folders above and sends the answer |
 - **Frontend** (`frontend/`, plain HTML/CSS/JavaScript, no packages): only fetches the
   results from the backend and draws them. One folder per page, and inside it one folder per part
@@ -146,8 +147,8 @@ distances out of `training.db` (and `athletes/<id>/training.db`). After that `tr
   | `frontend/Home` | the home page, the start page; empty for now |
   | `frontend/Calendar` | the calendar page; `WeekSummary/` (the week's totals, CTL, ATL and TSB), `WorkoutCard/` (one training), `LoadChart/` (the collapsible weekly TSS / TSB / CTL chart at the bottom, from `/api/training-load`) |
   | `frontend/Dashboard` | the dashboard page; `PeriodPicker/`, `Tiles/`, `PowerCurve/`, `BestNumbers/`, `PowerZones/`, `TrainingLoad/` (today's CTL, ATL and TSB with their week trend) |
-  | `frontend/Equipment` | the equipment page; `Chains/` (add chains, their total km (the km stated plus the rides with them since, as worked out by the backend), their last waxing, and choose the one in use), `SinceWax/` (km since the last waxing in each chain's row, as worked out by the backend); tyres and wheels are empty for now |
-  | `frontend/Ride` | the ride page; `Stats/` (tiles above the tabs), one folder per tab: `Summary/` (with `Notes/`, `DistanceEditor/`, `WPrimeBalance/`, `BestPower/`), `Graphs/`, `Laps/` (with `LapGraph/`), `Equipment/` (choose the chain of the ride), and `Charts/` for drawing shared by the tabs |
+  | `frontend/Equipment` | the equipment page; `Chains/` (add chains, their total km (the km stated plus the rides with them since, as worked out by the backend), their last waxing, and choose the one in use), `SinceWax/` (km since the last waxing in each chain's row, as worked out by the backend), `IndoorOutdoor/` (whether rides are indoor or outdoor by default from now on); tyres and wheels are empty for now |
+  | `frontend/Ride` | the ride page; `Stats/` (tiles above the tabs), one folder per tab: `Summary/` (with `Notes/`, `DistanceEditor/`, `WPrimeBalance/`, `BestPower/`), `Graphs/`, `Laps/` (with `LapGraph/`), `Equipment/` (choose the chain of the ride, with `IndoorOutdoor/` for indoor or outdoor), and `Charts/` for drawing shared by the tabs |
 
   `frontend/index.html` only forwards to `Home/home.html` (or to the calendar for old `#YYYY-MM-DD`
   links); the logo on the left of the top bar links to the home page. Each page's own script
@@ -172,8 +173,9 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `GET /api/activities/{id}/graph?points=N[&from=S&to=S]` | graph data for one ride, or only seconds S–S of it (e.g. a lap) |
 | `GET /api/activities/{id}/laps` | lap breakdown for one ride |
 | `GET /api/activities/{id}/analysis?points=N` | the ride's summary: all metrics, W′ balance, best power per lap |
-| `GET /api/activities/{id}/equipment` | the chain chosen for the ride, and the ones to choose from |
+| `GET /api/activities/{id}/equipment` | the chain chosen for the ride and whether it was indoor or outdoor, and what can be chosen |
 | `POST /api/activities/{id}/equipment?chain=<id>\|none\|auto` | choose the chain of the ride (`auto`: the one in use when it started) |
+| `POST /api/activities/{id}/equipment?indoorOutdoor=indoor\|outdoor\|auto` | choose whether the ride was indoor or outdoor (`auto`: the standard when it started) |
 | `GET /api/athletes/settings` / `POST …?dataDirectory=<folder>&…` | read or save an athlete's settings |
 | `GET /api/folders?path=<folder>` | the sub-folders of a folder (no path: the drives), for the folder picker |
 | `POST /api/upload?name=<file>` | upload a `.fit` or `.json` file (the body) into the training folder |
@@ -181,6 +183,7 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `POST /api/equipment/chains?name=&km=&waxed=&lastWaxed=` | add a chain with the km already on it; `waxed=true` needs `lastWaxed=YYYY-MM-DD` |
 | `POST /api/equipment/chains/use?id=` | put a chain in use instead of the current one, from now |
 | `POST /api/equipment/chains/km?id=&km=` | state the total km on a chain now, the new starting point that later rides are added to |
+| `POST /api/equipment/indoor-outdoor?standard=indoor\|outdoor` | make rides indoor or outdoor by default from now on |
 | `POST /api/equipment/chains/wax?id=&waxed=&lastWaxed=` | state whether a chain is waxed and when it last was |
 | `POST /api/reload` | look through the training folder again |
 | `POST /api/athletes?name=` | add an athlete |

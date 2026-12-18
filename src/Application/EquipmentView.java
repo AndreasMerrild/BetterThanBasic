@@ -12,14 +12,14 @@ import java.util.Map;
 
 /**
  * The equipment page (the athlete's chains, their total km and how far each waxed one was ridden since its
- * last waxing) and the equipment of a single ride.
+ * last waxing, and whether rides are indoor or outdoor by default) and the equipment of a single ride.
  */
 public final class EquipmentView {
     private EquipmentView() {
     }
 
     /**
-     * {@code {"chains": [...]}}: each chain with
+     * {@code {"chains": [...], "indoorOutdoor": {"standard": "indoor"|"outdoor"}}}: each chain with
      * <ul>
      *   <li>{@code ridden}: {@code {"km", "rides"}} of the rides with it since its km were stated (kmSince);</li>
      *   <li>{@code totalKm}: the stated km plus those, the distance on the chain now;</li>
@@ -44,13 +44,19 @@ public final class EquipmentView {
                     : null);
             chainMaps.add(map);
         }
-        return Map.of("chains", chainMaps);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("chains", chainMaps);
+        result.put("indoorOutdoor", Map.of("standard", equipment.indoorOutdoorStandard()));
+        return result;
     }
 
     /**
-     * What can be chosen for one ride, and what is: {@code {"choice", "automatic", "chains": [{id, name}]}}.
-     * {@code choice} is a chain's id, "none" or "auto"; {@code automatic} is the name of the chain that was
-     * in use when the ride started, which "auto" stands for (null when there was none).
+     * What can be chosen for one ride, and what is:
+     * {@code {"choice", "automatic", "chains": [{id, name}], "indoorOutdoor": {"choice", "automatic"}}}.
+     * For the chain {@code choice} is a chain's id, "none" or "auto"; {@code automatic} is the name of the
+     * chain that was in use when the ride started, which "auto" stands for (null when there was none).
+     * For indoor/outdoor {@code choice} is "indoor", "outdoor" or "auto", and {@code automatic} the standard
+     * when the ride started.
      */
     public static Map<String, Object> ofRide(EquipmentStore equipment, RideSummary ride) throws IOException {
         List<Map<String, Object>> chainMaps = new ArrayList<>();
@@ -65,6 +71,10 @@ public final class EquipmentView {
         result.put("choice", equipment.rideChainChoice(ride.id()));
         result.put("automatic", automatic == null ? null : automatic.name());
         result.put("chains", chainMaps);
+        Map<String, Object> indoorOutdoor = new LinkedHashMap<>();
+        indoorOutdoor.put("choice", equipment.rideIndoorOutdoorChoice(ride.id()));
+        indoorOutdoor.put("automatic", equipment.automaticIndoorOutdoorOf(ride.id()));
+        result.put("indoorOutdoor", indoorOutdoor);
         return result;
     }
 

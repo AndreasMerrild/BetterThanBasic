@@ -1,0 +1,5 @@
+/* Indoor or outdoor in the ride's Equipment pane (ride-indoor-outdoor.html, ride-indoor-outdoor.js).
+   The dropdown looks like the chain's: .ride-select in ../ride-equipment.css. */
+
+.ride-indoor-outdoor { margin-bottom: 22px; }
+.ride-indoor-outdoor h2 { margin-bottom: 0; }

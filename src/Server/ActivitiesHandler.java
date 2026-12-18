@@ -30,7 +30,8 @@ import java.util.Map;
  * {@code POST /api/activities/{id}/distance?km=N} — sets the ride's distance by hand (e.g. an indoor
  *     ride); an empty {@code km} goes back to the recorded distance; answers {@code {"ride": summary}};
  * {@code GET /api/activities/{id}/equipment} — the chain chosen for the ride and what can be chosen (see
- *     {@link EquipmentView#ofRide}); {@code POST …/equipment?chain=ID|none|auto} chooses it, and answers the same.
+ *     {@link EquipmentView#ofRide}); {@code POST …/equipment?chain=ID|none|auto} chooses its chain and
+ *     {@code ?indoorOutdoor=indoor|outdoor|auto} whether it was indoor or outdoor; answers the same.
  * The id is the ride's start time in epoch ms.
  */
 final class ActivitiesHandler implements HttpHandler {
@@ -159,14 +160,24 @@ final class ActivitiesHandler implements HttpHandler {
         }
     }
 
-    /** Sends the equipment of the ride, after choosing its chain when the request is a POST. */
+    /** Sends the equipment of the ride, after choosing its chain and/or whether it was indoor in a POST. */
     private static void rideEquipment(HttpExchange exchange, Athlete athlete, RideSummary ride) throws IOException {
         if (!Http.isGet(exchange)) {
             if (!Http.allowedToWrite(exchange)) {
                 return;
             }
+            String chain = Http.query(exchange, "chain");
+            String indoorOutdoor = Http.query(exchange, "indoorOutdoor");
             try {
-                athlete.equipment().chooseRideChain(ride.id(), Http.query(exchange, "chain"));
+                if (chain == null && indoorOutdoor == null) {
+                    throw new IllegalArgumentException("Choose a chain or indoor/outdoor");
+                }
+                if (chain != null) {
+                    athlete.equipment().chooseRideChain(ride.id(), chain);
+                }
+                if (indoorOutdoor != null) {
+                    athlete.equipment().chooseRideIndoorOutdoor(ride.id(), indoorOutdoor);
+                }
             } catch (IllegalArgumentException exception) {
                 Http.sendError(exchange, 400, exception.getMessage());
                 return;

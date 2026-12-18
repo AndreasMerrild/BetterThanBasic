@@ -2,11 +2,13 @@
 
 // Equipment page: the athlete's equipment from /api/equipment. Chains can be added and chosen, with the
 // km already on them and their last waxing (see Chains/); each
-// waxed chain shows its km since that waxing (see SinceWax/); tyres and wheels are still empty.
+// waxed chain shows its km since that waxing (see SinceWax/); rides are indoor or outdoor by default
+// (see IndoorOutdoor/); tyres and wheels are still empty.
 
 function showEquipment(equipment) {
     renderChains(equipment.chains, { use: useChain, km: saveChainKm, wax: saveChainWax });
     renderSinceWax(equipment.chains);
+    renderIndoorOutdoor(equipment.indoorOutdoor, setIndoorOutdoorStandard);
 }
 
 /** Fetches and draws the page's data; runs again after the athlete settings change. */
@@ -70,6 +72,17 @@ async function saveChainWax(chain, { waxed, lastWaxed }) {
     } catch (error) {
         showToast(`Could not save the waxing: ${error.message}`);
         loadEquipment(); // back to the saved waxing
+    }
+}
+
+/** Makes rides indoor or outdoor by default from now on. */
+async function setIndoorOutdoorStandard(standard) {
+    try {
+        await postChange("/api/equipment/indoor-outdoor", { standard });
+        showToast(`Rides from now on are ${standard}, saved.`);
+    } catch (error) {
+        showToast(`Could not save indoor or outdoor: ${error.message}`);
+        loadEquipment(); // back to the saved standard
     }
 }
 

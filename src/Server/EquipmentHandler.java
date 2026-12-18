@@ -13,14 +13,16 @@ import java.time.LocalDate;
 /**
  * {@code GET /api/equipment?athlete=&tz=} — the athlete's equipment:
  * {@code {"chains": [{id, name, km, kmSince, totalKm, ridden: {km, rides}, inUse, periods, waxed,
- * lastWaxed, sinceWax: {km, rides}}]}} (lastWaxed and sinceWax are null unless it is waxed; totalKm is km plus
- * the rides ridden with it since kmSince; see {@link EquipmentView});
+ * lastWaxed, sinceWax: {km, rides}}], indoorOutdoor: {standard}}} (lastWaxed and sinceWax are null unless it
+ * is waxed; totalKm is km plus the rides ridden with it since kmSince; see {@link EquipmentView});
  * {@code POST /api/equipment/chains?athlete=&name=&km=&waxed=true|false&lastWaxed=YYYY-MM-DD&tz=} adds a
  * chain with the km already on it (empty: 0);
  * {@code POST /api/equipment/chains/use?athlete=&id=} puts that chain in use instead of the current one, from now;
  * {@code POST /api/equipment/chains/km?athlete=&id=&km=} states the km on that chain now, the new starting point of its total;
  * {@code POST /api/equipment/chains/wax?athlete=&id=&waxed=true|false&lastWaxed=YYYY-MM-DD&tz=} states
- * whether that chain is waxed and when that was last done.
+ * whether that chain is waxed and when that was last done;
+ * {@code POST /api/equipment/indoor-outdoor?athlete=&standard=indoor|outdoor} makes rides indoor or outdoor by
+ * default from now on.
  * Changes answer with all equipment again.
  */
 final class EquipmentHandler implements HttpHandler {
@@ -53,6 +55,8 @@ final class EquipmentHandler implements HttpHandler {
                         System.currentTimeMillis());
             } else if (path.equals("/api/equipment/chains/wax")) {
                 equipment.setChainWax(Http.query(exchange, "id"), waxed(exchange), lastWaxed(exchange));
+            } else if (path.equals("/api/equipment/indoor-outdoor")) {
+                equipment.setIndoorOutdoorStandard(Http.query(exchange, "standard"), System.currentTimeMillis());
             } else if (!read) {
                 Http.sendError(exchange, 404, "Not found");
                 return;
