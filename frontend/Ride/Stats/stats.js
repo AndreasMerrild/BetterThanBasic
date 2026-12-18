@@ -19,6 +19,6 @@ function renderStats(ride) {
         ["Laps", ride.laps],
     ];
     el("ride-stats").innerHTML = rows.map(([label, value, unit]) =>
-        `<div><dt>${label}</dt><dd>${value == null ? "–"
+        `<div><dt title="${escapeHtml(label)}">${label}</dt><dd>${value == null ? "–"
             : escapeHtml(value) + (unit ? ` <small>${unit}</small>` : "")}</dd></div>`).join("");
 }

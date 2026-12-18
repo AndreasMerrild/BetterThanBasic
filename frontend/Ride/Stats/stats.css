@@ -2,13 +2,19 @@
 
 .ride-stats {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    /* One row: every tile gets an equal share of the width, borders included, and follows
+       the window size. minmax(0, …) keeps long content from widening a tile. */
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     margin: 0;
     background: #fafafa;
     border-bottom: 1px solid var(--line);
 }
-.ride-stats > div { padding: 8px 12px; border-right: 1px solid #e6e6e6; border-bottom: 1px solid #e6e6e6; }
-.ride-stats dt { color: var(--muted); font-size: 12px; }
-.ride-stats dd { margin: 2px 0 0; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.ride-stats dd small { font-size: 12px; font-weight: 400; color: var(--muted); }
+/* Each tile is a size container, so its text can shrink when the window makes it narrow. */
+.ride-stats > div { padding: 8px; border-right: 1px solid #e6e6e6; min-width: 0; container-type: inline-size; }
+.ride-stats > div:last-child { border-right: none; }
+.ride-stats dt, .ride-stats dd { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ride-stats dt { color: var(--muted); font-size: clamp(10px, 17cqi, 12px); }
+.ride-stats dd { margin: 2px 0 0; font-size: clamp(12px, 22cqi, 17px); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ride-stats dd small { font-size: clamp(9px, 16cqi, 12px); font-weight: 400; color: var(--muted); }
 .ride-stats[hidden] { display: none; }
