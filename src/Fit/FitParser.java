@@ -27,12 +27,16 @@ public final class FitParser {
         if (!Files.isRegularFile(file)) {
             throw new IOException("FIT file does not exist: " + file);
         }
+        return parse(Files.readAllBytes(file), file.toString());
+    }
 
+    /** Reads a FIT file held in memory; {@code name} is only used in error messages. */
+    public FitActivity parse(byte[] contents, String name) throws IOException {
+        Objects.requireNonNull(contents, "contents");
         List<FitRecord> records = new ArrayList<>();
         List<FitLap> laps = new ArrayList<>();
         ActivityMetadata metadata = new ActivityMetadata();
 
-        byte[] contents = Files.readAllBytes(file);
         try {
             Decoder decoder = new Decoder(contents);
             decoder.addListener((MesgListener) mesg -> {
@@ -51,7 +55,7 @@ public final class FitParser {
             String detail = exception.getMessage() == null
                     ? exception.getClass().getSimpleName()
                     : exception.getMessage();
-            throw new IOException("Could not parse FIT file " + file + ": " + detail, exception);
+            throw new IOException("Could not parse FIT file " + name + ": " + detail, exception);
         }
 
         Instant start = records.isEmpty() ? null : records.get(0).timestamp();

@@ -11,7 +11,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -21,112 +20,157 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * One athlete: their settings and their rides, read straight from the training files in the folder
- * chosen in their settings. Existing files are never changed; uploads are saved into the folder. A small cache
- * ({@link RideCache}) remembers each file's summary so they are not all read on every start.
+ * One athlete: their settings and their rides. The saved rides are read straight from the training
+ * files in their own rides folder ({@code athletes/<id>/rides/}); rides only get there by being
+ * uploaded, and are never changed. A small cache ({@link RideCache}) remembers each file's summary so
+ * they are not all read on every start.
+ *
+ * {@link #inSession} gives a view of the same athlete whose rides are those of a "this session only"
+ * visit instead ({@link SessionRides}): read from files on the athlete's own computer and kept only
+ * in memory. Settings, notes, typed-in distances and equipment are shared by both, as they belong to
+ * the athlete, not to where the files are.
  */
 public final class Athlete {
     /** Files of rides that start this close together and last about as long hold the same ride (e.g. a FIT and a JSON copy). */
     public static final Duration SAME_RIDE_WINDOW = Duration.ofMinutes(2);
 
-    private final String id;
-    private String name;
-    private final Path settingsFile;
-    private final Path cacheFile;
-    private final RideCache cache;
-    private final EquipmentStore equipment;
-    private AthleteSettings settings;
-    /** Start time (epoch ms, the id the web app uses) → the training file it was read from. */
-    private Map<Long, Path> fileByStart = Map.of();
-    /** Every ride's summary, oldest first (rides without a start time are left out). */
-    private List<RideSummary> rides = List.of();
-    private boolean loaded;
+    /** What the athlete and every session view of them share. */
+    private static final class State {
+        final String id;
+        String name;
+        final Path settingsFile;
+        final Path cacheFile;
+        final Path ridesFolder;
+        final RideCache cache;
+        final EquipmentStore equipment;
+        AthleteSettings settings;
+        /** Saved rides: start time (epoch ms, the id the web app uses) → the training file it was read from. */
+        Map<Long, Path> fileByStart = Map.of();
+        /** Every saved ride's summary, oldest first (rides without a start time are left out). */
+        List<RideSummary> rides = List.of();
+        boolean loaded;
+
+        State(String id, String name, Path settingsFile, Path cacheFile, Path ridesFolder) throws IOException {
+            this.id = id;
+            this.name = name;
+            this.settingsFile = settingsFile;
+            this.cacheFile = cacheFile;
+            this.ridesFolder = Files.createDirectories(ridesFolder.toAbsolutePath().normalize());
+            this.cache = new RideCache(cacheFile);
+            this.equipment = new EquipmentStore(cacheFile.resolveSibling("equipment.json"));
+            this.settings = AthleteSettings.read(settingsFile);
+        }
+    }
+
+    private final State state;
+    /** The session whose rides this view shows, or null for the saved rides. */
+    private final SessionRides session;
 
     /**
+     * @param ridesFolder    the folder the athlete's uploaded training files are kept in (made when missing)
      * @param legacyDatabase the training database from before rides were read from a folder; its
      *                       notes and typed-in distances are copied once (it is only read), or null
      */
-    Athlete(String id, String name, Path settingsFile, Path cacheFile, Path legacyDatabase) throws IOException {
-        this.id = id;
-        this.name = name;
-        this.settingsFile = settingsFile;
-        this.cacheFile = cacheFile;
-        this.cache = new RideCache(cacheFile);
-        this.equipment = new EquipmentStore(cacheFile.resolveSibling("equipment.json"));
-        this.settings = AthleteSettings.read(settingsFile);
-        int copied = cache.copyEditsFrom(legacyDatabase);
+    Athlete(String id, String name, Path settingsFile, Path cacheFile, Path ridesFolder, Path legacyDatabase)
+            throws IOException {
+        this.state = new State(id, name, settingsFile, cacheFile, ridesFolder);
+        this.session = null;
+        int copied = state.cache.copyEditsFrom(legacyDatabase);
         if (copied > 0) {
             System.out.println("Copied notes/distances of " + copied + " ride(s) of " + name + " from " + legacyDatabase
                     + ". That file and the uploads folder are no longer used.");
         }
+        TrainingFolderMove.run(name, settingsFile, state.ridesFolder, state.cache);
+    }
+
+    private Athlete(State state, SessionRides session) {
+        this.state = state;
+        this.session = session;
+    }
+
+    /** This athlete with the rides of the session instead of the saved ones (the session must be theirs). */
+    public Athlete inSession(SessionRides session) {
+        if (!session.athleteId().equals(state.id)) {
+            throw new IllegalArgumentException("The session belongs to another athlete");
+        }
+        return new Athlete(state, session);
+    }
+
+    /** The session whose rides this view shows, or null when it shows the saved rides. */
+    public SessionRides session() {
+        return session;
     }
 
     public String id() {
-        return id;
+        return state.id;
     }
 
     public String name() {
-        return name;
+        return state.name;
     }
 
     void setName(String name) {
-        this.name = name;
+        state.name = name;
     }
 
     /** The cache of ride summaries, notes and typed-in distances. */
     public Path cacheFile() {
-        return cacheFile;
+        return state.cacheFile;
+    }
+
+    /** The folder the athlete's uploaded training files are kept in. */
+    public Path ridesFolder() {
+        return state.ridesFolder;
     }
 
     /** The athlete's equipment (chains, for now). */
     public EquipmentStore equipment() {
-        return equipment;
+        return state.equipment;
     }
 
     public AthleteSettings settings() {
-        return settings;
+        return state.settings;
     }
 
     /** {@code {"id", "name"}}, as the web app lists athletes. */
     public Map<String, Object> toMap() {
         Map<String, Object> map = new LinkedHashMap<>();
-        map.put("id", id);
-        map.put("name", name);
+        map.put("id", state.id);
+        map.put("name", state.name);
         return map;
     }
 
     /** Saves new settings for this athlete. */
     public void saveSettings(AthleteSettings newSettings) throws IOException {
-        newSettings.save(settingsFile);
-        settings = newSettings;
-        loaded = false; // another folder, or other FTP/CP (and so IF and TSS) for the rides
+        newSettings.save(state.settingsFile);
+        state.settings = newSettings;
+        state.loaded = false; // other FTP/CP (and so IF and TSS) for the rides; sessions notice the new settings
     }
 
     /** Every ride's summary, oldest first; read the first time (or again after a reload or new settings). */
     public List<RideSummary> rides() throws IOException {
-        if (!loaded) {
+        if (session != null) {
+            return session.rides(state.settings);
+        }
+        if (!state.loaded) {
             reloadRides();
         }
-        return rides;
+        return state.rides;
     }
 
     /**
-     * Looks through the athlete's training folder again. A file's summary (including its best-power
+     * Looks through the athlete's rides folder again. A file's summary (including its best-power
      * curve) is remembered in the cache with the file's size and last change, so only new or changed
      * files are read; that keeps loading fast and memory low even with a thousand rides. Files that
-     * are gone are forgotten. Without a folder (or when it cannot be found) there are no rides.
+     * are gone are forgotten. In a session there is no folder: the session's rides are returned.
      */
     public List<RideSummary> reloadRides() throws IOException {
-        Path directory = settings.dataDirectoryPath();
-        if (directory == null || !Files.isDirectory(directory)) {
-            rides = List.of();
-            fileByStart = Map.of();
-            loaded = true;
-            return rides;
+        if (session != null) {
+            return session.rides(state.settings);
         }
-        List<Path> files = TrainingFiles.list(directory);
-        Map<String, RideCache.CachedFile> cached = cache.files();
-        Map<Long, Double> distances = cache.editedDistances();
+        List<Path> files = TrainingFiles.list(Files.createDirectories(state.ridesFolder));
+        Map<String, RideCache.CachedFile> cached = state.cache.files();
+        Map<Long, Double> distances = state.cache.editedDistances();
         Set<String> seen = new HashSet<>();
         TreeMap<Long, RideSummary> byStart = new TreeMap<>();
         Map<Long, Path> fileOf = new HashMap<>();
@@ -140,7 +184,7 @@ public final class Athlete {
             RideCache.CachedFile entry = cached.get(key);
             if (entry == null || !entry.matches(size, modified, RideSummary.VERSION)) {
                 entry = readFile(file, size, modified, distances);
-                cache.storeFile(key, entry);
+                state.cache.storeFile(key, entry);
                 read++;
             }
             if (entry.summary() == null || entry.startTime() == null || byStart.containsKey(entry.startTime())) {
@@ -152,15 +196,16 @@ public final class Athlete {
                 fileOf.put(summary.id(), file);
             }
         }
-        cache.keepOnly(seen);
+        state.cache.keepOnly(seen);
         if (read > 0) {
-            System.out.println("Read " + read + " new or changed training file(s) of " + name + ".");
+            System.out.println("Read " + read + " new or changed training file(s) of " + state.name + ".");
         }
         // IF and TSS are measured against the FTP/CP of the rides in the look-back up to each ride.
-        rides = RideThreshold.applyTo(List.copyOf(byStart.values()), settings.zonesThreshold(), settings.thresholdDays());
-        fileByStart = fileOf;
-        loaded = true;
-        return rides;
+        state.rides = RideThreshold.applyTo(List.copyOf(byStart.values()), state.settings.zonesThreshold(),
+                state.settings.thresholdDays());
+        state.fileByStart = fileOf;
+        state.loaded = true;
+        return state.rides;
     }
 
     /**
@@ -168,7 +213,7 @@ public final class Athlete {
      * ride starting within {@link #SAME_RIDE_WINDOW} that also lasts about as long. Two head units
      * recording at once, or a few-second false start just before the real ride, are kept apart.
      */
-    private static boolean isSameRide(TreeMap<Long, RideSummary> byStart, RideSummary ride) {
+    static boolean isSameRide(TreeMap<Long, RideSummary> byStart, RideSummary ride) {
         long window = SAME_RIDE_WINDOW.toMillis();
         for (RideSummary other : byStart.subMap(ride.id() - window, true, ride.id() + window, true).values()) {
             long difference = Math.abs(other.durationSeconds() - ride.durationSeconds());
@@ -196,49 +241,147 @@ public final class Athlete {
         }
     }
 
-    /** All recorded data of a ride from the list, read from its file; null when the file is gone. */
+    /**
+     * All recorded data of a ride from the list; null when its file is gone, or in a session when the
+     * browser has not sent the ride's file yet (see {@link #openSessionRide}).
+     */
     public FitActivity activity(RideSummary ride) throws IOException {
-        Path file = fileByStart.get(ride.id());
-        if (file == null || !Files.isRegularFile(file)) {
-            return null;
+        FitActivity activity;
+        if (session != null) {
+            activity = session.activity(ride.id());
+        } else {
+            Path file = state.fileByStart.get(ride.id());
+            activity = file == null || !Files.isRegularFile(file) ? null : TrainingFiles.parse(file);
         }
-        FitActivity activity = TrainingFiles.parse(file);
-        return activity.withEditedDistance(cache.editedDistances().get(ride.id()));
+        return activity == null ? null : activity.withEditedDistance(state.cache.editedDistances().get(ride.id()));
+    }
+
+    /** Whether the ride is in this athlete's list (the saved rides, or the session's). */
+    private boolean hasRide(long rideId) {
+        return session != null ? session.contains(rideId) : state.fileByStart.containsKey(rideId);
     }
 
     /** The rider's notes on a ride from the list ("" when there are none), or null when it is not in the list. */
     public String notes(RideSummary ride) throws IOException {
-        return fileByStart.containsKey(ride.id()) ? cache.notes(ride.id()) : null;
+        return hasRide(ride.id()) ? state.cache.notes(ride.id()) : null;
     }
 
     /** Saves the rider's notes on a ride from the list; false when it is not in the list. */
     public boolean saveNotes(RideSummary ride, String notes) throws IOException {
-        if (!fileByStart.containsKey(ride.id())) {
+        if (!hasRide(ride.id())) {
             return false;
         }
-        cache.storeNotes(ride.id(), notes);
+        state.cache.storeNotes(ride.id(), notes);
         return true;
     }
 
     /**
      * Sets the distance of a ride from the list to one the rider typed in (null = back to the recorded
      * distance) and works out its summary again, so the calendar and dashboard totals use it. The
-     * training file itself is not changed. Returns the new summary, or null when the ride's file is gone.
+     * training file itself is not changed. Returns the new summary, or null when the ride's file is gone
+     * (in a session: when the browser has not sent the ride's file).
      */
     public RideSummary saveDistance(RideSummary ride, Double kilometers) throws IOException {
-        Path file = fileByStart.get(ride.id());
-        if (file == null || !Files.isRegularFile(file)) {
-            return null;
+        if (session != null) {
+            FitActivity activity = session.activity(ride.id());
+            if (activity == null) {
+                return null;
+            }
+            state.cache.storeEditedDistance(ride.id(), kilometers);
+            session.replace(RideSummary.of(activity.withEditedDistance(kilometers)));
+        } else {
+            Path file = state.fileByStart.get(ride.id());
+            if (file == null || !Files.isRegularFile(file)) {
+                return null;
+            }
+            state.cache.storeEditedDistance(ride.id(), kilometers);
+            BasicFileAttributes attributes = Files.readAttributes(file, BasicFileAttributes.class);
+            state.cache.storeFile(file.toAbsolutePath().normalize().toString(), readFile(file, attributes.size(),
+                    attributes.lastModifiedTime().toMillis(), state.cache.editedDistances()));
+            state.loaded = false; // rebuild the ride list from the saved summaries, with the new one
         }
-        cache.storeEditedDistance(ride.id(), kilometers);
-        BasicFileAttributes attributes = Files.readAttributes(file, BasicFileAttributes.class);
-        cache.storeFile(file.toAbsolutePath().normalize().toString(), readFile(file, attributes.size(),
-                attributes.lastModifiedTime().toMillis(), cache.editedDistances()));
-        loaded = false; // rebuild the ride list from the saved summaries, with the new one
         List<RideSummary> updated = rides();
         int index = RideSummary.indexOf(updated, ride.id());
         return index < 0 ? null : updated.get(index);
     }
+
+    // ---------- This session only ----------
+
+    /**
+     * Reads a training file the browser sent from the athlete's own computer, in memory only, and adds
+     * its summary to the session. The file is not kept. {@code fileKey} is the file's path inside the
+     * folder the athlete chose, so the browser can find it again to show the ride in full.
+     */
+    public SessionRides.AddResult addSessionFile(String fileKey, String fileName, byte[] contents) throws IOException {
+        SessionRides current = requireSession();
+        FitActivity activity;
+        try {
+            activity = TrainingFiles.parse(fileName, contents);
+        } catch (IOException | RuntimeException exception) {
+            return new SessionRides.AddResult("failed", readableReason(exception), null);
+        }
+        if (activity.startTime() == null) {
+            return new SessionRides.AddResult("failed", "The file has no start time, so it is not a ride", null);
+        }
+        long start = activity.startTime().toEpochMilli();
+        return current.add(fileKey, RideSummary.of(activity.withEditedDistance(state.cache.editedDistances().get(start))));
+    }
+
+    /**
+     * Adds summaries the browser kept from an earlier session (worked out by this server then, see
+     * {@link #addSessionFile}), so unchanged files need not be sent again. A summary that cannot be
+     * read, or of a ride whose distance was typed in (it may have changed since), is not used: its key
+     * is returned, and the browser sends that file instead.
+     */
+    public List<String> addSessionSummaries(Map<String, String> summaryByKey) throws IOException {
+        SessionRides current = requireSession();
+        Map<Long, Double> distances = state.cache.editedDistances();
+        List<String> needFiles = new java.util.ArrayList<>();
+        for (Map.Entry<String, String> entry : summaryByKey.entrySet()) {
+            RideSummary summary;
+            try {
+                summary = RideSummary.fromJson(entry.getValue());
+            } catch (RuntimeException exception) {
+                summary = null;
+            }
+            if (summary == null || summary.start() == null || distances.containsKey(summary.id())
+                    || current.add(entry.getKey(), summary).isFailed()) {
+                needFiles.add(entry.getKey());
+            }
+        }
+        return needFiles;
+    }
+
+    /**
+     * Keeps the file of a ride in the session read, so it can be shown in full (graphs, laps, analysis).
+     * False when the file does not hold that ride.
+     */
+    public boolean openSessionRide(long rideId, String fileName, byte[] contents) throws IOException {
+        SessionRides current = requireSession();
+        if (!current.contains(rideId)) {
+            return false;
+        }
+        FitActivity activity;
+        try {
+            activity = TrainingFiles.parse(fileName, contents);
+        } catch (IOException | RuntimeException exception) {
+            return false;
+        }
+        if (activity.startTime() == null || activity.startTime().toEpochMilli() != rideId) {
+            return false;
+        }
+        current.open(rideId, activity);
+        return true;
+    }
+
+    private SessionRides requireSession() {
+        if (session == null) {
+            throw new IllegalStateException("Not in a session");
+        }
+        return session;
+    }
+
+    // ---------- Uploads (saved rides) ----------
 
     /** What happened to an uploaded file: "added", "exists" or "failed" (with the reason). */
     public record UploadResult(String status, String error) {
@@ -263,76 +406,66 @@ public final class Athlete {
     private static final int MAX_FILE_NAME_LENGTH = 200;
 
     /**
-     * Saves an uploaded training file in the athlete's training folder, so it is shown like every
-     * other file there. It goes into the sub-folder named after the ride's year (e.g. {@code 2026/})
-     * when the training folder has one, otherwise straight into the training folder. Nothing is ever
+     * Saves an uploaded training file in the athlete's rides folder, in the sub-folder named after the
+     * ride's year (e.g. {@code 2026/}), so it is shown like every other ride. Nothing is ever
      * overwritten: a file with the same name anywhere in the folder, or the same ride in another file
      * (e.g. the FIT of a ride whose JSON is there), is not saved. A file that cannot be read as a ride
      * is not saved either. The ride list is rebuilt on the next {@link #rides()}, so a batch of uploads
-     * only pays for that once.
+     * only pays for that once. Not in a session: those rides stay on the athlete's computer.
      *
      * @param fileName a name from {@link #uploadFileName}
      */
     public UploadResult importUpload(String fileName, byte[] contents) throws IOException {
-        Path directory = settings.dataDirectoryPath();
-        if (directory == null || !Files.isDirectory(directory)) {
-            return UploadResult.failed(directory == null
-                    ? "Choose a training folder in Athlete settings first"
-                    : "The training folder was not found");
+        if (session != null) {
+            return UploadResult.failed("Rides are not saved during a session that reads your own files; end it first");
         }
-        for (Path existing : TrainingFiles.list(directory)) {
+        for (Path existing : TrainingFiles.list(Files.createDirectories(state.ridesFolder))) {
             if (existing.getFileName().toString().equalsIgnoreCase(fileName)) {
-                return UploadResult.exists("A file with this name is already in the training folder");
+                return UploadResult.exists("A file with this name is already saved");
             }
         }
 
-        // Read the ride before putting anything in the training folder.
-        Path temporary = Files.createTempFile("btb-upload-", "-" + fileName);
+        // Read the ride before putting anything in the rides folder.
+        FitActivity activity;
         try {
-            Files.write(temporary, contents);
-            FitActivity activity;
-            try {
-                activity = TrainingFiles.parse(temporary);
-            } catch (IOException | RuntimeException exception) {
-                return UploadResult.failed(readableReason(exception));
-            }
-            if (activity.startTime() == null) {
-                return UploadResult.failed("The file has no start time, so it is not a ride");
-            }
-            long start = activity.startTime().toEpochMilli();
-            RideSummary summary = RideSummary.of(activity.withEditedDistance(cache.editedDistances().get(start)));
-            TreeMap<Long, RideSummary> byStart = new TreeMap<>();
-            for (RideSummary ride : rides()) {
-                byStart.put(ride.id(), ride);
-            }
-            if (byStart.containsKey(start) || isSameRide(byStart, summary)) {
-                return UploadResult.exists("This ride is already in the training folder");
-            }
-
-            Path target = uploadFolder(directory, activity).resolve(fileName);
-            try {
-                Files.copy(temporary, target); // never replaces: fails when the name is taken
-            } catch (java.nio.file.FileAlreadyExistsException exception) {
-                return UploadResult.exists("A file with this name is already in the training folder");
-            } catch (IOException exception) {
-                return UploadResult.failed("Could not save the file in the training folder (is it read-only?)");
-            }
-            BasicFileAttributes attributes = Files.readAttributes(target, BasicFileAttributes.class);
-            cache.storeFile(target.toAbsolutePath().normalize().toString(), new RideCache.CachedFile(
-                    attributes.size(), attributes.lastModifiedTime().toMillis(), RideSummary.VERSION, start,
-                    summary.toJson()));
-            loaded = false;
-            return UploadResult.added();
-        } finally {
-            Files.deleteIfExists(temporary);
+            activity = TrainingFiles.parse(fileName, contents);
+        } catch (IOException | RuntimeException exception) {
+            return UploadResult.failed(readableReason(exception));
         }
+        if (activity.startTime() == null) {
+            return UploadResult.failed("The file has no start time, so it is not a ride");
+        }
+        long start = activity.startTime().toEpochMilli();
+        RideSummary summary = RideSummary.of(activity.withEditedDistance(state.cache.editedDistances().get(start)));
+        TreeMap<Long, RideSummary> byStart = new TreeMap<>();
+        for (RideSummary ride : rides()) {
+            byStart.put(ride.id(), ride);
+        }
+        if (byStart.containsKey(start) || isSameRide(byStart, summary)) {
+            return UploadResult.exists("This ride is already saved");
+        }
+
+        Path target;
+        try {
+            target = yearFolder(activity).resolve(fileName);
+            Files.write(target, contents, java.nio.file.StandardOpenOption.CREATE_NEW); // never replaces
+        } catch (java.nio.file.FileAlreadyExistsException exception) {
+            return UploadResult.exists("A file with this name is already saved");
+        } catch (IOException exception) {
+            return UploadResult.failed("Could not save the file on the server");
+        }
+        BasicFileAttributes attributes = Files.readAttributes(target, BasicFileAttributes.class);
+        state.cache.storeFile(target.toAbsolutePath().normalize().toString(), new RideCache.CachedFile(
+                attributes.size(), attributes.lastModifiedTime().toMillis(), RideSummary.VERSION, start,
+                summary.toJson()));
+        state.loaded = false;
+        return UploadResult.added();
     }
 
-    /** The year sub-folder of the training folder for this ride (e.g. {@code 2026/}) when there is one, else the folder itself. */
-    private static Path uploadFolder(Path directory, FitActivity activity) {
+    /** The sub-folder of the rides folder for this ride's year (e.g. {@code 2026/}), made when missing. */
+    private Path yearFolder(FitActivity activity) throws IOException {
         int year = activity.startTime().atZone(java.time.ZoneId.systemDefault()).getYear();
-        Path yearFolder = directory.resolve(String.valueOf(year));
-        return Files.isDirectory(yearFolder) ? yearFolder : directory;
+        return Files.createDirectories(state.ridesFolder.resolve(String.valueOf(year)));
     }
 
     /** Why a file could not be read, without paths on the server. */

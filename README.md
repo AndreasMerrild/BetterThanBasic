@@ -45,12 +45,9 @@ docker compose up -d --build
 
 Then open <http://localhost:8080>. Stop it with `docker compose down`.
 
-- The container can only see folders you mount. Your training files are mounted at
-  `/rides`: set `$env:BTB_RIDES = "D:\Rides"` before `docker compose up` (default: `rides/` in
-  this project folder), then choose a folder under `/rides` in each athlete's settings.
-- The container uses this project folder for its own files (athletes and their settings), so it
-  sees the same athletes as `run-server.ps1`. Don't run both at the same time. Use another folder:
-  `$env:BTB_DATA = "D:\BetterThanBasic"`.
+- The container keeps everything (athletes, their settings and their uploaded rides) in this
+  project folder, so it sees the same athletes as `run-server.ps1`. Don't run both at the same
+  time. Use another folder: `$env:BTB_DATA = "D:\BetterThanBasic"`.
 - Use another port: `$env:BTB_PORT = "9000"`.
 - The page is reachable from other devices on your local network at
   `http://<computer-ip>:8080` (find the computer's local IP in your network settings).
@@ -79,16 +76,23 @@ Then open <http://localhost:8080>. Stop it with `docker compose down`.
   use the latest 42, 90 (default), 180 or 365 days of the chosen period, or the whole period, so
   old best efforts don't keep them high. FTP or CP for the tile and for the zones, and how far
   back they look, are chosen in the Athlete settings.
-- **Training folder** – in the Athlete menu (top right) → *Athlete settings*, type or browse to
-  the folder holding the athlete's `.fit` and `.json` files (sub-folders are included). The
-  files are read straight from there and existing files are never changed. Put new rides in the
-  folder and press Reload on the calendar. A ride saved both as FIT and JSON is shown once.
-- **Upload** – in the same menu, upload `.fit` or `.json` files or a whole folder. Each file is
-  saved in the athlete's training folder (in its year sub-folder, e.g. `2026/`, when there is one)
-  and shows up on the calendar right away. A file whose name or ride is already in the folder is
-  skipped, and nothing is ever overwritten.
+- **Upload** – rides only get into the app by uploading them: in the Athlete menu (top right),
+  upload `.fit` or `.json` files or a whole folder. Each file is saved with the athlete's other
+  rides (`athletes/<id>/rides/<year>/`) and shows up on the calendar right away. A file whose name
+  or ride is already saved is skipped, nothing is ever overwritten, and a ride saved both as FIT
+  and JSON is shown once.
+- **Own files, this session only** – instead of uploading, *Use rides from a folder on this
+  computer…* in the Athlete menu reads the rides from a folder on the athlete's own computer
+  (Chrome or Edge). The browser sends each file once; the server works out the numbers and keeps
+  only those, in memory: no file is saved. Opening a ride sends that one file again, to show it in
+  full. The session ends with *End session*, when the tab is closed, after 2 hours unused, or when
+  the server restarts; then its rides are forgotten and the folder has to be read again. The
+  browser remembers the folder and the summaries it got back (in its own storage), so the next
+  session only sends new or changed files. Notes, typed-in distances, equipment and settings are
+  still saved for the athlete. While a session is open the top bar shows *own files*, and uploads
+  are off.
 - **Athletes** – in the same menu, switch between athletes, add new ones or rename them.
-  Each athlete has their own training folder.
+  Each athlete has their own rides.
 
 ### Console app
 
@@ -108,24 +112,30 @@ know the project is built with Gradle: if it still shows it as a Maven project, 
 
 | What | Where |
 |---|---|
-| Rides | the training folder each athlete chose (uploads are saved there too) |
-| Settings (weight, thresholds, training folder) | `athletes/<id>/settings.properties` |
+| Rides (the uploaded `.fit` and `.json` files, one sub-folder per year) | `athletes/<id>/rides/` |
+| Settings (weight, thresholds) | `athletes/<id>/settings.properties` |
 | Ride summaries, notes and typed-in distances | `athletes/<id>/ride-cache.db` |
 | Equipment (chains, the indoor/outdoor standard, and what was chosen for a ride) | `athletes/<id>/equipment.json` |
 | List of athletes | `athletes.txt` |
+| Rides of a session with own files | only in the server's memory (summaries) until the session ends; the files stay on the athlete's computer, and their summaries are kept in the browser's storage |
 
 The ride cache only remembers what was worked out from each file, so the files are not all read
 on every start; delete it and it is rebuilt (only notes and typed-in distances are lost). All of
 these are personal data and are ignored by git.
 
-**Upgrading from the version with uploads:** the first start copies the notes and typed-in
+**Upgrading from the version with a training folder:** the first start copies every `.fit` and
+`.json` file from the training folder an athlete had chosen into `athletes/<id>/rides/` (keeping
+its sub-folders), once. The original folder is only read. If it cannot be found at that start (an
+unplugged drive, or a Windows path inside Docker), the copy is tried again on the next start.
+
+**Upgrading from the version with `training.db`:** the first start copies the notes and typed-in
 distances out of `training.db` (and `athletes/<id>/training.db`). After that `training.db` and
-`uploads/` are no longer used: point the athlete's training folder at your own ride files (or at
-`uploads/`), check that the rides show up, then delete them.
+`uploads/` are no longer used: upload the files in `uploads/`, check that the rides show up, then
+delete them.
 
 ## How it is built
 
-- **Backend** (`src/`, Java, no web framework): reads the ride files from each athlete's folder (and saves uploads there) and
+- **Backend** (`src/`, Java, no web framework): saves uploaded ride files in each athlete's own rides folder, reads them from there and
   does **all** calculations. One folder per subject:
 
   | Folder | Holds |
@@ -134,7 +144,7 @@ distances out of `training.db` (and `athletes/<id>/training.db`). After that `tr
   | `src/Ftp` | FTP from the best 20 minutes, and training zones |
   | `src/CP` | Critical Power, W′ and PMax |
   | `src/Application` | best power per duration, ride summaries, graph data, calendar and dashboard, the console app |
-  | `src/Athlete` | the athletes, their settings and training folder, the ride cache (SQLite) |
+  | `src/Athlete` | the athletes, their settings and rides folder, the ride cache (SQLite), and the in-memory sessions with own files (`Sessions`, `SessionRides`) |
   | `src/Equipment` | the athlete's chains: the km stated for them and when, their last waxing and when each was in use; the indoor/outdoor standard (`IndoorOutdoor`) |
   | `src/Server` | only the web server: each handler reads the request, calls the folders above and sends the answer |
 - **Frontend** (`frontend/`, plain HTML/CSS/JavaScript, no packages): only fetches the
@@ -143,7 +153,7 @@ distances out of `training.db` (and `athletes/<id>/training.db`). After that `tr
 
   | Folder | Holds |
   |---|---|
-  | `frontend/Shared` | the look of every page, dates and numbers, API calls, the athlete menu and settings dialog, and `InfoTip/` (explanations as tool tips: give a heading or label `data-tip="…"` and it gets an "i" that shows the text) |
+  | `frontend/Shared` | the look of every page, dates and numbers, API calls, the athlete menu and settings dialog, `Session/` (reading rides from a folder on the athlete's own computer for this session only), and `InfoTip/` (explanations as tool tips: give a heading or label `data-tip="…"` and it gets an "i" that shows the text) |
   | `frontend/Home` | the home page, the start page; empty for now |
   | `frontend/Calendar` | the calendar page; `WeekSummary/` (the week's totals, CTL, ATL and TSB), `WorkoutCard/` (one training), `LoadChart/` (the collapsible weekly TSS / TSB / CTL chart at the bottom, from `/api/training-load`) |
   | `frontend/Dashboard` | the dashboard page; `PeriodPicker/`, `Tiles/`, `PowerCurve/`, `BestNumbers/`, `PowerZones/`, `TrainingLoad/` (today's CTL, ATL and TSB with their week trend) |
@@ -176,16 +186,20 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `GET /api/activities/{id}/equipment` | the chain chosen for the ride and whether it was indoor or outdoor, and what can be chosen |
 | `POST /api/activities/{id}/equipment?chain=<id>\|none\|auto` | choose the chain of the ride (`auto`: the one in use when it started) |
 | `POST /api/activities/{id}/equipment?indoorOutdoor=indoor\|outdoor\|auto` | choose whether the ride was indoor or outdoor (`auto`: the standard when it started) |
-| `GET /api/athletes/settings` / `POST …?dataDirectory=<folder>&…` | read or save an athlete's settings |
-| `GET /api/folders?path=<folder>` | the sub-folders of a folder (no path: the drives), for the folder picker |
-| `POST /api/upload?name=<file>` | upload a `.fit` or `.json` file (the body) into the training folder |
+| `GET /api/athletes/settings` / `POST …?weightKg=&…` | read or save an athlete's settings |
+| `POST /api/upload?name=<file>` | upload a `.fit` or `.json` file (the body); it is saved in the athlete's rides folder |
+| `POST /api/session/start` | start a session with own files: `{session, version}`; later requests carry `X-BetterThanBasic-Session: <session>` and then use the session's rides |
+| `POST /api/session/files?name=<path>` | send a file of the own folder (the body): read in memory, only its summary is kept; answers the summary for the browser to keep |
+| `POST /api/session/summaries?version=N` | send summaries kept from an earlier session, `{"<path>": "<summary>"}`; answers `needFiles`, the files to send instead |
+| `GET /api/session/ride?id=` / `POST /api/session/open?id=` | which file holds a ride and whether it is read; send it to show the ride in full |
+| `GET /api/session` / `POST /api/session/end` | how many rides the session holds (410 when it ended) / end it |
 | `GET /api/equipment` | the athlete's chains: the km stated for them and `totalKm` (those plus the rides with them since), which one is in use and when each was, their last waxing and `sinceWax` (km and rides with the chain since then) |
 | `POST /api/equipment/chains?name=&km=&waxed=&lastWaxed=` | add a chain with the km already on it; `waxed=true` needs `lastWaxed=YYYY-MM-DD` |
 | `POST /api/equipment/chains/use?id=` | put a chain in use instead of the current one, from now |
 | `POST /api/equipment/chains/km?id=&km=` | state the total km on a chain now, the new starting point that later rides are added to |
 | `POST /api/equipment/indoor-outdoor?standard=indoor\|outdoor` | make rides indoor or outdoor by default from now on |
 | `POST /api/equipment/chains/wax?id=&waxed=&lastWaxed=` | state whether a chain is waxed and when it last was |
-| `POST /api/reload` | look through the training folder again |
+| `POST /api/reload` | look through the athlete's rides folder again |
 | `POST /api/athletes?name=` | add an athlete |
 | `POST /api/athletes/rename?athlete=&name=` | rename an athlete |
 

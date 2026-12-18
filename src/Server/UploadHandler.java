@@ -11,7 +11,7 @@ import java.util.Map;
 
 /**
  * {@code POST /api/upload?athlete=<id>&name=<file name>} with the raw FIT or GoldenCheetah JSON file as
- * the body: saved in that athlete's training folder (see {@link Athlete#importUpload}). Answers
+ * the body: saved in that athlete's rides folder (see {@link Athlete#importUpload}). Answers
  * {@code {"name", "status": "added"|"exists"|"failed", "error"}}.
  */
 final class UploadHandler implements HttpHandler {

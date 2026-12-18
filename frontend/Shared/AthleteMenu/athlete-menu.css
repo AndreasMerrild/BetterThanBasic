@@ -52,3 +52,12 @@
     color: var(--muted);
 }
 .menu hr { border: none; border-top: 1px solid #e6e6e6; margin: 4px 0; }
+
+/* Shown while the rides come from the athlete's own folder, for this session only (Shared/Session). */
+.user-badge .session-badge {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: var(--red);
+    color: #fff;
+}

@@ -30,7 +30,12 @@ async function fetchWeeks(monday, count) {
             weeks: Math.min(WEEKS_PER_REQUEST, count - done),
         });
         state.latestRideDate = result.latestRideDate;
-        el("status").textContent = `${result.rideCount} training${result.rideCount === 1 ? "" : "s"} in the training folder`;
+        const session = currentSession();
+        el("status").textContent = session
+            ? `${result.rideCount} training${result.rideCount === 1 ? "" : "s"} from ${session.folder} (this session only)`
+            : result.rideCount
+                ? `${result.rideCount} training${result.rideCount === 1 ? "" : "s"} saved`
+                : "No trainings yet: upload them from the Athlete menu";
         weeks.push(...result.weeks);
     }
     return weeks;

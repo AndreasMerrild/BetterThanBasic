@@ -1,7 +1,7 @@
 "use strict";
 
-// Uploading training files (.fit, .json): the server saves each one in the current athlete's
-// training folder (in its year sub-folder when there is one), so it shows up like every other ride.
+// Uploading training files (.fit, .json): the server saves each one with the current athlete's
+// other rides (in a sub-folder for its year), so it shows up like every other ride.
 // Needs Shared/api.js, Shared/toast.js and Shared/icons.js.
 
 const UPLOAD_RETRIES = 3; // extra attempts when the connection fails or the server has a hiccup
@@ -63,7 +63,7 @@ async function uploadTrainingFiles(chosen, onUploaded) {
     try {
         for (let i = 0; i < files.length; i++) {
             showToast(`Uploading ${i + 1} of ${files.length} (keep this page open)\n`
-                + `${counts.added} added · ${counts.exists} already in the folder · ${counts.failed} failed\n${files[i].name}`,
+                + `${counts.added} added · ${counts.exists} already saved · ${counts.failed} failed\n${files[i].name}`,
             { sticky: true });
             const result = await uploadTrainingFile(files[i]);
             counts[result.status] = (counts[result.status] || 0) + 1;
@@ -79,7 +79,7 @@ async function uploadTrainingFiles(chosen, onUploaded) {
 
     const lines = [
         `Upload finished: ${files.length} training file${files.length === 1 ? "" : "s"}`,
-        `${counts.added} saved in the training folder · ${counts.exists} already there (skipped) · ${counts.failed} failed`,
+        `${counts.added} saved · ${counts.exists} already saved (skipped) · ${counts.failed} failed`,
     ];
     if (ignored) lines.push(`${ignored} other file${ignored === 1 ? "" : "s"} ignored (not .fit or .json)`);
     for (const f of failures.slice(0, 10)) lines.push(`✗ ${f.name}: ${f.error}`);

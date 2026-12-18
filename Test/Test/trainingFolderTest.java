@@ -1,7 +1,5 @@
 package Test;
 
-import Application.Threshold;
-import Athlete.AthleteSettings;
 import Fit.TrainingFiles;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -12,41 +10,10 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class trainingFolderTest {
     @TempDir
     Path folder;
-
-    @Test
-    void anEmptyFolderMeansNone() {
-        assertNull(AthleteSettings.parseDataDirectory(""));
-        assertNull(AthleteSettings.parseDataDirectory("   "));
-        assertNull(AthleteSettings.parseDataDirectory(null));
-    }
-
-    @Test
-    void readsAnExistingFolderWithOrWithoutQuotes() {
-        String expected = folder.toAbsolutePath().normalize().toString();
-        assertEquals(expected, AthleteSettings.parseDataDirectory(folder.toString()));
-        assertEquals(expected, AthleteSettings.parseDataDirectory(" \"" + folder + "\" "));
-    }
-
-    @Test
-    void refusesAFolderThatDoesNotExist() {
-        assertThrows(IllegalArgumentException.class,
-                () -> AthleteSettings.parseDataDirectory(folder.resolve("missing").toString()));
-    }
-
-    @Test
-    void choosingAFolderKeepsTheOtherSettings() {
-        AthleteSettings settings = new AthleteSettings(72.5, Threshold.CP, Threshold.FTP, 42)
-                .withDataDirectory(folder.toString());
-        assertEquals(folder.toString(), settings.dataDirectory());
-        assertEquals(72.5, settings.weightKg());
-        assertEquals(folder.toString(), settings.withThresholdDays(90).withWeight(null).dataDirectory());
-    }
 
     @Test
     void findsTrainingFilesInSubFoldersOnly() throws IOException {

@@ -2,6 +2,7 @@ package Server;
 
 import Athlete.Athlete;
 import Athlete.Athletes;
+import Athlete.SessionRides;
 import Fit.JsonWriter;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
@@ -20,6 +21,8 @@ import java.util.Map;
 final class Http {
     /** Header every changing request must carry; see {@link #allowedToWrite}. */
     static final String WRITE_HEADER = "X-BetterThanBasic-Upload";
+    /** Header naming the "this session only" visit whose rides a request is about (see {@link #athlete}). */
+    static final String SESSION_HEADER = "X-BetterThanBasic-Session";
 
     private Http() {
     }
@@ -68,13 +71,28 @@ final class Http {
         return "POST".equals(exchange.getRequestMethod());
     }
 
-    /** The athlete named by {@code ?athlete=}, or null after answering 404 when there is no such athlete. */
+    /**
+     * The athlete named by {@code ?athlete=}, or null after answering 404 when there is no such athlete.
+     * A request carrying {@link #SESSION_HEADER} of a session of that athlete gets the athlete with the
+     * session's rides (see {@link Athlete#inSession}); one whose session has ended is answered 410, so
+     * the page can ask for the folder again.
+     */
     static Athlete athlete(HttpExchange exchange, Athletes athletes) throws IOException {
         Athlete athlete = athletes.get(query(exchange, "athlete"));
         if (athlete == null) {
             sendError(exchange, 404, "Unknown athlete");
+            return null;
         }
-        return athlete;
+        String sessionId = exchange.getRequestHeaders().getFirst(SESSION_HEADER);
+        if (sessionId == null || sessionId.isBlank()) {
+            return athlete;
+        }
+        SessionRides session = athletes.sessions().get(sessionId);
+        if (session == null) {
+            sendError(exchange, 410, "This session has ended. Choose your folder again to read your rides.");
+            return null;
+        }
+        return session.athleteId().equals(athlete.id()) ? athlete.inSession(session) : athlete;
     }
 
     /**

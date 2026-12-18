@@ -11,14 +11,16 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The athletes the web app knows. Each one reads their rides from the training folder chosen in
- * their settings; the app keeps only small files of its own per athlete in {@code athletes/<id>/}:
- * {@code settings.properties} (weight, CP or FTP choices, the training folder),
+ * The athletes the web app knows. Everything of an athlete is kept in {@code athletes/<id>/}:
+ * {@code rides/} (the training files they uploaded, in one sub-folder per year),
+ * {@code settings.properties} (weight, CP or FTP choices),
  * {@code ride-cache.db} (ride summaries, notes and typed-in distances, see {@link RideCache}) and
  * {@code equipment.json} (see {@link Equipment.EquipmentStore}).
  * The list itself is {@code athletes.txt}: one {@code id<TAB>name} line per athlete.
  *
- * Before rides were read from a folder they were copied into {@code training.db} (the first athlete)
+ * Rides were once read from a training folder chosen in the settings; those are copied into
+ * {@code rides/} once (see {@link TrainingFolderMove}).
+ * Before that they were copied into {@code training.db} (the first athlete)
  * or {@code athletes/<id>/training.db}, with the files in {@code uploads/}. Notes and typed-in
  * distances are copied from there once; after that those files are no longer used.
  */
@@ -32,6 +34,8 @@ public final class Athletes {
     private static final int MAX_NAME_LENGTH = 60;
 
     private final Map<String, Athlete> athletes = new LinkedHashMap<>();
+    /** The open "this session only" visits, in memory only (see {@link SessionRides}). */
+    private final Sessions sessions = new Sessions();
 
     /** Opens every athlete in the list file (and always the default one). */
     public Athletes() throws IOException {
@@ -43,6 +47,10 @@ public final class Athletes {
     /** The athlete with this id (null or blank means the default one), or null if there is none. */
     public Athlete get(String id) {
         return athletes.get(id == null || id.isBlank() ? DEFAULT_ID : id);
+    }
+
+    public Sessions sessions() {
+        return sessions;
     }
 
     public List<Athlete> all() {
@@ -87,12 +95,13 @@ public final class Athletes {
         Files.writeString(LIST_FILE, text, StandardCharsets.UTF_8);
     }
 
-    /** Opens an athlete: settings and ride cache in {@code athletes/<id>/}. */
+    /** Opens an athlete: rides, settings and ride cache in {@code athletes/<id>/}. */
     private static Athlete open(String id, String name) throws IOException {
         Path folder = ATHLETES_DIR.resolve(id);
         Files.createDirectories(folder);
         Path legacy = id.equals(DEFAULT_ID) ? LEGACY_DEFAULT_DATABASE : folder.resolve("training.db");
-        return new Athlete(id, name, folder.resolve("settings.properties"), folder.resolve("ride-cache.db"), legacy);
+        return new Athlete(id, name, folder.resolve("settings.properties"), folder.resolve("ride-cache.db"),
+                folder.resolve("rides"), legacy);
     }
 
     /** A free id made from the name: lower-case letters, digits and dashes, numbered when taken. */

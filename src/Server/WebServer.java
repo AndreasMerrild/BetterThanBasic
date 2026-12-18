@@ -51,7 +51,7 @@ public final class WebServer {
         server.createContext("/api/equipment", Http.safe(new EquipmentHandler(athletes)));
         server.createContext("/api/reload", Http.safe(new ReloadHandler(athletes)));
         server.createContext("/api/upload", Http.safe(new UploadHandler(athletes)));
-        server.createContext("/api/folders", Http.safe(new FoldersHandler()));
+        server.createContext("/api/session", Http.safe(new SessionHandler(athletes)));
         server.createContext("/", Http.safe(new StaticFilesHandler(frontend)));
         server.start();
         printStartup(port);
@@ -60,10 +60,7 @@ public final class WebServer {
     private void printStartup(int port) {
         System.out.println("BetterThanBasic running at http://localhost:" + port);
         for (Athlete athlete : athletes.all()) {
-            String folder = athlete.settings().dataDirectory();
-            System.out.println("  " + athlete.name() + ": training folder "
-                    + (folder == null ? "not chosen yet (Athlete settings)" : folder
-                    + (athlete.settings().dataDirectoryFound() ? "" : " (not found)")));
+            System.out.println("  " + athlete.name() + ": rides in " + athlete.ridesFolder());
         }
     }
 }

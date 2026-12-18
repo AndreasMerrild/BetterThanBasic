@@ -85,6 +85,18 @@ final class ActivitiesHandler implements HttpHandler {
         }
     }
 
+    /**
+     * The ride's file cannot be read: gone from the rides folder (404), or in a session not sent by the
+     * browser yet (409, see {@code POST /api/session/open}).
+     */
+    private static void sendMissingFile(HttpExchange exchange, Athlete athlete) throws IOException {
+        if (athlete.session() != null) {
+            Http.sendError(exchange, 409, "The browser has not sent this ride's file yet");
+        } else {
+            Http.sendError(exchange, 404, "Not found");
+        }
+    }
+
     private static void sendRide(HttpExchange exchange, List<RideSummary> rides, int index) throws IOException {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("ride", rides.get(index).toMap());
@@ -98,7 +110,7 @@ final class ActivitiesHandler implements HttpHandler {
         int count = points != null && points.matches("\\d{1,5}") ? Integer.parseInt(points) : DEFAULT_GRAPH_POINTS;
         FitActivity activity = athlete.activity(ride);
         if (activity == null) {
-            Http.sendError(exchange, 404, "Not found");
+            sendMissingFile(exchange, athlete);
             return;
         }
         Http.sendJson(exchange, 200, RideGraph.build(activity, count, seconds(exchange, "from"), seconds(exchange, "to")));
@@ -116,7 +128,7 @@ final class ActivitiesHandler implements HttpHandler {
         int count = points != null && points.matches("\\d{1,5}") ? Integer.parseInt(points) : DEFAULT_GRAPH_POINTS;
         FitActivity activity = athlete.activity(ride);
         if (activity == null) {
-            Http.sendError(exchange, 404, "Not found");
+            sendMissingFile(exchange, athlete);
             return;
         }
         Map<String, Object> analysis = RideAnalysis.build(measuredAgainstThreshold(activity, ride), ride, rides,
@@ -154,7 +166,7 @@ final class ActivitiesHandler implements HttpHandler {
         }
         RideSummary summary = athlete.saveDistance(ride, kilometers);
         if (summary == null) {
-            Http.sendError(exchange, 404, "Not found");
+            sendMissingFile(exchange, athlete);
         } else {
             Http.sendJson(exchange, 200, Map.of("ride", summary.toMap()));
         }
@@ -204,7 +216,7 @@ final class ActivitiesHandler implements HttpHandler {
     private static void sendLaps(HttpExchange exchange, Athlete athlete, RideSummary ride) throws IOException {
         FitActivity activity = athlete.activity(ride);
         if (activity == null) {
-            Http.sendError(exchange, 404, "Not found");
+            sendMissingFile(exchange, athlete);
             return;
         }
         Map<String, Object> laps = RideLaps.build(measuredAgainstThreshold(activity, ride));

@@ -11,9 +11,8 @@ import java.io.IOException;
 
 /**
  * {@code GET /api/athletes/settings?athlete=} returns that athlete's settings;
- * {@code POST /api/athletes/settings?athlete=&weightKg=&dashboardThreshold=FTP|CP&zonesThreshold=FTP|CP&thresholdDays=42|90|180|365|0&dataDirectory=}
- * saves them (an empty {@code weightKg} or {@code dataDirectory} clears it; a left-out value keeps the
- * current one). {@code dataDirectory} is the folder the athlete's training files are read from.
+ * {@code POST /api/athletes/settings?athlete=&weightKg=&dashboardThreshold=FTP|CP&zonesThreshold=FTP|CP&thresholdDays=42|90|180|365|0}
+ * saves them (an empty {@code weightKg} clears it; a left-out value keeps the current one).
  */
 final class SettingsHandler implements HttpHandler {
     private final Athletes athletes;
@@ -57,10 +56,6 @@ final class SettingsHandler implements HttpHandler {
             String daysText = Http.query(exchange, "thresholdDays");
             if (daysText != null) {
                 settings = settings.withThresholdDays(AthleteSettings.parseThresholdDays(daysText));
-            }
-            String directoryText = Http.query(exchange, "dataDirectory");
-            if (directoryText != null) {
-                settings = settings.withDataDirectory(AthleteSettings.parseDataDirectory(directoryText));
             }
             athlete.saveSettings(settings);
             return true;

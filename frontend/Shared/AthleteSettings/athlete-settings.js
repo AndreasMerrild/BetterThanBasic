@@ -1,111 +1,13 @@
 "use strict";
 
-// The Athlete settings dialog: training folder, weight, FTP or CP, and how far back they look.
+// The Athlete settings dialog: weight, FTP or CP, and how far back they look.
 
 /**
  * The current athlete's settings: {weightKg (null when not set), dashboardThreshold, zonesThreshold,
- * thresholdDays (0 = no limit), thresholdDayChoices, dataDirectory, dataDirectoryFound}.
+ * thresholdDays (0 = no limit), thresholdDayChoices}.
  */
 function loadAthleteSettings() {
     return getJson(`/api/athletes/settings?${new URLSearchParams({ athlete: currentAthleteId() })}`);
-}
-
-/** {path, parent, folders: [{name, path}], trainingFiles} of a folder on the server's computer; no path = the drives. */
-function loadFolder(path) {
-    return getJson(`/api/folders?${new URLSearchParams(path ? { path } : {})}`);
-}
-
-/**
- * The training folder field of the Athlete settings: a text field (a path can be pasted) and a
- * Browse button that opens a small folder picker under it. Existing files are never changed; uploads are added to it.
- * Returns {element, input}.
- */
-function trainingFolderField(current) {
-    const wrapper = document.createElement("div");
-    wrapper.className = "field";
-    const label = document.createElement("label");
-    label.className = "field-label";
-    label.htmlFor = "data-directory";
-    label.textContent = "Training folder";
-    const row = document.createElement("div");
-    row.className = "folder-row";
-    const input = document.createElement("input");
-    input.type = "text";
-    input.id = "data-directory";
-    input.name = "dataDirectory";
-    input.placeholder = "e.g. D:\\Rides or /home/me/Rides";
-    input.value = current || "";
-    input.spellcheck = false;
-    const browse = document.createElement("button");
-    browse.type = "button";
-    browse.textContent = "Browse…";
-    row.append(input, browse);
-    label.dataset.tip = "The .fit and .json files in this folder (and its sub-folders) are read directly and never changed. Files uploaded through the Athlete menu are saved here (in the year sub-folder, e.g. 2026, when there is one). Files you add yourself show up after Reload.";
-
-    const picker = document.createElement("div");
-    picker.className = "folder-picker";
-    picker.hidden = true;
-    const where = document.createElement("div");
-    where.className = "folder-where";
-    const list = document.createElement("ul");
-    list.className = "folder-list";
-    const pickerButtons = document.createElement("div");
-    pickerButtons.className = "folder-buttons";
-    const up = document.createElement("button");
-    up.type = "button";
-    up.textContent = "Up";
-    const choose = document.createElement("button");
-    choose.type = "button";
-    choose.className = "primary";
-    choose.textContent = "Use this folder";
-    pickerButtons.append(up, choose);
-    picker.append(where, list, pickerButtons);
-
-    let shown = null;
-    const show = async (path) => {
-        let folder;
-        try {
-            folder = await loadFolder(path);
-        } catch (failure) {
-            if (path) return show(null); // e.g. a typed folder that does not exist: start from the drives
-            where.textContent = `Could not list folders: ${failure.message}`;
-            return;
-        }
-        shown = folder;
-        where.textContent = folder.path
-            ? `${folder.path} · ${folder.trainingFiles} training file${folder.trainingFiles === 1 ? "" : "s"} here`
-            : "Choose a drive or your home folder";
-        up.disabled = !folder.path;
-        choose.disabled = !folder.path;
-        list.replaceChildren(...folder.folders.map((child) => {
-            const item = document.createElement("li");
-            const open = document.createElement("button");
-            open.type = "button";
-            open.textContent = child.name; // folder names come from the disk, so only as text
-            open.addEventListener("click", () => show(child.path));
-            item.append(open);
-            return item;
-        }));
-        if (!folder.folders.length) {
-            const empty = document.createElement("li");
-            empty.className = "folder-empty";
-            empty.textContent = "No sub-folders";
-            list.append(empty);
-        }
-    };
-    browse.addEventListener("click", () => {
-        picker.hidden = !picker.hidden;
-        if (!picker.hidden) show(input.value.trim() || null);
-    });
-    up.addEventListener("click", () => shown && show(shown.parent));
-    choose.addEventListener("click", () => {
-        if (!shown || !shown.path) return;
-        input.value = shown.path;
-        picker.hidden = true;
-    });
-
-    wrapper.append(label, row, picker);
-    return { element: wrapper, input };
 }
 
 /** A pair of radio buttons choosing "CP" or "FTP". */
@@ -208,9 +110,7 @@ async function openAthleteSettings(athlete, onSaved) {
     save.textContent = "Save";
     buttons.append(cancel, save);
 
-    const folder = trainingFolderField(settings.dataDirectory);
-
-    form.append(title, folder.element, weightLabel, dashboard, zones, daysLabel, error, buttons);
+    form.append(title, weightLabel, dashboard, zones, daysLabel, error, buttons);
     dialog.append(form);
     document.body.append(dialog);
     dialog.addEventListener("close", () => dialog.remove());
@@ -228,7 +128,6 @@ async function openAthleteSettings(athlete, onSaved) {
                 dashboardThreshold: data.get("dashboardThreshold"),
                 zonesThreshold: data.get("zonesThreshold"),
                 thresholdDays: data.get("thresholdDays"),
-                dataDirectory: data.get("dataDirectory"),
             });
             dialog.close();
             showToast("Athlete settings saved.");
@@ -241,5 +140,5 @@ async function openAthleteSettings(athlete, onSaved) {
         }
     });
     dialog.showModal();
-    (settings.dataDirectory ? weight : folder.input).focus();
+    weight.focus();
 }

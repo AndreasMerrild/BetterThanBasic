@@ -70,10 +70,11 @@ function openDistanceForm(dd, metrics, onSaved) {
         try {
             const response = await fetch(apiUrl(rideApiPath("/distance"), { km }), {
                 method: "POST",
-                headers: WRITE_HEADERS,
+                headers: { ...WRITE_HEADERS, ...sessionHeaders() },
             });
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result.error || `Server answered ${response.status}`);
+            await forgetKeptRideSummary(rideId).catch(() => {}); // with own files: work it out again next session
             await onSaved(result);
         } catch (err) {
             error.textContent = `Not saved: ${err.message}`;

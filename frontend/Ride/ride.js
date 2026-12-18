@@ -68,7 +68,7 @@ for (const tab of document.querySelectorAll(".ride-tabs [role=tab]")) {
 
 // ---------- Page events ----------
 
-// After new settings (e.g. another training folder), fetch the ride and its neighbours again.
+// After new settings or uploads, fetch the ride and its neighbours again.
 setupAthleteMenu(() => loadRide());
 
 let resizeTimer;
@@ -95,6 +95,12 @@ async function init() {
         el("ride-title").textContent = error.message === "No such training" ? "Training not found"
             : `Could not load the training: ${error.message}`;
         return;
+    }
+    try {
+        // With rides from the athlete's own folder, the server needs this ride's file to show it in full.
+        await sendSessionRideFile(rideId);
+    } catch (error) {
+        showToast(`Could not read this ride's file from your folder: ${error.message}`, { sticky: true });
     }
     showPane(currentPane());
 }

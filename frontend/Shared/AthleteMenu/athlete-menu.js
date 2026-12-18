@@ -1,7 +1,7 @@
 "use strict";
 
 // The Athlete dropdown in the top bar: switch / add / rename athletes, open their settings and
-// upload training files into their training folder.
+// upload their training files.
 // Needs Shared/AthleteSettings/athlete-settings.js and Shared/Upload/upload.js.
 
 /** Opens another athlete's calendar. */
@@ -26,10 +26,9 @@ function menuItem(label, icon, onClick, checked) {
 }
 
 /**
- * Wires the Athlete dropdown in the top bar: switch / add / rename athletes, their settings and their
- * training folder, and uploading files into it. {@code onSettingsChanged} runs after the athlete
- * settings were saved (possibly with another training folder, so other rides) or after uploaded
- * rides were saved, and should fetch the page's data again.
+ * Wires the Athlete dropdown in the top bar: switch / add / rename athletes, their settings, and
+ * uploading their training files. {@code onSettingsChanged} runs after the athlete settings were
+ * saved or after uploaded rides were saved, and should fetch the page's data again.
  */
 async function setupAthleteMenu(onSettingsChanged) {
     const button = el("athlete-button");
@@ -101,31 +100,69 @@ async function setupAthleteMenu(onSettingsChanged) {
             openAthleteSettings(current, onSettingsChanged);
         }));
         dropdown.append(document.createElement("hr"));
-        dropdown.append(menuItem("Choose training folder…", ICONS.folder, () => {
-            setOpen(false);
-            openAthleteSettings(current, onSettingsChanged);
-        }));
-        dropdown.append(...uploadMenuItems(menuItem, () => setOpen(false), onSettingsChanged));
-        remindAboutTrainingFolder(current, onSettingsChanged);
+        dropdown.append(...ownFolderMenuItems(current, () => setOpen(false)));
+        if (!currentSession()) { // rides of a session stay on the athlete's computer
+            dropdown.append(document.createElement("hr"));
+            dropdown.append(...uploadMenuItems(menuItem, () => setOpen(false), onSettingsChanged));
+        }
+    }
+    showSessionState();
+}
+
+/** Shows in the top bar whether the rides come from the athlete's own folder, and why a session ended. */
+function showSessionState() {
+    const session = currentSession();
+    const button = el("athlete-button");
+    let badge = button.querySelector(".session-badge");
+    if (session && !badge) {
+        badge = document.createElement("span");
+        badge.className = "session-badge";
+        button.insertBefore(badge, button.querySelector(".caret"));
+    }
+    if (badge) badge.hidden = !session;
+    if (session) {
+        badge.textContent = "own files";
+        button.title = `Rides read from ${session.folder} on this computer, for this session only`;
+    }
+    const report = sessionStorage.getItem(SESSION_REPORT_KEY);
+    if (report) { // what happened when the folder was read, from before the page was shown again
+        sessionStorage.removeItem(SESSION_REPORT_KEY);
+        showToast(report, { sticky: true });
+    }
+    if (sessionStorage.getItem(SESSION_ENDED_KEY)) {
+        sessionStorage.removeItem(SESSION_ENDED_KEY);
+        showToast("Your session with your own files has ended, so its rides are forgotten.\n"
+            + "Showing the saved rides. Read your folder again from the Athlete menu.", { sticky: true });
     }
 }
 
-/** Tells the athlete when no training folder is chosen yet, or it cannot be found (e.g. an unplugged drive). */
-async function remindAboutTrainingFolder(athlete, onSettingsChanged) {
-    let settings;
-    try {
-        settings = await loadAthleteSettings();
-    } catch {
-        return; // the settings dialog shows the error when it is opened
+/**
+ * The "own files" items of the Athlete menu: read rides from a folder on this computer for this
+ * session only (see Shared/Session/session.js), read it again, or end the session. The page is shown
+ * again afterwards, as the rides (and so the menu) change.
+ */
+function ownFolderMenuItems(athlete, close) {
+    const session = currentSession();
+    const reload = () => location.reload();
+    if (!session) {
+        return [menuItem("Use rides from a folder on this computer…", ICONS.folder, () => {
+            close();
+            readOwnFolder(athlete, false, reload);
+        })];
     }
-    if (settings.dataDirectoryFound) return;
-    const toast = showToast(settings.dataDirectory
-        ? `The training folder of ${athlete.name} was not found:\n${settings.dataDirectory}\nClick here to choose another.`
-        : `Choose the folder with ${athlete.name}'s training files (.fit, .json).\nClick here to open Athlete settings.`,
-    { sticky: true });
-    const text = toast.textContent;
-    toast.addEventListener("click", () => {
-        // The toast box is shared, so only open the settings while it still shows this reminder.
-        if (toast.textContent === text) openAthleteSettings(athlete, onSettingsChanged);
-    }, { once: true });
+    return [
+        menuItem(`Read ${session.folder} again`, ICONS.folder, () => {
+            close();
+            readOwnFolder(athlete, false, reload);
+        }),
+        menuItem("Read another folder…", ICONS.folder, () => {
+            close();
+            readOwnFolder(athlete, true, reload);
+        }),
+        menuItem("End session (show the saved rides)", "", async () => {
+            close();
+            await endSession();
+            reload();
+        }),
+    ];
 }

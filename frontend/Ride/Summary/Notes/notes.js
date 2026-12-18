@@ -53,7 +53,7 @@ async function saveNotes({ keepalive = false } = {}) {
     setNotesStatus("Saving…");
     notesState.saving = fetch(apiUrl(rideApiPath("/notes")), {
         method: "POST",
-        headers: { ...WRITE_HEADERS, "Content-Type": "text/plain; charset=utf-8" },
+        headers: { ...WRITE_HEADERS, ...sessionHeaders(), "Content-Type": "text/plain; charset=utf-8" },
         body: text,
         keepalive,
     }).then(async (response) => {

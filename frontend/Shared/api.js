@@ -28,12 +28,53 @@ function apiUrl(path, params = {}) {
 /** Header for requests that change data (the server refuses changes without it). */
 const WRITE_HEADERS = { "X-BetterThanBasic-Upload": "1" };
 
-/** GETs {@code url} and returns the JSON answer, or throws the server's error message. */
-async function getJson(url) {
-    const response = await fetch(url);
+// ---------- "This session only" ----------
+// While this tab has a session open (see Shared/Session/session.js), every request carries its id,
+// and the server answers with the rides read from the athlete's own folder instead of the saved ones.
+// The id lives in sessionStorage, so it is gone when the tab is closed.
+
+const SESSION_STORAGE_KEY = "betterthanbasic.session";
+const SESSION_ENDED_KEY = "betterthanbasic.sessionEnded";
+
+/** The session open in this tab for the current athlete: {id, athlete, folder}, or null. */
+function currentSession() {
+    try {
+        const session = JSON.parse(sessionStorage.getItem(SESSION_STORAGE_KEY));
+        return session && session.athlete === currentAthleteId() ? session : null;
+    } catch {
+        return null;
+    }
+}
+
+function forgetSession() {
+    sessionStorage.removeItem(SESSION_STORAGE_KEY);
+}
+
+/** The header naming this tab's session, or none. */
+function sessionHeaders() {
+    const session = currentSession();
+    return session ? { "X-BetterThanBasic-Session": session.id } : {};
+}
+
+/**
+ * Reads a JSON answer, or throws the server's error message. When the server no longer knows this
+ * tab's session (it ended after being idle, or the server restarted) the page is shown again with
+ * the saved rides, and the athlete menu says why.
+ */
+async function readAnswer(response) {
     const body = await response.json().catch(() => ({}));
+    if (response.status === 410 && currentSession()) {
+        forgetSession();
+        sessionStorage.setItem(SESSION_ENDED_KEY, "1");
+        location.reload();
+    }
     if (!response.ok) throw new Error(body.error || `Server answered ${response.status}`);
     return body;
+}
+
+/** GETs {@code url} and returns the JSON answer, or throws the server's error message. */
+async function getJson(url) {
+    return readAnswer(await fetch(url, { headers: sessionHeaders() }));
 }
 
 /**
@@ -46,10 +87,10 @@ function apiGet(path, params = {}) {
 
 /** POSTs a change; {@code params} go in the address. */
 async function apiPost(path, params) {
-    const response = await fetch(`${path}?${new URLSearchParams(params)}`, { method: "POST", headers: WRITE_HEADERS });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || `Server answered ${response.status}`);
-    return result;
+    return readAnswer(await fetch(`${path}?${new URLSearchParams(params)}`, {
+        method: "POST",
+        headers: { ...WRITE_HEADERS, ...sessionHeaders() },
+    }));
 }
 
 /** Puts a part's own html file (our own markup, never data) in the element with this id. */
@@ -59,10 +100,9 @@ async function loadPart(elementId, url) {
     document.getElementById(elementId).innerHTML = await response.text();
 }
 
-/** Makes the server look through the current athlete's training folder again (new, changed or deleted files). */
+/** Makes the server look through the current athlete's saved training files again (new, changed or deleted files). */
 async function reloadTrainings() {
-    const response = await fetch(apiUrl("/api/reload"), { method: "POST" });
-    if (!response.ok) throw new Error(`Server answered ${response.status}`);
+    await readAnswer(await fetch(apiUrl("/api/reload"), { method: "POST", headers: sessionHeaders() }));
 }
 
 // ---------- Links between the pages ----------

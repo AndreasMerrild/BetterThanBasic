@@ -22,6 +22,22 @@ public final class TrainingFiles {
         return name.endsWith(".json") ? new GoldenCheetahParser().parse(file) : new FitParser().parse(file);
     }
 
+    /**
+     * Reads a training file held in memory (GoldenCheetah when {@code fileName} ends in {@code .json},
+     * otherwise FIT), without writing it anywhere.
+     */
+    public static FitActivity parse(String fileName, byte[] contents) throws IOException {
+        if (fileName.toLowerCase(Locale.ROOT).endsWith(".json")) {
+            try {
+                return new GoldenCheetahParser().parse(new String(contents, java.nio.charset.StandardCharsets.UTF_8));
+            } catch (IllegalArgumentException | ClassCastException exception) {
+                throw new IOException("Could not read GoldenCheetah file " + fileName + ": " + exception.getMessage(),
+                        exception);
+            }
+        }
+        return new FitParser().parse(contents, fileName);
+    }
+
     /** Whether this is a file type that {@link #parse} can read. */
     public static boolean isTrainingFile(Path file) {
         Path name = file.getFileName();

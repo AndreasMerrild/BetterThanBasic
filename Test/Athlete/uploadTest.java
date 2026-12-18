@@ -10,11 +10,10 @@ import java.nio.file.Path;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Uploading saves the file in the athlete's training folder, and never overwrites or duplicates. */
+/** Uploading saves the file in the athlete's own rides folder, and never overwrites or duplicates. */
 public class uploadTest {
     private static final Path RIDE = Path.of("Test/Test/2026-01-20-125514-ELEMNT ROAM EFB1-17-0.fit");
     private static final String NAME = RIDE.getFileName().toString();
@@ -27,26 +26,23 @@ public class uploadTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        folder = Files.createDirectories(temp.resolve("rides"));
+        folder = temp.resolve("app/rides");
         athlete = new Athlete("test", "Test", temp.resolve("app/settings.properties"),
-                temp.resolve("app/ride-cache.db"), null);
-        athlete.saveSettings(AthleteSettings.DEFAULTS.withDataDirectory(folder.toString()));
+                temp.resolve("app/ride-cache.db"), folder, null);
         ride = Files.readAllBytes(RIDE);
     }
 
     @Test
-    void savesTheRideInTheTrainingFolderAndShowsIt() throws IOException {
-        assertEquals("added", athlete.importUpload(NAME, ride).status());
-        assertTrue(Files.isRegularFile(folder.resolve(NAME)));
-        assertEquals(1, athlete.rides().size());
+    void makesTheRidesFolderAndStartsWithoutRides() throws IOException {
+        assertTrue(Files.isDirectory(folder));
+        assertEquals(0, athlete.rides().size());
     }
 
     @Test
-    void usesTheYearSubFolderWhenThereIsOne() throws IOException {
-        Files.createDirectories(folder.resolve("2026"));
+    void savesTheRideInItsYearFolderAndShowsIt() throws IOException {
         assertEquals("added", athlete.importUpload(NAME, ride).status());
         assertTrue(Files.isRegularFile(folder.resolve("2026").resolve(NAME)));
-        assertFalse(Files.exists(folder.resolve(NAME)));
+        assertEquals(1, athlete.rides().size());
     }
 
     @Test
@@ -62,12 +58,6 @@ public class uploadTest {
     void refusesWhatIsNotARideAndLeavesNothingBehind() throws IOException {
         assertEquals("failed", athlete.importUpload("broken.fit", new byte[] {1, 2, 3}).status());
         assertEquals(0, countFiles());
-    }
-
-    @Test
-    void needsATrainingFolder() throws IOException {
-        athlete.saveSettings(AthleteSettings.DEFAULTS);
-        assertEquals("failed", athlete.importUpload(NAME, ride).status());
     }
 
     @Test

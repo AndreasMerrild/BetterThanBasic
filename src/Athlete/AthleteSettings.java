@@ -7,7 +7,6 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,23 +21,22 @@ import java.util.Properties;
  * @param zonesThreshold whether training zones are worked out from Critical Power or FTP
  * @param thresholdDays how many of the latest days of the chosen period FTP and Critical Power are
  *                      worked out from (one of {@link #THRESHOLD_DAY_CHOICES}); 0 = the whole period
- * @param dataDirectory the folder the athlete's training files are read from (absolute), or null when
- *                      not chosen yet. Existing files there are never changed; uploads are added.
+ *
+ * The athlete's rides are not a setting: they are the files uploaded into their own rides folder (see
+ * {@link Athlete}). Settings files from before that may still name a training folder on the computer
+ * ({@value #LEGACY_DATA_DIRECTORY}); it is only read to copy those rides in once (see {@link TrainingFolderMove}).
  */
 public record AthleteSettings(Double weightKg, Threshold dashboardThreshold, Threshold zonesThreshold,
-                              int thresholdDays, String dataDirectory) {
+                              int thresholdDays) {
     public static final double MIN_WEIGHT_KG = 20;
     public static final double MAX_WEIGHT_KG = 250;
     /** The look-back choices for FTP and Critical Power, in days; 0 means no limit. */
     public static final List<Integer> THRESHOLD_DAY_CHOICES = List.of(42, 90, 180, 365, 0);
     public static final int DEFAULT_THRESHOLD_DAYS = 90;
     public static final AthleteSettings DEFAULTS =
-            new AthleteSettings(null, Threshold.FTP, Threshold.FTP, DEFAULT_THRESHOLD_DAYS, null);
-
-    /** Settings without a training folder. */
-    public AthleteSettings(Double weightKg, Threshold dashboardThreshold, Threshold zonesThreshold, int thresholdDays) {
-        this(weightKg, dashboardThreshold, zonesThreshold, thresholdDays, null);
-    }
+            new AthleteSettings(null, Threshold.FTP, Threshold.FTP, DEFAULT_THRESHOLD_DAYS);
+    /** The key under which older settings files kept the training folder the rides were read from. */
+    static final String LEGACY_DATA_DIRECTORY = "dataDirectory";
 
     public AthleteSettings {
         if (weightKg != null && !isValidWeight(weightKg)) {
@@ -50,7 +48,6 @@ public record AthleteSettings(Double weightKg, Threshold dashboardThreshold, Thr
         }
         dashboardThreshold = dashboardThreshold == null ? Threshold.FTP : dashboardThreshold;
         zonesThreshold = zonesThreshold == null ? Threshold.FTP : zonesThreshold;
-        dataDirectory = dataDirectory == null || dataDirectory.isBlank() ? null : dataDirectory.trim();
     }
 
     public static boolean isValidWeight(double weightKg) {
@@ -85,71 +82,22 @@ public record AthleteSettings(Double weightKg, Threshold dashboardThreshold, Thr
         return days;
     }
 
-    /**
-     * Reads a training folder typed or picked by a person: surrounding quotes (Windows "Copy as path")
-     * are removed and it is made absolute. An empty text means no folder.
-     *
-     * @throws IllegalArgumentException when it is not an existing folder
-     */
-    public static String parseDataDirectory(String text) {
-        String clean = text == null ? "" : text.trim();
-        if (clean.length() >= 2 && clean.startsWith("\"") && clean.endsWith("\"")) {
-            clean = clean.substring(1, clean.length() - 1).trim();
-        }
-        if (clean.isEmpty()) {
-            return null;
-        }
-        Path path;
-        try {
-            path = Path.of(clean).toAbsolutePath().normalize();
-        } catch (InvalidPathException exception) {
-            throw new IllegalArgumentException("Not a valid folder: " + clean);
-        }
-        if (!Files.isDirectory(path)) {
-            throw new IllegalArgumentException("Folder not found: " + path);
-        }
-        return path.toString();
-    }
-
-    /** The training folder as a path, or null when none is chosen (or the saved text is not a path). */
-    public Path dataDirectoryPath() {
-        if (dataDirectory == null) {
-            return null;
-        }
-        try {
-            return Path.of(dataDirectory);
-        } catch (InvalidPathException exception) {
-            return null;
-        }
-    }
-
-    /** Whether a training folder is chosen and can be found right now (an external drive may be unplugged). */
-    public boolean dataDirectoryFound() {
-        Path path = dataDirectoryPath();
-        return path != null && Files.isDirectory(path);
-    }
-
     /** These settings with the given values changed; a null value keeps the current one. */
     public AthleteSettings with(Threshold dashboard, Threshold zones) {
         return new AthleteSettings(weightKg,
                 dashboard != null ? dashboard : dashboardThreshold,
                 zones != null ? zones : zonesThreshold,
-                thresholdDays, dataDirectory);
+                thresholdDays);
     }
 
     /** These settings with another weight (null clears it). */
     public AthleteSettings withWeight(Double weight) {
-        return new AthleteSettings(weight, dashboardThreshold, zonesThreshold, thresholdDays, dataDirectory);
+        return new AthleteSettings(weight, dashboardThreshold, zonesThreshold, thresholdDays);
     }
 
     /** These settings with another FTP/CP look-back (0 = no limit). */
     public AthleteSettings withThresholdDays(int days) {
-        return new AthleteSettings(weightKg, dashboardThreshold, zonesThreshold, days, dataDirectory);
-    }
-
-    /** These settings with another training folder (null = none; see {@link #parseDataDirectory}). */
-    public AthleteSettings withDataDirectory(String directory) {
-        return new AthleteSettings(weightKg, dashboardThreshold, zonesThreshold, thresholdDays, directory);
+        return new AthleteSettings(weightKg, dashboardThreshold, zonesThreshold, days);
     }
 
     public Map<String, Object> toMap() {
@@ -159,8 +107,6 @@ public record AthleteSettings(Double weightKg, Threshold dashboardThreshold, Thr
         map.put("zonesThreshold", zonesThreshold.name());
         map.put("thresholdDays", thresholdDays);
         map.put("thresholdDayChoices", THRESHOLD_DAY_CHOICES);
-        map.put("dataDirectory", dataDirectory);
-        map.put("dataDirectoryFound", dataDirectoryFound());
         return map;
     }
 
@@ -169,15 +115,11 @@ public record AthleteSettings(Double weightKg, Threshold dashboardThreshold, Thr
         if (!Files.isRegularFile(file)) {
             return DEFAULTS;
         }
-        Properties properties = new Properties();
-        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-            properties.load(reader);
-        }
+        Properties properties = load(file);
         return new AthleteSettings(readWeight(properties.getProperty("weightKg")),
                 Threshold.parse(properties.getProperty("dashboardThreshold")),
                 Threshold.parse(properties.getProperty("zonesThreshold")),
-                readThresholdDays(properties.getProperty("thresholdDays")),
-                properties.getProperty("dataDirectory"));
+                readThresholdDays(properties.getProperty("thresholdDays")));
     }
 
     /** The saved weight, or null when it is missing or not a sensible weight. */
@@ -199,18 +141,52 @@ public record AthleteSettings(Double weightKg, Threshold dashboardThreshold, Thr
         }
     }
 
+    /**
+     * Saves the settings. A training folder from an older settings file is kept until its rides were
+     * copied in (see {@link #forgetLegacyDataDirectory}), so a folder that cannot be found right now (an
+     * unplugged drive) is still copied on a later start.
+     */
     void save(Path file) throws IOException {
         Properties properties = new Properties();
+        String legacy = legacyDataDirectory(file);
+        if (legacy != null) {
+            properties.setProperty(LEGACY_DATA_DIRECTORY, legacy);
+        }
         if (weightKg != null) {
             properties.setProperty("weightKg", String.valueOf(weightKg));
         }
         properties.setProperty("dashboardThreshold", dashboardThreshold.name());
         properties.setProperty("zonesThreshold", zonesThreshold.name());
         properties.setProperty("thresholdDays", String.valueOf(thresholdDays));
-        if (dataDirectory != null) {
-            properties.setProperty("dataDirectory", dataDirectory);
+        store(properties, file);
+    }
+
+    /** The training folder an older settings file still names, or null when there is none. */
+    static String legacyDataDirectory(Path file) throws IOException {
+        String folder = load(file).getProperty(LEGACY_DATA_DIRECTORY);
+        return folder == null || folder.isBlank() ? null : folder.trim();
+    }
+
+    /** Removes the training folder from an older settings file, once its rides were copied in. */
+    static void forgetLegacyDataDirectory(Path file) throws IOException {
+        Properties properties = load(file);
+        if (properties.remove(LEGACY_DATA_DIRECTORY) != null) {
+            store(properties, file);
         }
-        Files.createDirectories(file.getParent());
+    }
+
+    private static Properties load(Path file) throws IOException {
+        Properties properties = new Properties();
+        if (Files.isRegularFile(file)) {
+            try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+                properties.load(reader);
+            }
+        }
+        return properties;
+    }
+
+    private static void store(Properties properties, Path file) throws IOException {
+        Files.createDirectories(file.toAbsolutePath().getParent());
         try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
             properties.store(writer, "BetterThanBasic athlete settings");
         }
