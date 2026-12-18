@@ -2,7 +2,7 @@
 
 .ride-equipment { padding: 14px 20px 20px; }
 .ride-equipment[hidden] { display: none; }
-.ride-equipment h2 { margin: 0; font-size: 16px; }
+.ride-equipment h2 { margin: 0 0 6px; font-size: 16px; }
 .ride-equipment-note { margin: 2px 0 8px; font-size: 13px; color: var(--muted); }
 .ride-equipment-note a { color: var(--red-dark); }
 

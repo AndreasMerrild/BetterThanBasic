@@ -8,7 +8,8 @@ const kilojoules = (joules) => (joules == null ? null : fixed(joules / 1000, 1))
 
 /**
  * The metric groups: title, then rows of [label, value or null, unit, edit], where edit (optional)
- * adds a way to change the value to the row's dd element.
+ * adds a way to change the value to the row's dd element; then an explanation for the tool tip on the
+ * title, and a status (e.g. why the values are missing) shown under the rows, both optional.
  */
 function summaryGroups(analysis) {
     const m = analysis.metrics;
@@ -65,7 +66,7 @@ function summaryGroups(analysis) {
     } else {
         groups.push(["W′ (anaerobic work capacity)", [
             ["W′ depletion", null], ["W′ balance", null],
-        ], w.reason]);
+        ], null, w.reason]);
     }
     return groups;
 }
@@ -73,11 +74,12 @@ function summaryGroups(analysis) {
 function renderSummaryGroups(analysis) {
     const box = el("summary-groups");
     box.replaceChildren();
-    for (const [title, rows, note] of summaryGroups(analysis)) {
+    for (const [title, rows, tip, status] of summaryGroups(analysis)) {
         const card = document.createElement("section");
         card.className = "summary-group";
         const heading = document.createElement("h2");
         heading.textContent = title;
+        if (tip) heading.dataset.tip = tip;
         const list = document.createElement("dl");
         for (const [label, value, unit, edit] of rows) {
             const dt = document.createElement("dt");
@@ -97,10 +99,10 @@ function renderSummaryGroups(analysis) {
             if (edit) edit(dd);
             list.append(dt, dd);
         }
-        if (note) {
+        if (status) {
             const p = document.createElement("div");
             p.className = "group-note";
-            p.textContent = note;
+            p.textContent = status;
             list.append(p);
         }
         card.append(heading, list);

@@ -6,6 +6,7 @@
     <title>BetterThanBasic · Dashboard</title>
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../Shared/base.css">
+    <link rel="stylesheet" href="../Shared/InfoTip/info-tip.css">
     <link rel="stylesheet" href="../Shared/AthleteMenu/athlete-menu.css">
     <link rel="stylesheet" href="../Shared/AthleteSettings/athlete-settings.css">
     <link rel="stylesheet" href="dashboard.css">
@@ -61,8 +62,7 @@
         <div class="dashboard-main">
             <section class="panel">
                 <header class="panel-head">
-                    <h2>Power curve</h2>
-                    <p>Best average power for each duration in the period<span id="compare-note"></span>.</p>
+                    <h2 id="curve-title" data-tip="Best average power for each duration in the period.">Power curve</h2>
                 </header>
                 <div class="legend" id="legend"></div>
                 <div class="curve" id="curve"></div>
@@ -70,8 +70,7 @@
 
             <section class="panel">
                 <header class="panel-head">
-                    <h2>Best numbers</h2>
-                    <p>Click a date to open that ride.</p>
+                    <h2 data-tip="Click a date to open that ride.">Best numbers</h2>
                 </header>
                 <div class="table-wrap">
                     <table class="bests" id="bests"></table>
@@ -91,7 +90,6 @@
             <section class="panel training-load-panel" aria-labelledby="training-load-title">
                 <header class="panel-head">
                     <h2 id="training-load-title">Training load</h2>
-                    <p id="training-load-note"></p>
                 </header>
                 <table class="training-load" id="training-load"></table>
             </section>
@@ -108,6 +106,7 @@
 <script src="../Shared/format.js"></script>
 <script src="../Shared/api.js"></script>
 <script src="../Shared/toast.js"></script>
+<script src="../Shared/InfoTip/info-tip.js"></script>
 <script src="../Shared/icons.js"></script>
 <script src="../Shared/AthleteSettings/athlete-settings.js"></script>
 <script src="../Shared/Upload/upload.js"></script>

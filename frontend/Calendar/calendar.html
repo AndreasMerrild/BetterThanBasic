@@ -6,6 +6,7 @@
     <title>BetterThanBasic · Calendar</title>
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../Shared/base.css">
+    <link rel="stylesheet" href="../Shared/InfoTip/info-tip.css">
     <link rel="stylesheet" href="../Shared/AthleteMenu/athlete-menu.css">
     <link rel="stylesheet" href="../Shared/AthleteSettings/athlete-settings.css">
     <link rel="stylesheet" href="calendar.css">
@@ -56,18 +57,21 @@
 </main>
 
 <section class="load-chart-panel" aria-label="Training load">
-    <button class="load-chart-toggle" id="load-chart-toggle" type="button" aria-expanded="true" aria-controls="load-chart-body">
-        <span class="load-chart-caret" aria-hidden="true">&#9656;</span>
-        <span class="load-chart-title">Training load</span>
-        <span class="load-chart-legend" aria-hidden="true">
-            <span><i class="lc-swatch" style="background:#3f9f80"></i>TSB ≥ 0</span>
-            <span><i class="lc-swatch" style="background:#e3b93c"></i>−15 to 0</span>
-            <span><i class="lc-swatch" style="background:#9c3b3b"></i>below −15</span>
-            <span><i class="lc-swatch lc-swatch-line"></i>CTL</span>
-            <span><i class="lc-swatch lc-swatch-model"></i>Modelled</span>
-        </span>
+    <div class="load-chart-head">
+        <button class="load-chart-toggle" id="load-chart-toggle" type="button" aria-expanded="true" aria-controls="load-chart-body">
+            <span class="load-chart-caret" aria-hidden="true">&#9656;</span>
+            <span class="load-chart-title">Training load</span>
+            <span class="load-chart-legend" aria-hidden="true">
+                <span><i class="lc-swatch" style="background:#3f9f80"></i>TSB ≥ 0</span>
+                <span><i class="lc-swatch" style="background:#e3b93c"></i>−15 to 0</span>
+                <span><i class="lc-swatch" style="background:#9c3b3b"></i>below −15</span>
+                <span><i class="lc-swatch lc-swatch-line"></i>CTL</span>
+                <span><i class="lc-swatch lc-swatch-model"></i>Modelled</span>
+            </span>
+        </button>
+        <!-- The projection, as a tool tip (or why the chart could not load) -->
         <span class="load-chart-note" id="load-chart-note"></span>
-    </button>
+    </div>
     <div class="load-chart-body" id="load-chart-body">
         <!-- Drawn by LoadChart/load-chart.js -->
         <div class="load-chart" id="load-chart"></div>
@@ -83,6 +87,7 @@
 <script src="../Shared/format.js"></script>
 <script src="../Shared/api.js"></script>
 <script src="../Shared/toast.js"></script>
+<script src="../Shared/InfoTip/info-tip.js"></script>
 <script src="../Shared/icons.js"></script>
 <script src="../Shared/AthleteSettings/athlete-settings.js"></script>
 <script src="../Shared/Upload/upload.js"></script>

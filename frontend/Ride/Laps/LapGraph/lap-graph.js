@@ -75,7 +75,8 @@ function drawLapGraph() {
     const graph = lapGraphState.graph;
     if (!graph) return;
     const keys = graph.series.map((s) => s.key).filter((key) => lapGraphState.metrics.has(key));
-    el("lap-graph-hint").textContent = keys.length > 1
-        ? "Each line has its own scale – hover the graph to read the values." : "";
+    const title = el("lap-graph-title");
+    if (keys.length > 1) title.dataset.tip = "Each line has its own scale – hover the graph to read the values.";
+    else delete title.dataset.tip;
     renderCombinedChart(el("combined-chart"), graph, keys);
 }

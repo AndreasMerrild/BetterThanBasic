@@ -5,8 +5,9 @@
 
 /* ---------- Panels ---------- */
 .panel { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 14px 18px 16px; margin-bottom: 16px; }
+.panel-head { margin-bottom: 8px; }
 .panel-head h2 { margin: 0; font-size: 16px; }
-.panel-head p { margin: 2px 0 8px; font-size: 13px; color: var(--muted); }
+.panel-head p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
 
 /* ---------- Layout: charts on the left, power zones on the right ---------- */
 .dashboard-grid {

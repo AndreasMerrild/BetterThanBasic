@@ -1,7 +1,6 @@
 /* The "Indoor or outdoor" panel of the equipment page (indoor-outdoor.html, indoor-outdoor.js). */
 
-.indoor-outdoor-note { margin: 2px 0 8px; font-size: 13px; color: var(--muted); }
-.indoor-outdoor-choices { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.indoor-outdoor-choices { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 24px; }
 .indoor-outdoor-choice { display: flex; align-items: center; gap: 10px; padding: 4px 0; cursor: pointer; }
 .indoor-outdoor-choice input { accent-color: var(--red); margin: 0; }
 .indoor-outdoor-choice input:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }

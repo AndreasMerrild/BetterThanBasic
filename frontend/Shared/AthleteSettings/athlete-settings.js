@@ -40,9 +40,7 @@ function trainingFolderField(current) {
     browse.type = "button";
     browse.textContent = "Browse…";
     row.append(input, browse);
-    const help = document.createElement("span");
-    help.className = "field-help";
-    help.textContent = "The .fit and .json files in this folder (and its sub-folders) are read directly and never changed. Files uploaded through the Athlete menu are saved here (in the year sub-folder, e.g. 2026, when there is one). Files you add yourself show up after Reload.";
+    label.dataset.tip = "The .fit and .json files in this folder (and its sub-folders) are read directly and never changed. Files uploaded through the Athlete menu are saved here (in the year sub-folder, e.g. 2026, when there is one). Files you add yourself show up after Reload.";
 
     const picker = document.createElement("div");
     picker.className = "folder-picker";
@@ -106,7 +104,7 @@ function trainingFolderField(current) {
         picker.hidden = true;
     });
 
-    wrapper.append(label, row, help, picker);
+    wrapper.append(label, row, picker);
     return { element: wrapper, input };
 }
 
@@ -115,6 +113,7 @@ function thresholdChoice(name, legendText, help, value) {
     const fieldset = document.createElement("fieldset");
     const legend = document.createElement("legend");
     legend.textContent = legendText;
+    legend.dataset.tip = help;
     fieldset.append(legend);
     for (const [option, label] of [["FTP", "FTP (Functional Threshold Power)"], ["CP", "Critical Power"]]) {
         const row = document.createElement("label");
@@ -129,10 +128,6 @@ function thresholdChoice(name, legendText, help, value) {
         row.append(input, text);
         fieldset.append(row);
     }
-    const note = document.createElement("p");
-    note.className = "field-help";
-    note.textContent = help;
-    fieldset.append(note);
     return fieldset;
 }
 
@@ -170,10 +165,8 @@ async function openAthleteSettings(athlete, onSaved) {
     weight.step = "0.1";
     weight.placeholder = "e.g. 72.5";
     weight.value = settings.weightKg == null ? "" : String(settings.weightKg);
-    const weightHelp = document.createElement("span");
-    weightHelp.className = "field-help";
-    weightHelp.textContent = "Used for power to weight (W/kg). Leave empty if you don't want to set it.";
-    weightLabel.append(weightText, weight, weightHelp);
+    weightText.dataset.tip = "Used for power to weight (W/kg). Leave empty if you don't want to set it.";
+    weightLabel.append(weightText, weight);
 
     const dashboard = thresholdChoice("dashboardThreshold", "Shown on the dashboard",
         "FTP is 95% of your best 20 min. Critical Power is the 2-parameter curve touching your best 2–3:20 and 12–20 min efforts (GoldenCheetah's envelope method).",
@@ -196,10 +189,8 @@ async function openAthleteSettings(athlete, onSaved) {
         option.selected = choice === settings.thresholdDays;
         days.append(option);
     }
-    const daysHelp = document.createElement("span");
-    daysHelp.className = "field-help";
-    daysHelp.textContent = "Only efforts from this many of the latest days of the dashboard period count, so old bests don't keep FTP and CP high. No limit works like GoldenCheetah's CP chart.";
-    daysLabel.append(daysText, days, daysHelp);
+    daysText.dataset.tip = "Only efforts from this many of the latest days of the dashboard period count, so old bests don't keep FTP and CP high. No limit works like GoldenCheetah's CP chart.";
+    daysLabel.append(daysText, days);
 
     const error = document.createElement("p");
     error.className = "form-error";

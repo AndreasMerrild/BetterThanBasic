@@ -15,7 +15,7 @@ function drawWPrimeBalance() {
     const w = wPrimeData;
     el("wbal-panel").hidden = !(w && w.available);
     if (el("wbal-panel").hidden) return;
-    el("wbal-note").textContent = `How much of your W′ (${fixed(w.wPrimeJoules / 1000, 1)} kJ) was left through the ride, `
+    el("wbal-title").dataset.tip = `How much of your W′ (${fixed(w.wPrimeJoules / 1000, 1)} kJ) was left through the ride, `
         + `with CP ${w.criticalPowerWatts} W. Below 0 means efforts went beyond what your best efforts so far predict.`;
     renderCombinedChart(el("wbal-chart"), w.graph, ["wbal"]);
 }

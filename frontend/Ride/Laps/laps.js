@@ -73,6 +73,7 @@ function renderLaps(data) {
             small.textContent = ` ${unit}`;
             th.append(small);
         }
+        if (heading === "TSS") th.dataset.tip = thresholdSentence(data.threshold);
         if (groupStart) th.classList.add("group-start");
         head.append(th);
     }
@@ -80,10 +81,8 @@ function renderLaps(data) {
     data.laps.forEach((lap) => lapRow(body, `Lap ${lap.number}`, lap, lap.number));
     lapRow(table.createTFoot(), "Whole ride", data.total, null);
 
-    const notes = [];
-    if (data.laps.length === 0) notes.push("This ride has no laps recorded, so only the whole ride is shown.");
-    notes.push(thresholdSentence(data.threshold));
-    el("laps-note").textContent = notes.join(" ");
+    el("laps-note").textContent = data.laps.length === 0
+        ? "This ride has no laps recorded, so only the whole ride is shown." : "";
 }
 
 /** Selects a lap (or the whole ride, {@code lapNumber} null): marks its row and shows it in the graph. */

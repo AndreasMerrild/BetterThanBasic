@@ -62,8 +62,7 @@ function timeInZonesCard(powerZones) {
 
     const basis = powerZones.basedOn === "CP" ? "Critical Power" : "FTP";
     const source = powerZones.fromHeadUnit ? "the head unit's FTP" : `your ${basis}`;
-    note.textContent = `Zones from ${source} of ${powerZones.thresholdWatts} W, as IF and TSS. `
+    heading.dataset.tip = `Zones from ${source} of ${powerZones.thresholdWatts} W, as IF and TSS. `
         + `Share of ${formatDuration(powerZones.totalSeconds)} with power; pauses are left out.`;
-    list.append(note);
     return card;
 }

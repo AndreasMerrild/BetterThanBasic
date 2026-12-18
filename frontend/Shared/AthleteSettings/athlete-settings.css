@@ -71,7 +71,6 @@
 .settings-dialog legend { padding: 0; margin-bottom: 4px; }
 .settings-dialog .choice { display: flex; align-items: center; gap: 8px; padding: 2px 0; cursor: pointer; }
 .settings-dialog input[type="radio"] { accent-color: var(--red); margin: 0; }
-.settings-dialog .field-help { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
 .settings-dialog .form-error { color: var(--red-dark); font-size: 13px; margin: 0 0 10px; }
 .dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 .dialog-buttons button {

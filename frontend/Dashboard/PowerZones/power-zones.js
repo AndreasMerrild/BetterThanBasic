@@ -7,15 +7,19 @@ function renderZones(zones, thresholdWindow) {
     const span = windowText(thresholdWindow);
     const basis = zones.basedOn === "CP" ? "Critical Power" : "FTP";
     const note = el("zones-note");
+    const title = el("zones-title");
     const table = el("zones");
     table.replaceChildren();
     if (!zones.available) {
+        delete title.dataset.tip;
+        note.hidden = false;
         note.textContent = zones.basedOn === "CP"
             ? `Needs efforts of 2–3:20 and 12–20 minutes in the ${span} to work out Critical Power.`
             : `Needs a 20 minute effort in the ${span} to work out FTP.`;
         return;
     }
-    note.textContent = `From ${basis} ${watts(zones.thresholdWatts)} (${span}). Change the basis in Athlete settings.`;
+    note.hidden = true;
+    title.dataset.tip = `From ${basis} ${watts(zones.thresholdWatts)} (${span}). Change the basis in Athlete settings.`;
 
     const head = table.createTHead().insertRow();
     for (const heading of ["Zone", "Watts", `% of ${zones.basedOn}`]) {

@@ -21,7 +21,7 @@ function shortDurationLabel(seconds) {
  * ("Last 90 days"); {@code comparing} adds the best ever as a dashed grey line.
  */
 function renderPowerCurve(rows, comparing, periodName) {
-    el("compare-note").textContent = comparing ? ", compared with your best ever (grey)" : "";
+    el("curve-title").dataset.tip = `Best average power for each duration in the period${comparing ? ", compared with your best ever (grey)" : ""}.`;
     renderLegend(comparing, periodName);
     renderCurve(rows, comparing, periodName);
 }

@@ -6,6 +6,7 @@
     <title>BetterThanBasic · Ride</title>
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../Shared/base.css">
+    <link rel="stylesheet" href="../Shared/InfoTip/info-tip.css">
     <link rel="stylesheet" href="../Shared/AthleteMenu/athlete-menu.css">
     <link rel="stylesheet" href="../Shared/AthleteSettings/athlete-settings.css">
     <link rel="stylesheet" href="ride.css">
@@ -66,15 +67,13 @@
         <section class="summary-panel" id="wbal-panel" aria-labelledby="wbal-title" hidden>
             <header class="summary-panel-head">
                 <h2 id="wbal-title">W′ balance</h2>
-                <p id="wbal-note"></p>
             </header>
             <div class="combined-chart" id="wbal-chart"></div>
         </section>
 
         <section class="summary-panel" id="best-panel" aria-labelledby="best-title" hidden>
             <header class="summary-panel-head">
-                <h2 id="best-title">Best power</h2>
-                <p>Best average power for each duration, in the whole ride and in each lap.</p>
+                <h2 id="best-title" data-tip="Best average power for each duration, in the whole ride and in each lap.">Best power</h2>
             </header>
             <div class="table-wrap">
                 <table class="ride-table" id="best-table"></table>
@@ -92,7 +91,6 @@
             <header class="lap-graph-head">
                 <h2 id="lap-graph-title">Whole ride</h2>
                 <button type="button" class="lap-graph-reset" id="lap-graph-reset" hidden>Show whole ride</button>
-                <span class="lap-graph-hint" id="lap-graph-hint"></span>
             </header>
             <div class="metric-toggles" id="metric-toggles" role="group" aria-label="Metrics shown on the graph"></div>
             <div class="combined-chart" id="combined-chart"></div>
@@ -111,6 +109,7 @@
 <script src="../Shared/format.js"></script>
 <script src="../Shared/api.js"></script>
 <script src="../Shared/toast.js"></script>
+<script src="../Shared/InfoTip/info-tip.js"></script>
 <script src="../Shared/icons.js"></script>
 <script src="../Shared/AthleteSettings/athlete-settings.js"></script>
 <script src="../Shared/Upload/upload.js"></script>

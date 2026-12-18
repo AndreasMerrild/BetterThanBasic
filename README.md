@@ -143,7 +143,7 @@ distances out of `training.db` (and `athletes/<id>/training.db`). After that `tr
 
   | Folder | Holds |
   |---|---|
-  | `frontend/Shared` | the look of every page, dates and numbers, API calls, the athlete menu and settings dialog |
+  | `frontend/Shared` | the look of every page, dates and numbers, API calls, the athlete menu and settings dialog, and `InfoTip/` (explanations as tool tips: give a heading or label `data-tip="…"` and it gets an "i" that shows the text) |
   | `frontend/Home` | the home page, the start page; empty for now |
   | `frontend/Calendar` | the calendar page; `WeekSummary/` (the week's totals, CTL, ATL and TSB), `WorkoutCard/` (one training), `LoadChart/` (the collapsible weekly TSS / TSB / CTL chart at the bottom, from `/api/training-load`) |
   | `frontend/Dashboard` | the dashboard page; `PeriodPicker/`, `Tiles/`, `PowerCurve/`, `BestNumbers/`, `PowerZones/`, `TrainingLoad/` (today's CTL, ATL and TSB with their week trend) |

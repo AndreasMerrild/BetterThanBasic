@@ -71,12 +71,14 @@ async function fetchLoadChart(reference) {
         if (request !== loadChart.request) return; // the calendar moved on meanwhile
         loadChart.reference = reference;
         loadChart.data = data;
-        el("load-chart-note").textContent =
+        el("load-chart-note").textContent = "";
+        el("load-chart-note").dataset.tip =
             `Weeks after today assume ${fixed(data.projection.weeklyTss)} TSS a week ` +
             `(your average of the last ${data.projection.basisDays} days).`;
         drawLoadChart();
     } catch (error) {
         if (request === loadChart.request) {
+            delete el("load-chart-note").dataset.tip;
             el("load-chart-note").textContent = `Could not load the training load: ${error.message}`;
         }
     }

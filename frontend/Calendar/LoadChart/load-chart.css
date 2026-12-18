@@ -6,11 +6,13 @@
     background: #fff;
     box-shadow: 0 -2px 6px rgba(0, 0, 0, .06);
 }
+.load-chart-head { display: flex; align-items: center; background: #f4f4f4; }
 .load-chart-toggle {
     display: flex;
     align-items: center;
     gap: 14px;
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     padding: 6px 14px;
     border: none;
     background: #f4f4f4;
@@ -29,7 +31,7 @@
 .lc-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
 .lc-swatch-line { width: 16px; height: 0; border-top: 2px dashed #1f6b52; border-radius: 0; }
 .lc-swatch-model { background: repeating-linear-gradient(45deg, #bbb 0 2px, transparent 2px 4px); border: 1px dashed #999; }
-.load-chart-note { margin-left: auto; font-size: 12px; color: var(--muted); }
+.load-chart-note { flex-shrink: 0; padding: 0 14px 0 8px; font-size: 12px; color: var(--muted); }
 
 .load-chart { position: relative; height: 230px; }
 .load-chart svg { display: block; font-size: 11px; }

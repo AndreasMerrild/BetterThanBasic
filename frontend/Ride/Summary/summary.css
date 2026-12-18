@@ -37,5 +37,5 @@
 /* ---------- Panels under the cards: W′ balance (WPrimeBalance/) and Best power (BestPower/) ---------- */
 .summary-panel { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
 .summary-panel[hidden] { display: none; }
+.summary-panel-head { margin-bottom: 10px; }
 .summary-panel-head h2 { margin: 0; font-size: 15px; }
-.summary-panel-head p { margin: 2px 0 10px; font-size: 12px; color: var(--muted); }

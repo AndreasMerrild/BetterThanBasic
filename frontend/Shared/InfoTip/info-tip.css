@@ -1,0 +1,47 @@
+/* Explanations as tool tips (info-tip.html, info-tip.js): the small "i" after a heading or label, and
+   the bubble with the explanation. */
+
+.info-tip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin-left: 6px;
+    padding: 0;
+    border: 1px solid #b5b5b5;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--muted);
+    font: italic 700 11px/1 Georgia, "Times New Roman", serif;
+    vertical-align: 1px;
+    cursor: help;
+}
+.info-tip:hover, .info-tip:focus-visible, .info-tip[aria-expanded="true"] {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+    outline: none;
+}
+
+.info-tip-bubble {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    max-width: min(320px, calc(100vw - 16px));
+    padding: 8px 10px;
+    border: none;
+    border-radius: 4px;
+    background: #2b2b2b;
+    color: #fff;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1.45;
+    text-align: left;
+    white-space: normal;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+    pointer-events: none;
+}
