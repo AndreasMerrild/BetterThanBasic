@@ -1,6 +1,6 @@
 "use strict";
 
-// The Chains panel of the equipment page: the athlete's chains, choosing the one in use, their total
+// The Chains panel of the equipment page: the chains of the shown bike, choosing the one in use, their total
 // km (the km stated plus the rides with them since, from the server), whether (and when last) they
 // were waxed, and adding one.
 

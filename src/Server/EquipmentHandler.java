@@ -12,12 +12,15 @@ import java.time.LocalDate;
 
 /**
  * {@code GET /api/equipment?athlete=&tz=} — the athlete's equipment:
- * {@code {"chains": [{id, name, km, kmSince, totalKm, ridden: {km, rides}, inUse, periods, waxed,
- * lastWaxed, sinceWax: {km, rides}}], indoorOutdoor: {standard}}} (lastWaxed and sinceWax are null unless it
- * is waxed; totalKm is km plus the rides ridden with it since kmSince; see {@link EquipmentView});
- * {@code POST /api/equipment/chains?athlete=&name=&km=&waxed=true|false&lastWaxed=YYYY-MM-DD&tz=} adds a
- * chain with the km already on it (empty: 0);
- * {@code POST /api/equipment/chains/use?athlete=&id=} puts that chain in use instead of the current one, from now;
+ * {@code {"bikes": [{id, name, inUse, periods, chains: [{id, bike, name, km, kmSince, totalKm, ridden: {km, rides},
+ * inUse, periods, waxed, lastWaxed, sinceWax: {km, rides}}]}], indoorOutdoor: {standard}}} (lastWaxed and sinceWax
+ * are null unless it is waxed; totalKm is km plus the rides ridden with it since kmSince; see {@link EquipmentView});
+ * {@code POST /api/equipment/bikes?athlete=&name=} adds a bike;
+ * {@code POST /api/equipment/bikes/name?athlete=&id=&name=} renames it;
+ * {@code POST /api/equipment/bikes/use?athlete=&id=} puts that bike in use instead of the current one, from now;
+ * {@code POST /api/equipment/chains?athlete=&bike=&name=&km=&waxed=true|false&lastWaxed=YYYY-MM-DD&tz=} adds
+ * a chain to that bike, with the km already on it (empty: 0);
+ * {@code POST /api/equipment/chains/use?athlete=&id=} puts that chain in use on its bike, from now;
  * {@code POST /api/equipment/chains/km?athlete=&id=&km=} states the km on that chain now, the new starting point of its total;
  * {@code POST /api/equipment/chains/wax?athlete=&id=&waxed=true|false&lastWaxed=YYYY-MM-DD&tz=} states
  * whether that chain is waxed and when that was last done;
@@ -45,9 +48,16 @@ final class EquipmentHandler implements HttpHandler {
         }
         EquipmentStore equipment = athlete.equipment();
         try {
-            if (path.equals("/api/equipment/chains")) {
-                equipment.addChain(Http.query(exchange, "name"), EquipmentStore.parseKm(Http.query(exchange, "km")),
-                        waxed(exchange), lastWaxed(exchange), System.currentTimeMillis());
+            if (path.equals("/api/equipment/bikes")) {
+                equipment.addBike(Http.query(exchange, "name"));
+            } else if (path.equals("/api/equipment/bikes/name")) {
+                equipment.renameBike(Http.query(exchange, "id"), Http.query(exchange, "name"));
+            } else if (path.equals("/api/equipment/bikes/use")) {
+                equipment.useBike(Http.query(exchange, "id"), System.currentTimeMillis());
+            } else if (path.equals("/api/equipment/chains")) {
+                equipment.addChain(Http.query(exchange, "bike"), Http.query(exchange, "name"),
+                        EquipmentStore.parseKm(Http.query(exchange, "km")), waxed(exchange), lastWaxed(exchange),
+                        System.currentTimeMillis());
             } else if (path.equals("/api/equipment/chains/use")) {
                 equipment.useChain(Http.query(exchange, "id"), System.currentTimeMillis());
             } else if (path.equals("/api/equipment/chains/km")) {

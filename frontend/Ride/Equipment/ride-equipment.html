@@ -1,7 +1,11 @@
 <!-- The Equipment pane of the ride page: ride-equipment.js puts this in the page and fills the chain
-     dropdown with one option per chain. -->
+     dropdown with one option per chain of the ride's bike. -->
+<!-- Filled by Bike/ride-bike.js -->
+<div class="ride-bike" id="ride-bike"></div>
+<div class="ride-bike-part" id="ride-chain-part" hidden>
+    <h2 id="ride-chain-title" data-tip="The km of this ride count for this chain. Automatic is the chain in use on the bike when the ride started.">Chain</h2>
+    <p class="ride-equipment-note" id="ride-chain-empty" hidden>No chains on this bike yet. Add them on the <a href="../Equipment/equipment.html">Equipment page</a>.</p>
+    <select class="ride-select" id="ride-chains" aria-labelledby="ride-chain-title" hidden></select>
+</div>
 <!-- Filled by IndoorOutdoor/ride-indoor-outdoor.js -->
 <div class="ride-indoor-outdoor" id="ride-indoor-outdoor"></div>
-<h2 id="ride-chain-title" data-tip="The km of this ride count for this chain. Automatic is the chain in use when the ride started.">Chain</h2>
-<p class="ride-equipment-note" id="ride-chain-empty" hidden>No chains yet. Add them on the <a href="../Equipment/equipment.html">Equipment page</a>.</p>
-<select class="ride-select" id="ride-chains" aria-labelledby="ride-chain-title" hidden></select>

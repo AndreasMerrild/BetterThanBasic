@@ -123,7 +123,7 @@ public final class Athlete {
         return state.ridesFolder;
     }
 
-    /** The athlete's equipment (chains, for now). */
+    /** The athlete's equipment: the bikes, with the chains of each. */
     public EquipmentStore equipment() {
         return state.equipment;
     }

@@ -6,7 +6,11 @@
 .ride-equipment-note { margin: 2px 0 8px; font-size: 13px; color: var(--muted); }
 .ride-equipment-note a { color: var(--red-dark); }
 
-/* The dropdowns, also used by IndoorOutdoor/. */
+/* A kind of equipment of the chosen bike. */
+.ride-bike-part { margin-bottom: 22px; }
+.ride-bike-part[hidden] { display: none; }
+
+/* The dropdowns, also used by Bike/ and IndoorOutdoor/. */
 .ride-select {
     display: block;
     width: 380px;

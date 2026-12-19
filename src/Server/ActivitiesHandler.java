@@ -29,8 +29,9 @@ import java.util.Map;
  *     rider's notes on the ride (empty clears them); answers {@code {"notes": text}};
  * {@code POST /api/activities/{id}/distance?km=N} — sets the ride's distance by hand (e.g. an indoor
  *     ride); an empty {@code km} goes back to the recorded distance; answers {@code {"ride": summary}};
- * {@code GET /api/activities/{id}/equipment} — the chain chosen for the ride and what can be chosen (see
- *     {@link EquipmentView#ofRide}); {@code POST …/equipment?chain=ID|none|auto} chooses its chain and
+ * {@code GET /api/activities/{id}/equipment} — the bike and chain chosen for the ride and what can be chosen
+ *     (see {@link EquipmentView#ofRide}); {@code POST …/equipment?bike=ID|auto} chooses its bike,
+ *     {@code ?chain=ID|none|auto} the chain, one of that bike, and
  *     {@code ?indoorOutdoor=indoor|outdoor|auto} whether it was indoor or outdoor; answers the same.
  * The id is the ride's start time in epoch ms.
  */
@@ -172,17 +173,21 @@ final class ActivitiesHandler implements HttpHandler {
         }
     }
 
-    /** Sends the equipment of the ride, after choosing its chain and/or whether it was indoor in a POST. */
+    /** Sends the equipment of the ride, after choosing its bike, chain or whether it was indoor in a POST. */
     private static void rideEquipment(HttpExchange exchange, Athlete athlete, RideSummary ride) throws IOException {
         if (!Http.isGet(exchange)) {
             if (!Http.allowedToWrite(exchange)) {
                 return;
             }
+            String bike = Http.query(exchange, "bike");
             String chain = Http.query(exchange, "chain");
             String indoorOutdoor = Http.query(exchange, "indoorOutdoor");
             try {
-                if (chain == null && indoorOutdoor == null) {
-                    throw new IllegalArgumentException("Choose a chain or indoor/outdoor");
+                if (bike == null && chain == null && indoorOutdoor == null) {
+                    throw new IllegalArgumentException("Choose a bike, a chain or indoor/outdoor");
+                }
+                if (bike != null) {
+                    athlete.equipment().chooseRideBike(ride.id(), bike);
                 }
                 if (chain != null) {
                     athlete.equipment().chooseRideChain(ride.id(), chain);

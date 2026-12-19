@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="../Shared/AthleteMenu/athlete-menu.css">
     <link rel="stylesheet" href="../Shared/AthleteSettings/athlete-settings.css">
     <link rel="stylesheet" href="equipment.css">
+    <link rel="stylesheet" href="Bikes/bikes.css">
     <link rel="stylesheet" href="Chains/chains.css">
     <link rel="stylesheet" href="SinceWax/since-wax.css">
     <link rel="stylesheet" href="IndoorOutdoor/indoor-outdoor.css">
@@ -38,35 +39,41 @@
     <h1>Equipment</h1>
 </div>
 
-<!-- One panel per group of equipment. Only chains can be added so far. -->
+<!-- The bikes first; then one panel per group of equipment of the bike chosen there (only chains can be added so
+     far), and last what does not depend on the bike. -->
 <main class="equipment" id="equipment">
-    <section class="panel" aria-labelledby="chains-title">
-        <h2 id="chains-title">Chains</h2>
-        <p class="empty" id="chains-empty" hidden>No chains yet.</p>
-        <!-- Filled by Chains/chains.js -->
-        <div class="chains" id="chains" role="radiogroup" aria-label="Chain in use"></div>
-        <form class="chain-form" id="chain-form">
-            <input type="text" id="chain-name" maxlength="60" required autocomplete="off"
-                   aria-label="Name of the new chain" placeholder="e.g. Chain A">
-            <label class="chain-km"><input type="number" id="chain-start-km" min="0" max="100000" step="any"
-                   aria-label="Km already on the new chain" title="Km already on the chain" placeholder="0">km already on it</label>
-            <!-- Filled by Chains/chains.js: the "Waxed" tick box and the date of last waxing -->
-            <div id="chain-start-wax"></div>
-            <button type="submit">Add chain</button>
-        </form>
-        <!-- SinceWax/since-wax.html, whose template since-wax.js adds to each waxed chain's row -->
-        <div id="since-wax-parts" hidden></div>
-    </section>
+    <!-- Filled by Bikes/bikes.js with Bikes/bikes.html -->
+    <section class="panel" id="bikes" aria-labelledby="bikes-title"></section>
+    <div id="bike-equipment" hidden>
+        <h2 class="bike-heading">Equipment on <span id="bike-heading-name"></span></h2>
+        <section class="panel" aria-labelledby="chains-title">
+            <h2 id="chains-title">Chains</h2>
+            <p class="empty" id="chains-empty" hidden>No chains yet.</p>
+            <!-- Filled by Chains/chains.js -->
+            <div class="chains" id="chains" role="radiogroup" aria-label="Chain in use"></div>
+            <form class="chain-form" id="chain-form">
+                <input type="text" id="chain-name" maxlength="60" required autocomplete="off"
+                       aria-label="Name of the new chain" placeholder="e.g. Chain A">
+                <label class="chain-km"><input type="number" id="chain-start-km" min="0" max="100000" step="any"
+                       aria-label="Km already on the new chain" title="Km already on the chain" placeholder="0">km already on it</label>
+                <!-- Filled by Chains/chains.js: the "Waxed" tick box and the date of last waxing -->
+                <div id="chain-start-wax"></div>
+                <button type="submit">Add chain</button>
+            </form>
+            <!-- SinceWax/since-wax.html, whose template since-wax.js adds to each waxed chain's row -->
+            <div id="since-wax-parts" hidden></div>
+        </section>
+        <section class="panel" aria-labelledby="tyres-title">
+            <h2 id="tyres-title">Tyres</h2>
+            <p class="empty">No tyres yet.</p>
+        </section>
+        <section class="panel" aria-labelledby="wheels-title">
+            <h2 id="wheels-title">Wheels</h2>
+            <p class="empty">No wheels yet.</p>
+        </section>
+    </div>
     <!-- Filled by IndoorOutdoor/indoor-outdoor.js with IndoorOutdoor/indoor-outdoor.html -->
     <section class="panel" id="indoor-outdoor" aria-labelledby="indoor-outdoor-title"></section>
-    <section class="panel" aria-labelledby="tyres-title">
-        <h2 id="tyres-title">Tyres</h2>
-        <p class="empty">No tyres yet.</p>
-    </section>
-    <section class="panel" aria-labelledby="wheels-title">
-        <h2 id="wheels-title">Wheels</h2>
-        <p class="empty">No wheels yet.</p>
-    </section>
 </main>
 
 <footer class="footer">
@@ -85,6 +92,7 @@
 <script src="../Shared/Session/session.js"></script>
 <script src="../Shared/AthleteMenu/athlete-menu.js"></script>
 <!-- Parts of the equipment page; equipment.js comes last as it starts the page -->
+<script src="Bikes/bikes.js"></script>
 <script src="Chains/chains.js"></script>
 <script src="SinceWax/since-wax.js"></script>
 <script src="IndoorOutdoor/indoor-outdoor.js"></script>

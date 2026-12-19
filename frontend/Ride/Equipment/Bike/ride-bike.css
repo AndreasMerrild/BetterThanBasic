@@ -1,0 +1,4 @@
+/* The bike in the ride's Equipment pane (ride-bike.html, ride-bike.js).
+   The dropdown looks like the chain's: .ride-select in ../ride-equipment.css. */
+
+.ride-bike { margin-bottom: 22px; }

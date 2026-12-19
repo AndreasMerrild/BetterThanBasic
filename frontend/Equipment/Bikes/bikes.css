@@ -1,0 +1,55 @@
+/* The Bikes panel of the equipment page (bikes.html, bikes.js). */
+
+.bikes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.bike {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 7px 14px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+}
+.bike:hover { background: #fafafa; }
+.bike[aria-pressed="true"] { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); font-weight: 600; }
+.bike-label { min-width: 0; overflow-wrap: anywhere; }
+.bike-badge {
+    flex-shrink: 0;
+    background: var(--red);
+    color: #fff;
+    border-radius: 3px;
+    padding: 1px 8px;
+    font-size: 12px;
+    font-weight: 400;
+}
+.bike-badge[hidden] { display: none; }
+
+.bike-details, .bike-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; }
+.bike-details[hidden], .bike-form[hidden] { display: none; }
+.bike-name { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.bike-name input, .bike-form input {
+    font: inherit;
+    font-size: 14px;
+    width: 220px;
+    max-width: 100%;
+    min-width: 0;
+    color: var(--ink);
+    padding: 4px 6px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+}
+.bike-used { font-size: 13px; color: var(--muted); }
+.bike-use, .bike-form button { font: inherit; border-radius: 3px; padding: 4px 14px; }
+.bike-use { background: #fff; border: 1px solid var(--line); color: var(--ink); }
+.bike-use:hover { background: #f4f4f4; }
+.bike-form button { background: var(--red); border: 1px solid var(--red); color: #fff; }
+.bike-form button:hover { background: var(--red-dark); }
+.bike-form button:disabled { opacity: .6; cursor: default; }
+.bike:focus-visible, .bike-use:focus-visible, .bike-name input:focus-visible, .bike-form input:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 1px;
+}

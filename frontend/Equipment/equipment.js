@@ -1,13 +1,30 @@
 "use strict";
 
-// Equipment page: the athlete's equipment from /api/equipment. Chains can be added and chosen, with the
-// km already on them and their last waxing (see Chains/); each
-// waxed chain shows its km since that waxing (see SinceWax/); rides are indoor or outdoor by default
-// (see IndoorOutdoor/); tyres and wheels are still empty.
+// Equipment page: the athlete's equipment from /api/equipment, grouped by bike (see Bikes/). Only the equipment
+// of the bike chosen there is shown: its chains can be added and chosen, with their total km and last waxing
+// (see Chains/), and each waxed chain shows its km since that waxing (see SinceWax/); tyres and wheels are still
+// empty. Whether rides are indoor or outdoor by default (see IndoorOutdoor/) does not depend on the bike.
+
+/** The equipment as the server last sent it. */
+let latestEquipment = null;
+/** The id of the bike whose equipment is shown; null = the one in use. */
+let shownBikeId = null;
+
+/** The bike whose equipment is shown: the chosen one, else the one in use; undefined when there are no bikes. */
+function shownBike() {
+    const { bikes } = latestEquipment;
+    return bikes.find((bike) => bike.id === shownBikeId) ?? bikes.find((bike) => bike.inUse) ?? bikes[0];
+}
 
 function showEquipment(equipment) {
-    renderChains(equipment.chains, { use: useChain, km: saveChainKm, wax: saveChainWax });
-    renderSinceWax(equipment.chains);
+    latestEquipment = equipment;
+    const bike = shownBike();
+    renderBikes(equipment.bikes, bike, { show: showBike, use: useBike, rename: renameBike, add: addBike });
+    el("bike-equipment").hidden = !bike;
+    el("bike-heading-name").textContent = bike ? bike.name : ""; // typed by the user, so only as text
+    const chains = bike ? bike.chains : [];
+    renderChains(chains, { use: useChain, km: saveChainKm, wax: saveChainWax });
+    renderSinceWax(chains);
     renderIndoorOutdoor(equipment.indoorOutdoor, setIndoorOutdoorStandard);
 }
 
@@ -25,10 +42,54 @@ function postChange(path, params) {
     return apiPost(path, { athlete: currentAthleteId(), tz: TIME_ZONE, ...params });
 }
 
-/** Adds a chain {name, km, waxed, lastWaxed}; answers whether that worked. */
+// ---------- Bikes ----------
+
+/** Shows the equipment of this bike; which bike is in use does not change. */
+function showBike(id) {
+    shownBikeId = id;
+    showEquipment(latestEquipment);
+}
+
+/** Adds a bike and shows it; answers whether that worked. */
+async function addBike(name) {
+    try {
+        const equipment = await postChange("/api/equipment/bikes", { name });
+        shownBikeId = equipment.bikes.at(-1).id;
+        showEquipment(equipment);
+        return true;
+    } catch (error) {
+        showToast(`Could not add the bike: ${error.message}`);
+        return false;
+    }
+}
+
+async function useBike(bike) {
+    try {
+        shownBikeId = bike.id;
+        showEquipment(await postChange("/api/equipment/bikes/use", { id: bike.id }));
+        showToast(`New rides count for ${bike.name}, saved.`);
+    } catch (error) {
+        showToast(`Could not choose the bike: ${error.message}`);
+        loadEquipment(); // back to the bike that is still in use
+    }
+}
+
+async function renameBike(bike, name) {
+    try {
+        showEquipment(await postChange("/api/equipment/bikes/name", { id: bike.id, name }));
+        showToast("Name of the bike saved.");
+    } catch (error) {
+        showToast(`Could not save the name: ${error.message}`);
+        loadEquipment(); // back to the saved name
+    }
+}
+
+// ---------- The chains of the shown bike ----------
+
+/** Adds a chain {name, km, waxed, lastWaxed} to the shown bike; answers whether that worked. */
 async function addChain(chain) {
     try {
-        showEquipment(await postChange("/api/equipment/chains", chain));
+        showEquipment(await postChange("/api/equipment/chains", { bike: shownBike().id, ...chain }));
         return true;
     } catch (error) {
         showToast(`Could not add the chain: ${error.message}`);
@@ -46,15 +107,20 @@ async function useChain(id) {
     }
 }
 
+/** The chains of every bike; another bike may be shown by the time a change is saved. */
+function allChains() {
+    return latestEquipment.bikes.flatMap((bike) => bike.chains);
+}
+
 /**
  * Saves the total km on a chain, the new starting point that later rides are added to. The list is not
  * drawn again, so the cursor stays where it is. Answers the chain as saved, or nothing when that failed.
  */
 async function saveChainKm(chain, km) {
     try {
-        const equipment = await postChange("/api/equipment/chains/km", { id: chain.id, km });
+        latestEquipment = await postChange("/api/equipment/chains/km", { id: chain.id, km });
         showToast(`${chain.name}: ${km || 0} km saved.`);
-        return equipment.chains.find((saved) => saved.id === chain.id);
+        return allChains().find((saved) => saved.id === chain.id);
     } catch (error) {
         showToast(`Could not save the km: ${error.message}`);
         loadEquipment(); // back to the saved km
@@ -64,8 +130,8 @@ async function saveChainKm(chain, km) {
 /** Saves whether a chain is waxed and when it last was; like the km, without drawing the list again. */
 async function saveChainWax(chain, { waxed, lastWaxed }) {
     try {
-        const equipment = await postChange("/api/equipment/chains/wax", { id: chain.id, waxed, lastWaxed });
-        renderSinceWax(equipment.chains); // the km count from the new date
+        latestEquipment = await postChange("/api/equipment/chains/wax", { id: chain.id, waxed, lastWaxed });
+        renderSinceWax(allChains()); // the km count from the new date
         showToast(waxed
             ? `${chain.name}: last waxed ${longDate.format(parseKey(lastWaxed))}, saved.`
             : `${chain.name}: not waxed, saved.`);
@@ -75,10 +141,12 @@ async function saveChainWax(chain, { waxed, lastWaxed }) {
     }
 }
 
+// ---------- Indoor or outdoor ----------
+
 /** Makes rides indoor or outdoor by default from now on. */
 async function setIndoorOutdoorStandard(standard) {
     try {
-        await postChange("/api/equipment/indoor-outdoor", { standard });
+        latestEquipment = await postChange("/api/equipment/indoor-outdoor", { standard });
         showToast(`Rides from now on are ${standard}, saved.`);
     } catch (error) {
         showToast(`Could not save indoor or outdoor: ${error.message}`);

@@ -1,0 +1,18 @@
+<!-- The Bikes panel of the equipment page: bikes.js puts this in the page and adds one button, a copy of the
+     template, per bike. The chains, tyres and wheels further down belong to the bike chosen here. -->
+<h2 id="bikes-title" data-tip="Choose a bike to see its equipment below. New rides count for the bike in use; on a ride's Equipment tab you can choose another one.">Bikes</h2>
+<p class="empty" id="bikes-empty" hidden>No bikes yet. Add one to give it chains, tyres and wheels.</p>
+<div class="bikes" id="bike-choices" role="group" aria-labelledby="bikes-title"></div>
+<div class="bike-details" id="bike-details" hidden>
+    <label class="bike-name">Name <input type="text" id="bike-name" maxlength="60" required autocomplete="off"></label>
+    <button type="button" class="bike-use" id="bike-use">Use for new rides</button>
+    <span class="bike-used" id="bike-used">In use for new rides</span>
+</div>
+<form class="bike-form" id="bike-form" hidden>
+    <input type="text" id="new-bike-name" maxlength="60" required autocomplete="off"
+           aria-label="Name of the new bike" placeholder="e.g. Road bike">
+    <button type="submit">Add bike</button>
+</form>
+<template id="bike-choice">
+    <button type="button" class="bike"><span class="bike-label"></span><span class="bike-badge">In use</span></button>
+</template>
