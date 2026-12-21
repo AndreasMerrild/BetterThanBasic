@@ -2,13 +2,13 @@
 
 // The Chains panel of the equipment page: the chains of the shown bike, choosing the one in use, their total
 // km (the km stated plus the rides with them since, from the server), whether (and when last) they
-// were waxed, and adding one.
+// were waxed, adding one and deleting one.
 
 /**
  * Shows the chains [{id, name, km, kmSince, totalKm, ridden, inUse, waxed, lastWaxed}]. {@code on} holds
  * what to run: {@code use(id)} when another chain is chosen, {@code km(chain, km)} when its total km are
- * changed (answering the saved chain) and
- * {@code wax(chain, {waxed, lastWaxed})} when its waxing is.
+ * changed (answering the saved chain), {@code wax(chain, {waxed, lastWaxed})} when its waxing is, and
+ * {@code delete(chain)} to delete it (after asking).
  */
 function renderChains(chains, on) {
     el("chains-empty").hidden = chains.length > 0;
@@ -35,7 +35,13 @@ function renderChains(chains, on) {
             choice.append(badge);
         }
         const wax = waxFields(chain, chain.name, (answer) => on.wax(chain, answer));
-        row.append(choice, wax.element, chainKm(chain, on.km));
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "chain-delete";
+        remove.textContent = "Delete";
+        remove.setAttribute("aria-label", `Delete ${chain.name}`);
+        remove.addEventListener("click", () => on.delete(chain));
+        row.append(choice, wax.element, chainKm(chain, on.km), remove);
         return row;
     }));
 }

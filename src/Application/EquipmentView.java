@@ -111,6 +111,78 @@ public final class EquipmentView {
         return result;
     }
 
+    /**
+     * What deleting this bike would do, for the athlete to confirm first: {@code {"kind": "bike", "name", "inUse",
+     * "chains": [names of its chains, deleted with it], "rides", "afterwards": [{"name", "rides"}]}}, where
+     * {@code rides} is how many rides were on it, and {@code afterwards} which bike those rides are on after the
+     * deletion ({@code name} null for none), as rides chosen to be on it go back to the bike in use then.
+     */
+    public static Map<String, Object> bikeDeletion(EquipmentStore equipment, String id, List<RideSummary> rides)
+            throws IOException {
+        EquipmentStore after = equipment.withoutBike(id);
+        Bike bike = equipment.bikes().stream().filter(candidate -> candidate.id().equals(id)).findFirst().orElseThrow();
+        Map<String, Integer> afterwards = new LinkedHashMap<>();
+        int count = 0;
+        for (RideSummary ride : rides) {
+            if (ride.start() != null && bike.equals(equipment.bikeOf(ride.start()))) {
+                count++;
+                Bike other = after.bikeOf(ride.start());
+                afterwards.merge(other == null ? null : other.name(), 1, Integer::sum);
+            }
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("kind", "bike");
+        result.put("name", bike.name());
+        result.put("inUse", bike.inUse());
+        result.put("chains", equipment.chainsOf(bike).stream().map(Chain::name).toList());
+        result.put("rides", count);
+        result.put("afterwards", counts(afterwards));
+        return result;
+    }
+
+    /**
+     * What deleting this chain would do, for the athlete to confirm first: {@code {"kind": "chain", "name", "bike"
+     * (the name of its bike), "inUse", "totalKm", "rides", "afterwards": [{"name", "rides"}]}}, where {@code rides}
+     * is how many rides counted for it, and {@code afterwards} which chain those rides count for after the
+     * deletion ({@code name} null for none).
+     */
+    public static Map<String, Object> chainDeletion(EquipmentStore equipment, String id, List<RideSummary> rides)
+            throws IOException {
+        EquipmentStore after = equipment.withoutChain(id);
+        Chain chain = equipment.chains().stream().filter(candidate -> candidate.id().equals(id)).findFirst().orElseThrow();
+        Map<String, Integer> afterwards = new LinkedHashMap<>();
+        int count = 0;
+        for (RideSummary ride : rides) {
+            if (ride.start() != null && chain.equals(equipment.chainOf(ride.start()))) {
+                count++;
+                Chain other = after.chainOf(ride.start());
+                afterwards.merge(other == null ? null : other.name(), 1, Integer::sum);
+            }
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("kind", "chain");
+        result.put("name", chain.name());
+        result.put("bike", equipment.bikes().stream().filter(bike -> bike.id().equals(chain.bike()))
+                .map(Bike::name).findFirst().orElse(null));
+        result.put("inUse", chain.inUse());
+        result.put("totalKm", chain.km() + (double) ridden(chain, equipment, rides, chain.kmSince()).get("km"));
+        result.put("rides", count);
+        result.put("afterwards", counts(afterwards));
+        return result;
+    }
+
+    /** [{"name", "rides"}] from name → number of rides. */
+    private static List<Map<String, Object>> counts(Map<String, Integer> afterwards) {
+        List<Map<String, Object>> list = new ArrayList<>();
+        afterwards.forEach((name, count) -> {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("name", name);
+            map.put("rides", count);
+            list.add(map);
+        });
+        return list;
+    }
+
     private static Map<String, Object> option(String id, String name) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", id);

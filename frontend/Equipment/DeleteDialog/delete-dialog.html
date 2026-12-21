@@ -1,0 +1,13 @@
+<!-- The popup that asks whether a bike or chain should really be deleted, and tells what else the deletion
+     affects: delete-dialog.js puts this in the page and fills it in each time. -->
+<dialog class="delete-dialog" id="delete-dialog" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-effects">
+    <form method="dialog">
+        <h2 id="delete-dialog-title"></h2>
+        <ul class="delete-effects" id="delete-dialog-effects"></ul>
+        <p class="delete-warning">This cannot be undone.</p>
+        <div class="delete-buttons">
+            <button type="submit" value="cancel" class="delete-cancel" autofocus>Cancel</button>
+            <button type="submit" value="delete" class="delete-confirm" id="delete-dialog-confirm">Delete</button>
+        </div>
+    </form>
+</dialog>

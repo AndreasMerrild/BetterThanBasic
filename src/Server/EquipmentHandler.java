@@ -18,12 +18,16 @@ import java.time.LocalDate;
  * {@code POST /api/equipment/bikes?athlete=&name=} adds a bike;
  * {@code POST /api/equipment/bikes/name?athlete=&id=&name=} renames it;
  * {@code POST /api/equipment/bikes/use?athlete=&id=} puts that bike in use instead of the current one, from now;
+ * {@code POST /api/equipment/bikes/delete?athlete=&id=} deletes that bike and its chains;
  * {@code POST /api/equipment/chains?athlete=&bike=&name=&km=&waxed=true|false&lastWaxed=YYYY-MM-DD&tz=} adds
  * a chain to that bike, with the km already on it (empty: 0);
  * {@code POST /api/equipment/chains/use?athlete=&id=} puts that chain in use on its bike, from now;
  * {@code POST /api/equipment/chains/km?athlete=&id=&km=} states the km on that chain now, the new starting point of its total;
  * {@code POST /api/equipment/chains/wax?athlete=&id=&waxed=true|false&lastWaxed=YYYY-MM-DD&tz=} states
  * whether that chain is waxed and when that was last done;
+ * {@code POST /api/equipment/chains/delete?athlete=&id=} deletes that chain;
+ * {@code GET /api/equipment/deletion?athlete=&bike=|chain=} tells what deleting that bike or chain would do, before
+ * it is done (see {@link EquipmentView#bikeDeletion} and {@link EquipmentView#chainDeletion});
  * {@code POST /api/equipment/indoor-outdoor?athlete=&standard=indoor|outdoor} makes rides indoor or outdoor by
  * default from now on.
  * Changes answer with all equipment again.
@@ -38,7 +42,8 @@ final class EquipmentHandler implements HttpHandler {
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         String path = exchange.getRequestURI().getPath();
-        boolean read = Http.isGet(exchange) && path.equals("/api/equipment");
+        boolean read = Http.isGet(exchange)
+                && (path.equals("/api/equipment") || path.equals("/api/equipment/deletion"));
         if (!read && !Http.allowedToWrite(exchange)) {
             return;
         }
@@ -47,6 +52,10 @@ final class EquipmentHandler implements HttpHandler {
             return;
         }
         EquipmentStore equipment = athlete.equipment();
+        if (path.equals("/api/equipment/deletion")) {
+            sendDeletion(exchange, athlete, equipment);
+            return;
+        }
         try {
             if (path.equals("/api/equipment/bikes")) {
                 equipment.addBike(Http.query(exchange, "name"));
@@ -54,6 +63,8 @@ final class EquipmentHandler implements HttpHandler {
                 equipment.renameBike(Http.query(exchange, "id"), Http.query(exchange, "name"));
             } else if (path.equals("/api/equipment/bikes/use")) {
                 equipment.useBike(Http.query(exchange, "id"), System.currentTimeMillis());
+            } else if (path.equals("/api/equipment/bikes/delete")) {
+                equipment.deleteBike(Http.query(exchange, "id"));
             } else if (path.equals("/api/equipment/chains")) {
                 equipment.addChain(Http.query(exchange, "bike"), Http.query(exchange, "name"),
                         EquipmentStore.parseKm(Http.query(exchange, "km")), waxed(exchange), lastWaxed(exchange),
@@ -65,6 +76,8 @@ final class EquipmentHandler implements HttpHandler {
                         System.currentTimeMillis());
             } else if (path.equals("/api/equipment/chains/wax")) {
                 equipment.setChainWax(Http.query(exchange, "id"), waxed(exchange), lastWaxed(exchange));
+            } else if (path.equals("/api/equipment/chains/delete")) {
+                equipment.deleteChain(Http.query(exchange, "id"));
             } else if (path.equals("/api/equipment/indoor-outdoor")) {
                 equipment.setIndoorOutdoorStandard(Http.query(exchange, "standard"), System.currentTimeMillis());
             } else if (!read) {
@@ -76,6 +89,19 @@ final class EquipmentHandler implements HttpHandler {
             return;
         }
         Http.sendJson(exchange, 200, EquipmentView.of(equipment, athlete.rides(), Http.zone(exchange)));
+    }
+
+    /** Sends what deleting {@code ?bike=} or {@code ?chain=} would do (see {@link EquipmentView#bikeDeletion}). */
+    private static void sendDeletion(HttpExchange exchange, Athlete athlete, EquipmentStore equipment)
+            throws IOException {
+        String bike = Http.query(exchange, "bike");
+        try {
+            Http.sendJson(exchange, 200, bike != null
+                    ? EquipmentView.bikeDeletion(equipment, bike, athlete.rides())
+                    : EquipmentView.chainDeletion(equipment, Http.query(exchange, "chain"), athlete.rides()));
+        } catch (IllegalArgumentException exception) {
+            Http.sendError(exchange, 400, exception.getMessage());
+        }
     }
 
     private static boolean waxed(HttpExchange exchange) {

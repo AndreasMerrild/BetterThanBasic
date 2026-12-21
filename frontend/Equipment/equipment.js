@@ -3,7 +3,8 @@
 // Equipment page: the athlete's equipment from /api/equipment, grouped by bike (see Bikes/). Only the equipment
 // of the bike chosen there is shown: its chains can be added and chosen, with their total km and last waxing
 // (see Chains/), and each waxed chain shows its km since that waxing (see SinceWax/); tyres and wheels are still
-// empty. Whether rides are indoor or outdoor by default (see IndoorOutdoor/) does not depend on the bike.
+// empty. Bikes and chains can be deleted after a popup tells what that does (see DeleteDialog/).
+// Whether rides are indoor or outdoor by default (see IndoorOutdoor/) does not depend on the bike.
 
 /** The equipment as the server last sent it. */
 let latestEquipment = null;
@@ -19,11 +20,12 @@ function shownBike() {
 function showEquipment(equipment) {
     latestEquipment = equipment;
     const bike = shownBike();
-    renderBikes(equipment.bikes, bike, { show: showBike, use: useBike, rename: renameBike, add: addBike });
+    renderBikes(equipment.bikes, bike,
+        { show: showBike, use: useBike, rename: renameBike, add: addBike, delete: deleteBike });
     el("bike-equipment").hidden = !bike;
     el("bike-heading-name").textContent = bike ? bike.name : ""; // typed by the user, so only as text
     const chains = bike ? bike.chains : [];
-    renderChains(chains, { use: useChain, km: saveChainKm, wax: saveChainWax });
+    renderChains(chains, { use: useChain, km: saveChainKm, wax: saveChainWax, delete: deleteChain });
     renderSinceWax(chains);
     renderIndoorOutdoor(equipment.indoorOutdoor, setIndoorOutdoorStandard);
 }
@@ -84,6 +86,20 @@ async function renameBike(bike, name) {
     }
 }
 
+/** Deletes a bike with its chains, after showing what that does and asking. */
+async function deleteBike(bike) {
+    try {
+        if (!(await confirmDeletion(await apiGet("/api/equipment/deletion", { bike: bike.id })))) return;
+        const equipment = await postChange("/api/equipment/bikes/delete", { id: bike.id });
+        if (shownBikeId === bike.id) shownBikeId = null; // show the bike in use instead
+        showEquipment(equipment);
+        showToast(`${bike.name} deleted.`);
+    } catch (error) {
+        showToast(`Could not delete the bike: ${error.message}`);
+        loadEquipment();
+    }
+}
+
 // ---------- The chains of the shown bike ----------
 
 /** Adds a chain {name, km, waxed, lastWaxed} to the shown bike; answers whether that worked. */
@@ -138,6 +154,18 @@ async function saveChainWax(chain, { waxed, lastWaxed }) {
     } catch (error) {
         showToast(`Could not save the waxing: ${error.message}`);
         loadEquipment(); // back to the saved waxing
+    }
+}
+
+/** Deletes a chain, after showing what that does and asking. */
+async function deleteChain(chain) {
+    try {
+        if (!(await confirmDeletion(await apiGet("/api/equipment/deletion", { chain: chain.id })))) return;
+        showEquipment(await postChange("/api/equipment/chains/delete", { id: chain.id }));
+        showToast(`${chain.name} deleted.`);
+    } catch (error) {
+        showToast(`Could not delete the chain: ${error.message}`);
+        loadEquipment();
     }
 }
 

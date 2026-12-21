@@ -157,7 +157,7 @@ delete them.
   | `frontend/Home` | the home page, the start page; empty for now |
   | `frontend/Calendar` | the calendar page; `WeekSummary/` (the week's totals, CTL, ATL and TSB), `WorkoutCard/` (one training), `LoadChart/` (the collapsible weekly TSS / TSB / CTL chart at the bottom, from `/api/training-load`) |
   | `frontend/Dashboard` | the dashboard page; `PeriodPicker/`, `Tiles/`, `PowerCurve/`, `BestNumbers/`, `PowerZones/`, `TrainingLoad/` (today's CTL, ATL and TSB with their week trend) |
-  | `frontend/Equipment` | the equipment page; `Bikes/` (add, name and choose bikes: only the equipment of the bike shown there is listed), `Chains/` (add chains to that bike, their total km (the km stated plus the rides with them since, as worked out by the backend), their last waxing, and choose the one in use), `SinceWax/` (km since the last waxing in each chain's row, as worked out by the backend), `IndoorOutdoor/` (whether rides are indoor or outdoor by default from now on); tyres and wheels are empty for now |
+  | `frontend/Equipment` | the equipment page; `Bikes/` (add, name, choose and delete bikes: only the equipment of the bike shown there is listed), `Chains/` (add chains to that bike, their total km (the km stated plus the rides with them since, as worked out by the backend), their last waxing, and choose the one in use), `SinceWax/` (km since the last waxing in each chain's row, as worked out by the backend), `IndoorOutdoor/` (whether rides are indoor or outdoor by default from now on), `DeleteDialog/` (the popup that asks before a bike or chain is deleted, and tells what else that affects); tyres and wheels are empty for now |
   | `frontend/Ride` | the ride page; `Stats/` (tiles above the tabs), one folder per tab: `Summary/` (with `Notes/`, `DistanceEditor/`, `WPrimeBalance/`, `BestPower/`), `Graphs/`, `Laps/` (with `LapGraph/`), `Equipment/` (choose the chain of the ride, with `Bike/` for the bike and `IndoorOutdoor/` for indoor or outdoor), and `Charts/` for drawing shared by the tabs |
 
   `frontend/index.html` only forwards to `Home/home.html` (or to the calendar for old `#YYYY-MM-DD`
@@ -198,6 +198,9 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `POST /api/equipment/bikes?name=` | add a bike |
 | `POST /api/equipment/bikes/name?id=&name=` | rename a bike |
 | `POST /api/equipment/bikes/use?id=` | put a bike in use instead of the current one, from now |
+| `POST /api/equipment/bikes/delete?id=` | delete a bike with its chains; rides chosen to be on it go back to automatic |
+| `POST /api/equipment/chains/delete?id=` | delete a chain; rides chosen to be ridden with it go back to automatic |
+| `GET /api/equipment/deletion?bike=\|chain=` | what deleting that bike or chain would do (its chains, whether it is in use, which rides lose it), shown before deleting |
 | `POST /api/equipment/chains?bike=&name=&km=&waxed=&lastWaxed=` | add a chain to a bike, with the km already on it; `waxed=true` needs `lastWaxed=YYYY-MM-DD` |
 | `POST /api/equipment/chains/use?id=` | put a chain in use on its bike instead of the current one, from now |
 | `POST /api/equipment/chains/km?id=&km=` | state the total km on a chain now, the new starting point that later rides are added to |

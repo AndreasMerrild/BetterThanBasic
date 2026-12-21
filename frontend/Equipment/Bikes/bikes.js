@@ -9,7 +9,8 @@ const bikesReady = loadPart("bikes", "Bikes/bikes.html");
 /**
  * Shows the bikes [{id, name, inUse}] with {@code shown} (one of them, or undefined without bikes) chosen.
  * {@code on} holds what to run: {@code show(id)} when another bike is chosen, {@code use(bike)} to put the
- * shown one in use, {@code rename(bike, name)} when its name is changed and {@code add(name)}, which answers
+ * shown one in use, {@code rename(bike, name)} when its name is changed, {@code delete(bike)} to delete it
+ * (after asking) and {@code add(name)}, which answers
  * whether the bike was added.
  */
 async function renderBikes(bikes, shown, on) {
@@ -42,6 +43,7 @@ async function renderBikes(bikes, shown, on) {
         el("bike-use").hidden = shown.inUse;
         el("bike-used").hidden = !shown.inUse;
         el("bike-use").onclick = () => on.use(shown);
+        el("bike-delete").onclick = () => on.delete(shown);
     }
 
     el("bike-form").hidden = false; // it works from here on

@@ -82,9 +82,17 @@ public final class EquipmentStore {
     private final Path file;
     /** Null until the file is read. */
     private State state;
+    /** A copy that shows what a change would do, see {@link #withoutBike}; it is never saved. */
+    private final boolean preview;
 
     public EquipmentStore(Path file) {
+        this(file, null, false);
+    }
+
+    private EquipmentStore(Path file, State state, boolean preview) {
         this.file = file;
+        this.state = state;
+        this.preview = preview;
     }
 
     private State state() throws IOException {
@@ -122,6 +130,26 @@ public final class EquipmentStore {
     public void useBike(String id, long now) throws IOException {
         requireBike(id);
         save(state().withBikes(bikes().stream().map(bike -> bike.withInUse(bike.id().equals(id), now)).toList()));
+    }
+
+    /**
+     * Deletes a bike with all its chains. The rides stay; the ones chosen to be on it, or on one of its chains,
+     * go back to automatic. When it was the bike in use, new rides have no bike until another is put in use.
+     */
+    public void deleteBike(String id) throws IOException {
+        save(withoutBike(id).state());
+    }
+
+    /** What the equipment would be without this bike (see {@link #deleteBike}), as an unsaved copy. */
+    public EquipmentStore withoutBike(String id) throws IOException {
+        requireBike(id);
+        List<String> itsChains = chains().stream().filter(chain -> chain.bike().equals(id)).map(Chain::id).toList();
+        State current = state();
+        return new EquipmentStore(file, new State(
+                current.bikes().stream().filter(bike -> !bike.id().equals(id)).toList(),
+                current.chains().stream().filter(chain -> !chain.bike().equals(id)).toList(),
+                withoutChoices(current.rideBikes(), List.of(id)), withoutChoices(current.rideChains(), itsChains),
+                current.indoorOutdoor(), current.rideIndoorOutdoor()), true);
     }
 
     // ---- Chains ----
@@ -175,6 +203,30 @@ public final class EquipmentStore {
         requireChain(id);
         save(state().withChains(chains().stream()
                 .map(chain -> chain.id().equals(id) ? change.apply(chain) : chain).toList()));
+    }
+
+    /**
+     * Deletes a chain. The rides stay; the ones chosen to be ridden with it go back to automatic. When it was the
+     * chain in use on its bike, new rides there have no chain until another is put in use.
+     */
+    public void deleteChain(String id) throws IOException {
+        save(withoutChain(id).state());
+    }
+
+    /** What the equipment would be without this chain (see {@link #deleteChain}), as an unsaved copy. */
+    public EquipmentStore withoutChain(String id) throws IOException {
+        requireChain(id);
+        State current = state();
+        return new EquipmentStore(file, current.withChains(current.chains().stream()
+                .filter(chain -> !chain.id().equals(id)).toList())
+                .withRideChains(withoutChoices(current.rideChains(), List.of(id))), true);
+    }
+
+    /** A copy of the choices per ride without those of the deleted {@code ids}; those rides are automatic again. */
+    private static Map<Long, String> withoutChoices(Map<Long, String> choices, List<String> ids) {
+        Map<Long, String> changed = new TreeMap<>(choices);
+        changed.values().removeIf(ids::contains);
+        return changed;
     }
 
     // ---- The bike of a ride ----
@@ -358,6 +410,9 @@ public final class EquipmentStore {
 
     /** Writes a new file first and then swaps it in, so a crash halfway never leaves a broken file. */
     private void save(State changed) throws IOException {
+        if (preview) {
+            throw new IllegalStateException("A preview of a change is never saved");
+        }
         Path folder = file.toAbsolutePath().getParent();
         Files.createDirectories(folder);
         Path temporary = folder.resolve(file.getFileName() + ".tmp");

@@ -30,6 +30,6 @@ async function renderSinceWax(chains) {
         } else {
             part.classList.add("since-wax-none"); // an empty space, so the rows still line up
         }
-        row.append(part);
+        row.querySelector(".chain-km").after(part); // right after the km
     }
 }

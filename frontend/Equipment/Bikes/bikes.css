@@ -46,10 +46,12 @@
 .bike-use, .bike-form button { font: inherit; border-radius: 3px; padding: 4px 14px; }
 .bike-use { background: #fff; border: 1px solid var(--line); color: var(--ink); }
 .bike-use:hover { background: #f4f4f4; }
+.bike-delete { margin-left: auto; background: #fff; border: 1px solid var(--line); border-radius: 3px; padding: 4px 14px; color: var(--red-dark); }
+.bike-delete:hover { background: #fdecef; border-color: var(--red); }
 .bike-form button { background: var(--red); border: 1px solid var(--red); color: #fff; }
 .bike-form button:hover { background: var(--red-dark); }
 .bike-form button:disabled { opacity: .6; cursor: default; }
-.bike:focus-visible, .bike-use:focus-visible, .bike-name input:focus-visible, .bike-form input:focus-visible {
+.bike:focus-visible, .bike-use:focus-visible, .bike-delete:focus-visible, .bike-name input:focus-visible, .bike-form input:focus-visible {
     outline: 2px solid var(--red);
     outline-offset: 1px;
 }

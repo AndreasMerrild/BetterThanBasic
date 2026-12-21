@@ -47,3 +47,15 @@
 }
 .chain-form button:hover { background: var(--red-dark); }
 .chain-form button:disabled { opacity: .6; cursor: default; }
+
+.chain-delete {
+    margin-left: auto;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    padding: 3px 10px;
+    font-size: 13px;
+    color: var(--muted);
+}
+.chain-delete:hover { color: var(--red-dark); border-color: var(--red); background: #fdecef; }
+.chain-delete:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; color: var(--red-dark); }
