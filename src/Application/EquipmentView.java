@@ -34,6 +34,7 @@ public final class EquipmentView {
      * <ul>
      *   <li>{@code ridden}: {@code {"km", "rides"}} of the rides with it since its km were stated (kmSince);</li>
      *   <li>{@code totalKm}: the stated km plus those, the distance on it now;</li>
+     *   <li>a wheelset leaves out indoor rides, see {@link EquipmentStore#countsForWheels};</li>
      *   <li>for a chain also {@code sinceWax}: {@code {"km", "rides"}} of the rides with it from the day of its
      *   last waxing (that day included), or null for a chain that is not waxed.</li>
      * </ul>
@@ -55,7 +56,7 @@ public final class EquipmentView {
             }
             List<Map<String, Object>> wheelMaps = new ArrayList<>();
             for (Wheel wheel : equipment.wheelsOf(bike)) {
-                wheelMaps.add(partMap(wheel, equipment::wheelOf, rides));
+                wheelMaps.add(partMap(wheel, equipment::wheelCountedFor, rides)); // not the indoor rides
             }
             Map<String, Object> map = bike.toMap();
             map.put("chains", chainMaps);
@@ -86,7 +87,8 @@ public final class EquipmentView {
      *   "auto" stands for, and {@code name} that of the ride's bike (both null when there is none);</li>
      *   <li>{@code chain} and {@code wheel}: {@code {"choice", "automatic", "chains"|"wheels": [{id, name}]}}, where
      *   {@code choice} is the id of a chain (wheelset), "none" or "auto", {@code automatic} the name of the one in
-     *   use on the ride's bike when the ride started (null for none), and the list only those of the ride's bike;</li>
+     *   use on the ride's bike when the ride started (null for none), and the list only those of the ride's bike;
+     *   the wheelset also has {@code counts}: false for an indoor ride, whose km do not count for any wheelset</li>
      *   <li>{@code indoorOutdoor}: {@code {"choice", "automatic"}}, where {@code choice} is "indoor", "outdoor" or
      *   "auto", and {@code automatic} the standard when the ride started.</li>
      * </ul>
@@ -112,8 +114,10 @@ public final class EquipmentView {
         result.put("bike", bike);
         result.put("chain", partChoice("chains", equipment.rideChainChoice(ride.id()),
                 equipment.automaticChainOf(ride.id()), ridden == null ? List.of() : equipment.chainsOf(ridden)));
-        result.put("wheel", partChoice("wheels", equipment.rideWheelChoice(ride.id()),
-                equipment.automaticWheelOf(ride.id()), ridden == null ? List.of() : equipment.wheelsOf(ridden)));
+        Map<String, Object> wheel = partChoice("wheels", equipment.rideWheelChoice(ride.id()),
+                equipment.automaticWheelOf(ride.id()), ridden == null ? List.of() : equipment.wheelsOf(ridden));
+        wheel.put("counts", equipment.countsForWheels(ride.id()));
+        result.put("wheel", wheel);
         result.put("indoorOutdoor", indoorOutdoor);
         return result;
     }
@@ -170,12 +174,15 @@ public final class EquipmentView {
         return partDeletion("chain", chain, equipment, equipment::chainOf, after::chainOf, rides);
     }
 
-    /** What deleting this wheelset would do, like {@link #chainDeletion}, with {@code "kind": "wheelset"}. */
+    /**
+     * What deleting this wheelset would do, like {@link #chainDeletion}, with {@code "kind": "wheelset"}; only
+     * outdoor rides counted for it.
+     */
     public static Map<String, Object> wheelDeletion(EquipmentStore equipment, String id, List<RideSummary> rides)
             throws IOException {
         EquipmentStore after = equipment.withoutWheel(id);
         Wheel wheel = equipment.wheels().stream().filter(candidate -> candidate.id().equals(id)).findFirst().orElseThrow();
-        return partDeletion("wheelset", wheel, equipment, equipment::wheelOf, after::wheelOf, rides);
+        return partDeletion("wheelset", wheel, equipment, equipment::wheelCountedFor, after::wheelCountedFor, rides);
     }
 
     private static Map<String, Object> partDeletion(String kind, BikePart<?> part, EquipmentStore equipment,

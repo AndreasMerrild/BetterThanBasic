@@ -302,6 +302,19 @@ public final class EquipmentStore {
         return partOf(WHEELS, rideStart);
     }
 
+    /**
+     * Whether the ride adds its km to its wheelset: an indoor ride does not, as on a trainer the wheels do not roll
+     * on the road. Its chain still counts every ride.
+     */
+    public boolean countsForWheels(long rideStart) throws IOException {
+        return !IndoorOutdoor.INDOOR.equals(indoorOutdoorOf(rideStart));
+    }
+
+    /** The wheelset the ride's km count for: the one it was ridden with, but none for an indoor ride. */
+    public Wheel wheelCountedFor(long rideStart) throws IOException {
+        return countsForWheels(rideStart) ? wheelOf(rideStart) : null;
+    }
+
     /** The wheelset in use on the ride's bike when it started, whatever the athlete chose for it; null for none. */
     public Wheel automaticWheelOf(long rideStart) throws IOException {
         return automaticPartOf(WHEELS, rideStart);

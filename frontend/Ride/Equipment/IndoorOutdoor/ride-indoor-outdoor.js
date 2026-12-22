@@ -18,6 +18,7 @@ async function chooseRideIndoorOutdoor(choice) {
     try {
         const equipment = await apiPost(rideApiPath("/equipment"), { athlete: currentAthleteId(), indoorOutdoor: choice });
         const { automatic } = equipment.indoorOutdoor;
+        renderRideWheel(equipment); // indoor rides do not count for the wheelset
         showToast(choice === "auto"
             ? `This ride: ${INDOOR_OUTDOOR_NAMES[automatic].toLowerCase()} (automatic), saved.`
             : `This ride: ${INDOOR_OUTDOOR_NAMES[choice].toLowerCase()}, saved.`);

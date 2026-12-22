@@ -56,7 +56,7 @@
 - Add groups of equipment to the user interface. (Wheels, Tyres, Chains, inside or outside, etc.)
   - [Done] bikes
   - [Done] chains
-  - wheels
+  - [Done] wheels
   - tyres
   - [Done] inside or outside
 - [Done] Add a way to show equipment kms and time used in a new dashboard called "Equipment info"
