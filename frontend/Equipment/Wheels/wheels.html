@@ -1,0 +1,12 @@
+<!-- The Wheels panel of the equipment page: the wheelsets of the bike chosen in Bikes/. wheels.js puts this in
+     the page and adds one row per wheelset. -->
+<h2 id="wheels-title" data-tip="Wheelsets, front and rear together. The km are the total: what you typed plus the rides with the wheelset since. A ride counts for the wheelset in use on its bike, or the one chosen on the ride.">Wheels</h2>
+<p class="empty" id="wheels-empty" hidden>No wheelsets yet.</p>
+<div class="wheels" id="wheels" role="radiogroup" aria-label="Wheelset in use"></div>
+<form class="wheel-form" id="wheel-form" hidden>
+    <input type="text" id="wheel-name" maxlength="60" required autocomplete="off"
+           aria-label="Name of the new wheelset" placeholder="e.g. Race wheels">
+    <label class="chain-km"><input type="number" id="wheel-start-km" min="0" max="100000" step="any"
+           aria-label="Km already on the new wheelset" title="Km already on the wheelset" placeholder="0">km already on them</label>
+    <button type="submit">Add wheelset</button>
+</form>

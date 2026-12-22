@@ -1,5 +1,5 @@
 <!-- The Equipment pane of the ride page: ride-equipment.js puts this in the page and fills the chain
-     dropdown with one option per chain of the ride's bike. -->
+     dropdown with one option per chain of the ride's bike; the bike and wheelset have their own folders. -->
 <!-- Filled by Bike/ride-bike.js -->
 <div class="ride-bike" id="ride-bike"></div>
 <div class="ride-bike-part" id="ride-chain-part" hidden>
@@ -7,5 +7,7 @@
     <p class="ride-equipment-note" id="ride-chain-empty" hidden>No chains on this bike yet. Add them on the <a href="../Equipment/equipment.html">Equipment page</a>.</p>
     <select class="ride-select" id="ride-chains" aria-labelledby="ride-chain-title" hidden></select>
 </div>
+<!-- Filled by Wheel/ride-wheel.js -->
+<div class="ride-bike-part ride-wheel" id="ride-wheel" hidden></div>
 <!-- Filled by IndoorOutdoor/ride-indoor-outdoor.js -->
 <div class="ride-indoor-outdoor" id="ride-indoor-outdoor"></div>

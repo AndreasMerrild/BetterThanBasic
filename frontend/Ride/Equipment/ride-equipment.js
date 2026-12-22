@@ -1,8 +1,9 @@
 "use strict";
 
 // The Equipment pane of the ride page: which bike the ride was ridden on (see Bike/), which of that bike's
-// chains, and whether it was indoor or outdoor (see IndoorOutdoor/), each in a dropdown. The server knows which
-// chain was in use on the bike when the ride started ("auto"); another one, or none, can be chosen here instead.
+// chains and wheelsets (see Wheel/), and whether it was indoor or outdoor (see IndoorOutdoor/), each in a
+// dropdown. The server knows which chain was in use on the bike when the ride started ("auto"); another one, or
+// none, can be chosen here instead.
 
 /** Fills a dropdown with [{value, text}] and selects {@code chosen}. Texts typed by the user go in as text only. */
 function fillRideSelect(select, options, chosen) {
@@ -34,6 +35,7 @@ async function loadRideEquipment() {
         await loadPart("pane-equipment", "Equipment/ride-equipment.html");
         const equipment = await apiGet(rideApiPath("/equipment"));
         renderRideChain(equipment);
+        await renderRideWheel(equipment);
         await renderRideBike(equipment.bike);
         await renderRideIndoorOutdoor(equipment.indoorOutdoor);
     } catch (error) {

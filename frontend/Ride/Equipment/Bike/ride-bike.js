@@ -1,8 +1,8 @@
 "use strict";
 
 // The bike of the ride, in the Equipment pane of the ride page. The server knows which bike was in use when
-// the ride started ("auto"); another one can be chosen here instead, and then the chains to choose from are
-// those of that bike.
+// the ride started ("auto"); another one can be chosen here instead, and then the chains and wheelsets to
+// choose from are those of that bike.
 
 /** Shows what can be chosen: {choice, automatic, bikes: [{id, name}]}, as the server sends it. */
 async function renderRideBike({ choice, automatic, bikes }) {
@@ -20,7 +20,8 @@ async function renderRideBike({ choice, automatic, bikes }) {
 async function chooseRideBike(id, name) {
     try {
         const equipment = await apiPost(rideApiPath("/equipment"), { athlete: currentAthleteId(), bike: id });
-        renderRideChain(equipment); // the chains of this bike
+        renderRideChain(equipment); // the chains and wheelsets of this bike
+        await renderRideWheel(equipment);
         showToast(`Bike of this ride: ${name}, saved.`);
     } catch (error) {
         showToast(`Could not save the bike: ${error.message}`);

@@ -1,0 +1,44 @@
+/* The Wheels panel of the equipment page (wheels.html, wheels.js). The km field is the one the chains have
+   (.chain-km in ../Chains/chains.css). */
+
+.wheels { margin-top: 8px; max-width: 960px; }
+.wheel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 4px; border-bottom: 1px solid #efefef; }
+.wheel:hover { background: #fafafa; }
+.wheel-choice { flex: 1 1 180px; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 4px 0; cursor: pointer; }
+.wheel-choice input { accent-color: var(--red); margin: 0; flex-shrink: 0; }
+.wheel-choice input:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+.wheel-name { min-width: 0; overflow-wrap: anywhere; }
+.wheel-badge {
+    margin-left: auto;
+    flex-shrink: 0;
+    background: var(--red);
+    color: #fff;
+    border-radius: 3px;
+    padding: 1px 8px;
+    font-size: 12px;
+}
+.wheel-delete {
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    padding: 3px 10px;
+    font-size: 13px;
+    color: var(--muted);
+}
+.wheel-delete:hover { color: var(--red-dark); border-color: var(--red); background: #fdecef; }
+.wheel-delete:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; color: var(--red-dark); }
+
+.wheel-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; max-width: 760px; }
+.wheel-form[hidden] { display: none; }
+.wheel-form input[type="text"] {
+    flex: 1 1 140px;
+    min-width: 0;
+    font: inherit;
+    padding: 4px 6px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+}
+.wheel-form input:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+.wheel-form button { background: var(--red); border: 1px solid var(--red); border-radius: 3px; padding: 4px 14px; color: #fff; }
+.wheel-form button:hover { background: var(--red-dark); }
+.wheel-form button:disabled { opacity: .6; cursor: default; }

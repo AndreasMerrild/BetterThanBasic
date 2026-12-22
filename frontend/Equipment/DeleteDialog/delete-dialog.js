@@ -1,6 +1,6 @@
 "use strict";
 
-// The popup that asks whether a bike or chain should really be deleted. The server works out what the
+// The popup that asks whether a bike, chain or wheelset should really be deleted. The server works out what the
 // deletion would do (/api/equipment/deletion); this turns those numbers into sentences and asks.
 
 /** Puts delete-dialog.html in the page, once. */
@@ -30,14 +30,23 @@ function ridesAfterwards(kind, afterwards) {
 function deletionEffects(deletion) {
     const effects = [];
     if (deletion.kind === "bike") {
-        effects.push(deletion.chains.length === 0 ? "It has no chains."
-            : `Its ${deletion.chains.length === 1 ? "chain" : "chains"} ${nameList(deletion.chains)} `
-              + `${deletion.chains.length === 1 ? "is" : "are"} deleted too, with their km and waxing.`);
+        const { chains, wheels } = deletion;
+        if (chains.length + wheels.length === 0) effects.push("It has no chains or wheelsets.");
+        if (chains.length > 0) {
+            effects.push(chains.length === 1 ? `Its chain ${chains[0]} is deleted too, with its km and waxing.`
+                : `Its chains ${nameList(chains)} are deleted too, with their km and waxing.`);
+        }
+        if (wheels.length > 0) {
+            effects.push(wheels.length === 1 ? `Its wheelset ${wheels[0]} is deleted too, with its km.`
+                : `Its wheelsets ${nameList(wheels)} are deleted too, with their km.`);
+        }
         if (deletion.inUse) effects.push("It is the bike in use: new rides will have no bike until you put another one in use.");
     } else {
-        effects.push(`Its ${Math.round(deletion.totalKm * 10) / 10} km and its waxing are deleted.`);
+        const km = Math.round(deletion.totalKm * 10) / 10;
+        effects.push(deletion.kind === "chain" ? `Its ${km} km and its waxing are deleted.` : `Its ${km} km are deleted.`);
         if (deletion.inUse) {
-            effects.push(`It is the chain in use on ${deletion.bike}: new rides there will have no chain until you put another one in use.`);
+            effects.push(`It is the ${deletion.kind} in use on ${deletion.bike}: new rides there will have no ${deletion.kind} `
+                + "until you put another one in use.");
         }
     }
     effects.push(deletion.rides === 0 ? `No rides counted for it.`
@@ -46,10 +55,20 @@ function deletionEffects(deletion) {
     return effects;
 }
 
-/** Asks whether to delete, telling what {@code deletion} (from the server) does; answers true for Delete. */
+/** Counts the questions asked, so an answer always belongs to the question it was given for. */
+let deletionQuestions = 0;
+
+/**
+ * Asks whether to delete, telling what {@code deletion} (from the server) does; answers true for Delete. The
+ * browser tells that the popup closed a moment later: when another question was asked meanwhile, that late
+ * message must not count as an answer to it, nor give this question the other one's answer.
+ */
 async function confirmDeletion(deletion) {
     await deleteDialogReady;
     const dialog = el("delete-dialog");
+    if (dialog.open) dialog.close("cancel"); // an earlier question that is still open is not answered with Delete
+    const question = String(++deletionQuestions);
+    dialog.dataset.question = question;
     el("delete-dialog-title").textContent = `Delete the ${deletion.kind} ${deletion.name}?`; // only as text
     el("delete-dialog-effects").replaceChildren(...deletionEffects(deletion).map((effect) => {
         const item = document.createElement("li");
@@ -60,6 +79,15 @@ async function confirmDeletion(deletion) {
     dialog.returnValue = "";
     dialog.showModal();
     return new Promise((resolve) => {
-        dialog.addEventListener("close", () => resolve(dialog.returnValue === "delete"), { once: true });
+        const closed = () => {
+            if (dialog.dataset.question !== question) { // another question was asked since: this one was not answered
+                dialog.removeEventListener("close", closed);
+                resolve(false);
+            } else if (!dialog.open) { // not the late message of an earlier question, as this one is still open
+                dialog.removeEventListener("close", closed);
+                resolve(dialog.returnValue === "delete");
+            }
+        };
+        dialog.addEventListener("close", closed);
     });
 }

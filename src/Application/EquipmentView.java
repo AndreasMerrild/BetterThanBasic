@@ -1,8 +1,10 @@
 package Application;
 
 import Equipment.Bike;
+import Equipment.BikePart;
 import Equipment.Chain;
 import Equipment.EquipmentStore;
+import Equipment.Wheel;
 
 import java.io.IOException;
 import java.time.ZoneId;
@@ -12,24 +14,30 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The equipment page (the athlete's bikes, each with its chains, their total km and how far each waxed one was
- * ridden since its last waxing, and whether rides are indoor or outdoor by default) and the equipment of a
- * single ride.
+ * The equipment page (the athlete's bikes, each with its chains and wheelsets, their total km and how far each
+ * waxed chain was ridden since its last waxing, and whether rides are indoor or outdoor by default) and the
+ * equipment of a single ride.
  */
 public final class EquipmentView {
     private EquipmentView() {
     }
 
+    /** Which part of a kind (chain, wheelset) a ride was ridden with, in some version of the equipment. */
+    @FunctionalInterface
+    private interface PartOfRide {
+        BikePart<?> at(long rideStart) throws IOException;
+    }
+
     /**
-     * {@code {"bikes": [{id, name, inUse, periods, "chains": [...]}], "indoorOutdoor": {"standard": "indoor"|"outdoor"}}}:
-     * each bike with the chains that belong to it, and each chain with
+     * {@code {"bikes": [{id, name, inUse, periods, "chains": [...], "wheels": [...]}], "indoorOutdoor":
+     * {"standard": "indoor"|"outdoor"}}}: each bike with the chains and wheelsets that belong to it, each with
      * <ul>
      *   <li>{@code ridden}: {@code {"km", "rides"}} of the rides with it since its km were stated (kmSince);</li>
-     *   <li>{@code totalKm}: the stated km plus those, the distance on the chain now;</li>
-     *   <li>{@code sinceWax}: {@code {"km", "rides"}} of the rides with it from the day of its last waxing (that
-     *   day included), or null for a chain that is not waxed.</li>
+     *   <li>{@code totalKm}: the stated km plus those, the distance on it now;</li>
+     *   <li>for a chain also {@code sinceWax}: {@code {"km", "rides"}} of the rides with it from the day of its
+     *   last waxing (that day included), or null for a chain that is not waxed.</li>
      * </ul>
-     * A ride counts for the chain chosen for it, otherwise for the one in use on the ride's bike when it started.
+     * A ride counts for the part chosen for it, otherwise for the one in use on the ride's bike when it started.
      *
      * @param rides all rides of the athlete
      * @param zone  the viewer's time zone, which decides when the day of waxing starts
@@ -40,10 +48,18 @@ public final class EquipmentView {
         for (Bike bike : equipment.bikes()) {
             List<Map<String, Object>> chainMaps = new ArrayList<>();
             for (Chain chain : equipment.chainsOf(bike)) {
-                chainMaps.add(chainMap(chain, equipment, rides, zone));
+                Map<String, Object> map = partMap(chain, equipment::chainOf, rides);
+                map.put("sinceWax", chain.waxed() ? ridden(chain, equipment::chainOf, rides,
+                        chain.lastWaxed().atStartOfDay(zone).toInstant().toEpochMilli()) : null);
+                chainMaps.add(map);
+            }
+            List<Map<String, Object>> wheelMaps = new ArrayList<>();
+            for (Wheel wheel : equipment.wheelsOf(bike)) {
+                wheelMaps.add(partMap(wheel, equipment::wheelOf, rides));
             }
             Map<String, Object> map = bike.toMap();
             map.put("chains", chainMaps);
+            map.put("wheels", wheelMaps);
             bikeMaps.add(map);
         }
         Map<String, Object> result = new LinkedHashMap<>();
@@ -52,15 +68,13 @@ public final class EquipmentView {
         return result;
     }
 
-    private static Map<String, Object> chainMap(Chain chain, EquipmentStore equipment, List<RideSummary> rides,
-                                                ZoneId zone) throws IOException {
-        Map<String, Object> ridden = ridden(chain, equipment, rides, chain.kmSince());
-        Map<String, Object> map = chain.toMap();
+    /** The part with its {@code ridden} and {@code totalKm}. */
+    private static Map<String, Object> partMap(BikePart<?> part, PartOfRide partOf, List<RideSummary> rides)
+            throws IOException {
+        Map<String, Object> ridden = ridden(part, partOf, rides, part.kmSince());
+        Map<String, Object> map = part.toMap();
         map.put("ridden", ridden);
-        map.put("totalKm", chain.km() + (double) ridden.get("km"));
-        map.put("sinceWax", chain.waxed()
-                ? ridden(chain, equipment, rides, chain.lastWaxed().atStartOfDay(zone).toInstant().toEpochMilli())
-                : null);
+        map.put("totalKm", part.km() + (double) ridden.get("km"));
         return map;
     }
 
@@ -70,9 +84,9 @@ public final class EquipmentView {
      *   <li>{@code bike}: {@code {"choice", "automatic", "name", "bikes": [{id, name}]}}, where {@code choice} is a
      *   bike's id or "auto", {@code automatic} the name of the bike that was in use when the ride started, which
      *   "auto" stands for, and {@code name} that of the ride's bike (both null when there is none);</li>
-     *   <li>{@code chain}: {@code {"choice", "automatic", "chains": [{id, name}]}}, where {@code choice} is a chain's
-     *   id, "none" or "auto", {@code automatic} the name of the chain in use on the ride's bike when the ride
-     *   started (null for none), and {@code chains} only those of the ride's bike;</li>
+     *   <li>{@code chain} and {@code wheel}: {@code {"choice", "automatic", "chains"|"wheels": [{id, name}]}}, where
+     *   {@code choice} is the id of a chain (wheelset), "none" or "auto", {@code automatic} the name of the one in
+     *   use on the ride's bike when the ride started (null for none), and the list only those of the ride's bike;</li>
      *   <li>{@code indoorOutdoor}: {@code {"choice", "automatic"}}, where {@code choice} is "indoor", "outdoor" or
      *   "auto", and {@code automatic} the standard when the ride started.</li>
      * </ul>
@@ -90,32 +104,34 @@ public final class EquipmentView {
         bike.put("name", ridden == null ? null : ridden.name());
         bike.put("bikes", bikeOptions);
 
-        Chain automaticChain = equipment.automaticChainOf(ride.id());
-        List<Map<String, Object>> chainOptions = new ArrayList<>();
-        for (Chain option : ridden == null ? List.<Chain>of() : equipment.chainsOf(ridden)) {
-            chainOptions.add(option(option.id(), option.name()));
-        }
-        Map<String, Object> chain = new LinkedHashMap<>();
-        chain.put("choice", equipment.rideChainChoice(ride.id()));
-        chain.put("automatic", automaticChain == null ? null : automaticChain.name());
-        chain.put("chains", chainOptions);
-
         Map<String, Object> indoorOutdoor = new LinkedHashMap<>();
         indoorOutdoor.put("choice", equipment.rideIndoorOutdoorChoice(ride.id()));
         indoorOutdoor.put("automatic", equipment.automaticIndoorOutdoorOf(ride.id()));
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("bike", bike);
-        result.put("chain", chain);
+        result.put("chain", partChoice("chains", equipment.rideChainChoice(ride.id()),
+                equipment.automaticChainOf(ride.id()), ridden == null ? List.of() : equipment.chainsOf(ridden)));
+        result.put("wheel", partChoice("wheels", equipment.rideWheelChoice(ride.id()),
+                equipment.automaticWheelOf(ride.id()), ridden == null ? List.of() : equipment.wheelsOf(ridden)));
         result.put("indoorOutdoor", indoorOutdoor);
         return result;
     }
 
+    private static Map<String, Object> partChoice(String listName, String choice, BikePart<?> automatic,
+                                                  List<? extends BikePart<?>> options) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("choice", choice);
+        map.put("automatic", automatic == null ? null : automatic.name());
+        map.put(listName, options.stream().map(option -> option(option.id(), option.name())).toList());
+        return map;
+    }
+
     /**
      * What deleting this bike would do, for the athlete to confirm first: {@code {"kind": "bike", "name", "inUse",
-     * "chains": [names of its chains, deleted with it], "rides", "afterwards": [{"name", "rides"}]}}, where
-     * {@code rides} is how many rides were on it, and {@code afterwards} which bike those rides are on after the
-     * deletion ({@code name} null for none), as rides chosen to be on it go back to the bike in use then.
+     * "chains": [names], "wheels": [names] (its parts, deleted with it), "rides", "afterwards": [{"name", "rides"}]}},
+     * where {@code rides} is how many rides were on it, and {@code afterwards} which bike those rides are on after
+     * the deletion ({@code name} null for none), as rides chosen to be on it go back to the bike in use then.
      */
     public static Map<String, Object> bikeDeletion(EquipmentStore equipment, String id, List<RideSummary> rides)
             throws IOException {
@@ -135,6 +151,7 @@ public final class EquipmentView {
         result.put("name", bike.name());
         result.put("inUse", bike.inUse());
         result.put("chains", equipment.chainsOf(bike).stream().map(Chain::name).toList());
+        result.put("wheels", equipment.wheelsOf(bike).stream().map(Wheel::name).toList());
         result.put("rides", count);
         result.put("afterwards", counts(afterwards));
         return result;
@@ -150,22 +167,36 @@ public final class EquipmentView {
             throws IOException {
         EquipmentStore after = equipment.withoutChain(id);
         Chain chain = equipment.chains().stream().filter(candidate -> candidate.id().equals(id)).findFirst().orElseThrow();
+        return partDeletion("chain", chain, equipment, equipment::chainOf, after::chainOf, rides);
+    }
+
+    /** What deleting this wheelset would do, like {@link #chainDeletion}, with {@code "kind": "wheelset"}. */
+    public static Map<String, Object> wheelDeletion(EquipmentStore equipment, String id, List<RideSummary> rides)
+            throws IOException {
+        EquipmentStore after = equipment.withoutWheel(id);
+        Wheel wheel = equipment.wheels().stream().filter(candidate -> candidate.id().equals(id)).findFirst().orElseThrow();
+        return partDeletion("wheelset", wheel, equipment, equipment::wheelOf, after::wheelOf, rides);
+    }
+
+    private static Map<String, Object> partDeletion(String kind, BikePart<?> part, EquipmentStore equipment,
+                                                    PartOfRide before, PartOfRide after, List<RideSummary> rides)
+            throws IOException {
         Map<String, Integer> afterwards = new LinkedHashMap<>();
         int count = 0;
         for (RideSummary ride : rides) {
-            if (ride.start() != null && chain.equals(equipment.chainOf(ride.start()))) {
+            if (ride.start() != null && part.equals(before.at(ride.start()))) {
                 count++;
-                Chain other = after.chainOf(ride.start());
+                BikePart<?> other = after.at(ride.start());
                 afterwards.merge(other == null ? null : other.name(), 1, Integer::sum);
             }
         }
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("kind", "chain");
-        result.put("name", chain.name());
-        result.put("bike", equipment.bikes().stream().filter(bike -> bike.id().equals(chain.bike()))
+        result.put("kind", kind);
+        result.put("name", part.name());
+        result.put("bike", equipment.bikes().stream().filter(bike -> bike.id().equals(part.bike()))
                 .map(Bike::name).findFirst().orElse(null));
-        result.put("inUse", chain.inUse());
-        result.put("totalKm", chain.km() + (double) ridden(chain, equipment, rides, chain.kmSince()).get("km"));
+        result.put("inUse", part.inUse());
+        result.put("totalKm", part.km() + (double) ridden(part, before, rides, part.kmSince()).get("km"));
         result.put("rides", count);
         result.put("afterwards", counts(afterwards));
         return result;
@@ -190,13 +221,13 @@ public final class EquipmentView {
         return map;
     }
 
-    /** {@code {"km", "rides"}} of the rides ridden with the chain that started at or after {@code from} (epoch ms). */
-    private static Map<String, Object> ridden(Chain chain, EquipmentStore equipment, List<RideSummary> rides,
-                                              long from) throws IOException {
+    /** {@code {"km", "rides"}} of the rides ridden with the part that started at or after {@code from} (epoch ms). */
+    private static Map<String, Object> ridden(BikePart<?> part, PartOfRide partOf, List<RideSummary> rides, long from)
+            throws IOException {
         double km = 0;
         int count = 0;
         for (RideSummary ride : rides) {
-            if (ride.start() != null && ride.start() >= from && chain.equals(equipment.chainOf(ride.start()))) {
+            if (ride.start() != null && ride.start() >= from && part.equals(partOf.at(ride.start()))) {
                 km += ride.distanceKm();
                 count++;
             }

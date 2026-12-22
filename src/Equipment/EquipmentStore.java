@@ -15,19 +15,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
 /**
- * One athlete's equipment, kept in a small JSON file: the bikes, and the chains that belong to each. Not in
- * the ride cache, because that one may be deleted to rebuild it and the equipment cannot be worked out again
- * from the training files.
+ * One athlete's equipment, kept in a small JSON file: the bikes, and the parts that belong to each (chains and
+ * wheelsets, see {@link BikePart}). Not in the ride cache, because that one may be deleted to rebuild it and the
+ * equipment cannot be worked out again from the training files.
  */
 public final class EquipmentStore {
     /** The choice for a ride that goes by what was in use (or the standard) when it started. */
     public static final String AUTOMATIC = "auto";
-    /** The choice for a ride that counts for none of the bike's chains. */
-    public static final String NO_CHAIN = "none";
+    /** The choice for a ride that counts for none of the bike's parts of a kind (chains, wheelsets). */
+    public static final String NONE = "none";
+    /** The same as {@link #NONE}, for chains. */
+    public static final String NO_CHAIN = NONE;
     /** The name of the bike that gets the chains saved before there were bikes. */
     public static final String FIRST_BIKE_NAME = "My bike";
 
@@ -40,44 +44,72 @@ public final class EquipmentStore {
      *
      * @param bikes              the bikes in the order they were added
      * @param chains             the chains of all bikes in the order they were added
+     * @param wheels             the wheelsets of all bikes in the order they were added
      * @param rideBikes          ride start (epoch ms) → a bike's id, where the athlete chose
-     * @param rideChains         ride start (epoch ms) → a chain's id or {@link #NO_CHAIN}, where the athlete chose
+     * @param rideChains         ride start (epoch ms) → a chain's id or {@link #NONE}, where the athlete chose
+     * @param rideWheels         ride start (epoch ms) → a wheelset's id or {@link #NONE}, where the athlete chose
      * @param indoorOutdoor      every change of the indoor/outdoor standard, oldest first
      * @param rideIndoorOutdoor  ride start (epoch ms) → indoor or outdoor, where the athlete chose
      */
-    private record State(List<Bike> bikes, List<Chain> chains, Map<Long, String> rideBikes,
-                         Map<Long, String> rideChains, List<IndoorOutdoor.Switch> indoorOutdoor,
-                         Map<Long, String> rideIndoorOutdoor) {
+    private record State(List<Bike> bikes, List<Chain> chains, List<Wheel> wheels, Map<Long, String> rideBikes,
+                         Map<Long, String> rideChains, Map<Long, String> rideWheels,
+                         List<IndoorOutdoor.Switch> indoorOutdoor, Map<Long, String> rideIndoorOutdoor) {
         State {
             bikes = List.copyOf(bikes);
             chains = List.copyOf(chains);
+            wheels = List.copyOf(wheels);
             indoorOutdoor = List.copyOf(indoorOutdoor);
         }
 
         State withBikes(List<Bike> changed) {
-            return new State(changed, chains, rideBikes, rideChains, indoorOutdoor, rideIndoorOutdoor);
+            return new State(changed, chains, wheels, rideBikes, rideChains, rideWheels, indoorOutdoor, rideIndoorOutdoor);
         }
 
         State withChains(List<Chain> changed) {
-            return new State(bikes, changed, rideBikes, rideChains, indoorOutdoor, rideIndoorOutdoor);
+            return new State(bikes, changed, wheels, rideBikes, rideChains, rideWheels, indoorOutdoor, rideIndoorOutdoor);
+        }
+
+        State withWheels(List<Wheel> changed) {
+            return new State(bikes, chains, changed, rideBikes, rideChains, rideWheels, indoorOutdoor, rideIndoorOutdoor);
         }
 
         State withRideBikes(Map<Long, String> changed) {
-            return new State(bikes, chains, changed, rideChains, indoorOutdoor, rideIndoorOutdoor);
+            return new State(bikes, chains, wheels, changed, rideChains, rideWheels, indoorOutdoor, rideIndoorOutdoor);
         }
 
         State withRideChains(Map<Long, String> changed) {
-            return new State(bikes, chains, rideBikes, changed, indoorOutdoor, rideIndoorOutdoor);
+            return new State(bikes, chains, wheels, rideBikes, changed, rideWheels, indoorOutdoor, rideIndoorOutdoor);
+        }
+
+        State withRideWheels(Map<Long, String> changed) {
+            return new State(bikes, chains, wheels, rideBikes, rideChains, changed, indoorOutdoor, rideIndoorOutdoor);
         }
 
         State withIndoorOutdoor(List<IndoorOutdoor.Switch> changed) {
-            return new State(bikes, chains, rideBikes, rideChains, changed, rideIndoorOutdoor);
+            return new State(bikes, chains, wheels, rideBikes, rideChains, rideWheels, changed, rideIndoorOutdoor);
         }
 
         State withRideIndoorOutdoor(Map<Long, String> changed) {
-            return new State(bikes, chains, rideBikes, rideChains, indoorOutdoor, changed);
+            return new State(bikes, chains, wheels, rideBikes, rideChains, rideWheels, indoorOutdoor, changed);
         }
     }
+
+    /**
+     * A kind of {@link BikePart}: where its parts and the choices per ride are kept in the {@link State}.
+     *
+     * @param name what one is called in messages, e.g. "chain"
+     */
+    private record Kind<T extends BikePart<T>>(String name, Function<State, List<T>> parts,
+                                               BiFunction<State, List<T>, State> withParts,
+                                               Function<State, Map<Long, String>> choices,
+                                               BiFunction<State, Map<Long, String>, State> withChoices) {
+    }
+
+    private static final Kind<Chain> CHAINS = new Kind<>("chain", State::chains, State::withChains,
+            State::rideChains, State::withRideChains);
+    private static final Kind<Wheel> WHEELS = new Kind<>("wheelset", State::wheels, State::withWheels,
+            State::rideWheels, State::withRideWheels);
+    private static final List<Kind<?>> KINDS = List.of(CHAINS, WHEELS);
 
     private final Path file;
     /** Null until the file is read. */
@@ -133,8 +165,8 @@ public final class EquipmentStore {
     }
 
     /**
-     * Deletes a bike with all its chains. The rides stay; the ones chosen to be on it, or on one of its chains,
-     * go back to automatic. When it was the bike in use, new rides have no bike until another is put in use.
+     * Deletes a bike with all its parts. The rides stay; the ones chosen to be on it, or ridden with one of its
+     * parts, go back to automatic. When it was the bike in use, new rides have no bike until another is put in use.
      */
     public void deleteBike(String id) throws IOException {
         save(withoutBike(id).state());
@@ -143,25 +175,31 @@ public final class EquipmentStore {
     /** What the equipment would be without this bike (see {@link #deleteBike}), as an unsaved copy. */
     public EquipmentStore withoutBike(String id) throws IOException {
         requireBike(id);
-        List<String> itsChains = chains().stream().filter(chain -> chain.bike().equals(id)).map(Chain::id).toList();
-        State current = state();
-        return new EquipmentStore(file, new State(
-                current.bikes().stream().filter(bike -> !bike.id().equals(id)).toList(),
-                current.chains().stream().filter(chain -> !chain.bike().equals(id)).toList(),
-                withoutChoices(current.rideBikes(), List.of(id)), withoutChoices(current.rideChains(), itsChains),
-                current.indoorOutdoor(), current.rideIndoorOutdoor()), true);
+        State changed = state().withBikes(bikes().stream().filter(bike -> !bike.id().equals(id)).toList());
+        changed = changed.withRideBikes(withoutChoices(changed.rideBikes(), List.of(id)));
+        for (Kind<?> kind : KINDS) {
+            changed = withoutPartsOfBike(changed, kind, id);
+        }
+        return new EquipmentStore(file, changed, true);
+    }
+
+    private static <T extends BikePart<T>> State withoutPartsOfBike(State state, Kind<T> kind, String bike) {
+        List<T> parts = kind.parts().apply(state);
+        List<String> itsParts = parts.stream().filter(part -> part.bike().equals(bike)).map(BikePart::id).toList();
+        State changed = kind.withParts().apply(state, parts.stream().filter(part -> !part.bike().equals(bike)).toList());
+        return kind.withChoices().apply(changed, withoutChoices(kind.choices().apply(changed), itsParts));
     }
 
     // ---- Chains ----
 
     /** The chains of all bikes. */
     public List<Chain> chains() throws IOException {
-        return state().chains();
+        return CHAINS.parts().apply(state());
     }
 
     /** The chains that belong to this bike. */
     public List<Chain> chainsOf(Bike bike) throws IOException {
-        return chains().stream().filter(chain -> chain.bike().equals(bike.id())).toList();
+        return partsOf(CHAINS, bike);
     }
 
     /**
@@ -171,38 +209,22 @@ public final class EquipmentStore {
      */
     public void addChain(String bike, String name, double km, boolean waxed, LocalDate lastWaxed, long now)
             throws IOException {
-        requireBike(bike);
-        String clean = cleanName("chain", name,
-                chains().stream().filter(chain -> chain.bike().equals(bike)).map(Chain::name));
-        requireValidKm(km);
-        List<Chain> changed = new ArrayList<>(chains());
-        changed.add(new Chain(nextId(chains().stream().map(Chain::id)), bike, clean, km, now, List.of(), waxed, lastWaxed));
-        save(state().withChains(changed));
+        addPart(CHAINS, bike, name, km, (id, clean) -> new Chain(id, bike, clean, km, now, List.of(), waxed, lastWaxed));
     }
 
     /** Puts this chain in use on its bike instead of the one that was, from {@code now} (epoch ms). */
     public void useChain(String id, long now) throws IOException {
-        String bike = requireChain(id).bike();
-        save(state().withChains(chains().stream()
-                .map(chain -> chain.bike().equals(bike) ? chain.withInUse(chain.id().equals(id), now) : chain).toList()));
+        usePart(CHAINS, id, now);
     }
 
     /** States the distance on this chain at {@code now} (epoch ms): rides after that are added to it. */
     public void setChainKm(String id, double km, long now) throws IOException {
-        requireValidKm(km);
-        change(id, chain -> chain.withKm(km, now));
+        setPartKm(CHAINS, id, km, now);
     }
 
     /** States whether this chain is waxed and, only when it is, the day it was last waxed. */
     public void setChainWax(String id, boolean waxed, LocalDate lastWaxed) throws IOException {
-        change(id, chain -> chain.withWax(waxed, lastWaxed));
-    }
-
-    /** Saves a changed version of one chain. */
-    private void change(String id, UnaryOperator<Chain> change) throws IOException {
-        requireChain(id);
-        save(state().withChains(chains().stream()
-                .map(chain -> chain.id().equals(id) ? change.apply(chain) : chain).toList()));
+        changePart(CHAINS, id, chain -> chain.withWax(waxed, lastWaxed));
     }
 
     /**
@@ -215,11 +237,168 @@ public final class EquipmentStore {
 
     /** What the equipment would be without this chain (see {@link #deleteChain}), as an unsaved copy. */
     public EquipmentStore withoutChain(String id) throws IOException {
-        requireChain(id);
-        State current = state();
-        return new EquipmentStore(file, current.withChains(current.chains().stream()
-                .filter(chain -> !chain.id().equals(id)).toList())
-                .withRideChains(withoutChoices(current.rideChains(), List.of(id))), true);
+        return withoutPart(CHAINS, id);
+    }
+
+    /** The chain the ride starting at {@code rideStart} (epoch ms) was ridden with, or null for none. */
+    public Chain chainOf(long rideStart) throws IOException {
+        return partOf(CHAINS, rideStart);
+    }
+
+    /** The chain in use on the ride's bike when it started, whatever chain the athlete chose for it; null for none. */
+    public Chain automaticChainOf(long rideStart) throws IOException {
+        return automaticPartOf(CHAINS, rideStart);
+    }
+
+    /** What is chosen for the ride: a chain's id, {@link #NONE} or (the default) {@link #AUTOMATIC}. */
+    public String rideChainChoice(long rideStart) throws IOException {
+        return rideChoice(CHAINS, rideStart);
+    }
+
+    /** Chooses the chain of one ride: the id of a chain of the ride's bike, {@link #NONE} or {@link #AUTOMATIC}. */
+    public void chooseRideChain(long rideStart, String choice) throws IOException {
+        chooseRidePart(CHAINS, rideStart, choice);
+    }
+
+    // ---- Wheelsets ----
+
+    /** The wheelsets of all bikes. */
+    public List<Wheel> wheels() throws IOException {
+        return WHEELS.parts().apply(state());
+    }
+
+    /** The wheelsets that belong to this bike. */
+    public List<Wheel> wheelsOf(Bike bike) throws IOException {
+        return partsOf(WHEELS, bike);
+    }
+
+    /** Adds a wheelset to a bike, like {@link #addChain} but without waxing. */
+    public void addWheel(String bike, String name, double km, long now) throws IOException {
+        addPart(WHEELS, bike, name, km, (id, clean) -> new Wheel(id, bike, clean, km, now, List.of()));
+    }
+
+    /** Puts this wheelset in use on its bike instead of the one that was, from {@code now} (epoch ms). */
+    public void useWheel(String id, long now) throws IOException {
+        usePart(WHEELS, id, now);
+    }
+
+    /** States the distance on this wheelset at {@code now} (epoch ms): rides after that are added to it. */
+    public void setWheelKm(String id, double km, long now) throws IOException {
+        setPartKm(WHEELS, id, km, now);
+    }
+
+    /** Deletes a wheelset, like {@link #deleteChain}. */
+    public void deleteWheel(String id) throws IOException {
+        save(withoutWheel(id).state());
+    }
+
+    /** What the equipment would be without this wheelset, as an unsaved copy. */
+    public EquipmentStore withoutWheel(String id) throws IOException {
+        return withoutPart(WHEELS, id);
+    }
+
+    /** The wheelset the ride starting at {@code rideStart} (epoch ms) was ridden with, or null for none. */
+    public Wheel wheelOf(long rideStart) throws IOException {
+        return partOf(WHEELS, rideStart);
+    }
+
+    /** The wheelset in use on the ride's bike when it started, whatever the athlete chose for it; null for none. */
+    public Wheel automaticWheelOf(long rideStart) throws IOException {
+        return automaticPartOf(WHEELS, rideStart);
+    }
+
+    /** What is chosen for the ride: a wheelset's id, {@link #NONE} or (the default) {@link #AUTOMATIC}. */
+    public String rideWheelChoice(long rideStart) throws IOException {
+        return rideChoice(WHEELS, rideStart);
+    }
+
+    /** Chooses the wheelset of one ride: the id of one of the ride's bike, {@link #NONE} or {@link #AUTOMATIC}. */
+    public void chooseRideWheel(long rideStart, String choice) throws IOException {
+        chooseRidePart(WHEELS, rideStart, choice);
+    }
+
+    // ---- Parts of any kind ----
+
+    private <T extends BikePart<T>> List<T> partsOf(Kind<T> kind, Bike bike) throws IOException {
+        return kind.parts().apply(state()).stream().filter(part -> part.bike().equals(bike.id())).toList();
+    }
+
+    /** Adds the part {@code make(id, clean name)} to a bike; the name must be new among that bike's parts of the kind. */
+    private <T extends BikePart<T>> void addPart(Kind<T> kind, String bike, String name, double km,
+                                                BiFunction<String, String, T> make) throws IOException {
+        requireBike(bike);
+        List<T> parts = kind.parts().apply(state());
+        String clean = cleanName(kind.name(), name, parts.stream().filter(part -> part.bike().equals(bike)).map(BikePart::name));
+        requireValidKm(km);
+        List<T> changed = new ArrayList<>(parts);
+        changed.add(make.apply(nextId(parts.stream().map(BikePart::id)), clean));
+        save(kind.withParts().apply(state(), changed));
+    }
+
+    /** Puts a part in use on its bike instead of the one of its kind that was, from {@code now} (epoch ms). */
+    private <T extends BikePart<T>> void usePart(Kind<T> kind, String id, long now) throws IOException {
+        String bike = requirePart(kind, id).bike();
+        save(kind.withParts().apply(state(), kind.parts().apply(state()).stream()
+                .map(part -> part.bike().equals(bike) ? part.withInUse(part.id().equals(id), now) : part).toList()));
+    }
+
+    private <T extends BikePart<T>> void setPartKm(Kind<T> kind, String id, double km, long now) throws IOException {
+        requireValidKm(km);
+        changePart(kind, id, part -> part.withKm(km, now));
+    }
+
+    /** Saves a changed version of one part. */
+    private <T extends BikePart<T>> void changePart(Kind<T> kind, String id, UnaryOperator<T> change) throws IOException {
+        requirePart(kind, id);
+        save(kind.withParts().apply(state(), kind.parts().apply(state()).stream()
+                .map(part -> part.id().equals(id) ? change.apply(part) : part).toList()));
+    }
+
+    /** The equipment without this part, as an unsaved copy; the rides chosen to be ridden with it are automatic again. */
+    private <T extends BikePart<T>> EquipmentStore withoutPart(Kind<T> kind, String id) throws IOException {
+        requirePart(kind, id);
+        State changed = kind.withParts().apply(state(),
+                kind.parts().apply(state()).stream().filter(part -> !part.id().equals(id)).toList());
+        changed = kind.withChoices().apply(changed, withoutChoices(kind.choices().apply(changed), List.of(id)));
+        return new EquipmentStore(file, changed, true);
+    }
+
+    /** The part of this kind the ride was ridden with: the one chosen for it, otherwise the automatic one. */
+    private <T extends BikePart<T>> T partOf(Kind<T> kind, long rideStart) throws IOException {
+        String choice = rideChoice(kind, rideStart);
+        if (choice.equals(AUTOMATIC)) {
+            return automaticPartOf(kind, rideStart);
+        }
+        return kind.parts().apply(state()).stream().filter(part -> part.id().equals(choice)).findFirst().orElse(null);
+    }
+
+    /** The part of this kind in use on the ride's bike when it started; null for none. */
+    private <T extends BikePart<T>> T automaticPartOf(Kind<T> kind, long rideStart) throws IOException {
+        Bike bike = bikeOf(rideStart);
+        if (bike == null) {
+            return null;
+        }
+        return partsOf(kind, bike).stream().filter(part -> part.wasInUse(rideStart)).findFirst().orElse(null);
+    }
+
+    private <T extends BikePart<T>> String rideChoice(Kind<T> kind, long rideStart) throws IOException {
+        return kind.choices().apply(state()).getOrDefault(rideStart, AUTOMATIC);
+    }
+
+    /** Chooses the part of this kind for one ride: one of the ride's bike, {@link #NONE} or {@link #AUTOMATIC}. */
+    private <T extends BikePart<T>> void chooseRidePart(Kind<T> kind, long rideStart, String choice) throws IOException {
+        if (!AUTOMATIC.equals(choice) && !NONE.equals(choice)) {
+            Bike bike = bikeOf(rideStart);
+            if (!requirePart(kind, choice).bike().equals(bike == null ? null : bike.id())) {
+                throw new IllegalArgumentException("That " + kind.name() + " does not belong to the bike of this ride");
+            }
+        }
+        save(kind.withChoices().apply(state(), chosen(kind.choices().apply(state()), rideStart, choice)));
+    }
+
+    private <T extends BikePart<T>> T requirePart(Kind<T> kind, String id) throws IOException {
+        return kind.parts().apply(state()).stream().filter(part -> part.id().equals(id)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No such " + kind.name()));
     }
 
     /** A copy of the choices per ride without those of the deleted {@code ids}; those rides are automatic again. */
@@ -252,7 +431,7 @@ public final class EquipmentStore {
 
     /**
      * Chooses the bike of one ride: a bike's id or {@link #AUTOMATIC}. When that is another bike than before,
-     * the ride's chain is automatic again, as the chain chosen before belongs to the other bike.
+     * the ride's chain and wheelset are automatic again, as the ones chosen before belong to the other bike.
      */
     public void chooseRideBike(long rideStart, String choice) throws IOException {
         if (!AUTOMATIC.equals(choice)) {
@@ -262,45 +441,15 @@ public final class EquipmentStore {
                 : bikes().stream().filter(bike -> bike.id().equals(choice)).findFirst().orElse(null);
         State changed = state().withRideBikes(chosen(state().rideBikes(), rideStart, choice));
         if (!Objects.equals(chosen, bikeOf(rideStart))) {
-            changed = changed.withRideChains(chosen(changed.rideChains(), rideStart, AUTOMATIC));
+            for (Kind<?> kind : KINDS) {
+                changed = automaticAgain(changed, kind, rideStart);
+            }
         }
         save(changed);
     }
 
-    // ---- The chain of a ride ----
-
-    /** The chain the ride starting at {@code rideStart} (epoch ms) was ridden with, or null for none. */
-    public Chain chainOf(long rideStart) throws IOException {
-        String choice = rideChainChoice(rideStart);
-        if (choice.equals(AUTOMATIC)) {
-            return automaticChainOf(rideStart);
-        }
-        return chains().stream().filter(chain -> chain.id().equals(choice)).findFirst().orElse(null);
-    }
-
-    /** The chain in use on the ride's bike when it started, whatever chain the athlete chose for it; null for none. */
-    public Chain automaticChainOf(long rideStart) throws IOException {
-        Bike bike = bikeOf(rideStart);
-        if (bike == null) {
-            return null;
-        }
-        return chainsOf(bike).stream().filter(chain -> chain.wasInUse(rideStart)).findFirst().orElse(null);
-    }
-
-    /** What is chosen for the ride: a chain's id, {@link #NO_CHAIN} or (the default) {@link #AUTOMATIC}. */
-    public String rideChainChoice(long rideStart) throws IOException {
-        return state().rideChains().getOrDefault(rideStart, AUTOMATIC);
-    }
-
-    /** Chooses the chain of one ride: the id of a chain of the ride's bike, {@link #NO_CHAIN} or {@link #AUTOMATIC}. */
-    public void chooseRideChain(long rideStart, String choice) throws IOException {
-        if (!AUTOMATIC.equals(choice) && !NO_CHAIN.equals(choice)) {
-            Bike bike = bikeOf(rideStart);
-            if (!requireChain(choice).bike().equals(bike == null ? null : bike.id())) {
-                throw new IllegalArgumentException("That chain does not belong to the bike of this ride");
-            }
-        }
-        save(state().withRideChains(chosen(state().rideChains(), rideStart, choice)));
+    private static <T extends BikePart<T>> State automaticAgain(State state, Kind<T> kind, long rideStart) {
+        return kind.withChoices().apply(state, chosen(kind.choices().apply(state), rideStart, AUTOMATIC));
     }
 
     // ---- Indoor or outdoor ----
@@ -401,11 +550,6 @@ public final class EquipmentStore {
         }
     }
 
-    private Chain requireChain(String id) throws IOException {
-        return chains().stream().filter(chain -> chain.id().equals(id)).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("No such chain"));
-    }
-
     // ---- The file ----
 
     /** Writes a new file first and then swaps it in, so a crash halfway never leaves a broken file. */
@@ -419,8 +563,10 @@ public final class EquipmentStore {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("bikes", changed.bikes().stream().map(Bike::toMap).toList());
         map.put("chains", changed.chains().stream().map(Chain::toMap).toList());
+        map.put("wheels", changed.wheels().stream().map(Wheel::toMap).toList());
         map.put("rideBikes", changed.rideBikes());
         map.put("rideChains", changed.rideChains());
+        map.put("rideWheels", changed.rideWheels());
         map.put("indoorOutdoor", changed.indoorOutdoor().stream().map(IndoorOutdoor.Switch::toMap).toList());
         map.put("rideIndoorOutdoor", changed.rideIndoorOutdoor());
         Files.writeString(temporary, JsonWriter.write(map), StandardCharsets.UTF_8);
@@ -431,7 +577,8 @@ public final class EquipmentStore {
     /** Reads the file; one that cannot be read is an error, so it is never overwritten with an empty list. */
     private State read() throws IOException {
         if (!Files.isRegularFile(file)) {
-            return new State(List.of(), List.of(), new TreeMap<>(), new TreeMap<>(), List.of(), new TreeMap<>());
+            return new State(List.of(), List.of(), List.of(), new TreeMap<>(), new TreeMap<>(), new TreeMap<>(),
+                    List.of(), new TreeMap<>());
         }
         try {
             long savedAt = Files.getLastModifiedTime(file).toMillis();
@@ -439,11 +586,15 @@ public final class EquipmentStore {
             List<Chain> chains = ((List<?>) map.get("chains")).stream()
                     .map(chain -> Chain.fromMap((Map<?, ?>) chain, FIRST_BIKE_ID, savedAt)).toList();
             // The rest is not there in older files.
+            List<Wheel> wheels = map.get("wheels") instanceof List<?> saved
+                    ? saved.stream().map(wheel -> Wheel.fromMap((Map<?, ?>) wheel)).toList()
+                    : List.of();
             List<IndoorOutdoor.Switch> indoorOutdoor = map.get("indoorOutdoor") instanceof List<?> switches
                     ? switches.stream().map(change -> IndoorOutdoor.Switch.fromMap((Map<?, ?>) change)).toList()
                     : List.of();
-            return new State(bikes(map.get("bikes"), chains), chains, perRide(map.get("rideBikes")),
-                    perRide(map.get("rideChains")), indoorOutdoor, perRide(map.get("rideIndoorOutdoor")));
+            return new State(bikes(map.get("bikes"), chains), chains, wheels, perRide(map.get("rideBikes")),
+                    perRide(map.get("rideChains")), perRide(map.get("rideWheels")), indoorOutdoor,
+                    perRide(map.get("rideIndoorOutdoor")));
         } catch (RuntimeException exception) {
             throw new IOException("Could not read " + file.getFileName() + ": " + exception.getMessage(), exception);
         }

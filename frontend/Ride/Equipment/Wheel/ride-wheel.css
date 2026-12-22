@@ -1,0 +1,4 @@
+/* The wheelset in the ride's Equipment pane (ride-wheel.html, ride-wheel.js). The dropdown looks like the
+   chain's (.ride-select) and the part is laid out like it (.ride-bike-part), both in ../ride-equipment.css. */
+
+.ride-wheel h2 { margin-bottom: 6px; }

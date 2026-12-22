@@ -47,10 +47,11 @@ function renderChains(chains, on) {
 }
 
 /**
- * The km on a chain in total, from the server: the km stated plus the rides with it since. A field that
- * saves a changed total as the new starting point; {@code onKm} answers the chain as saved, or nothing.
+ * The km on a chain (or another {@code kind} of part, e.g. a wheelset: Wheels/ uses this too) in total, from the
+ * server: the km stated plus the rides with it since. A field that saves a changed total as the new starting
+ * point; {@code onKm} answers the part as saved, or nothing.
  */
-function chainKm(chain, onKm) {
+function chainKm(chain, onKm, kind = "chain") {
     const wrapper = document.createElement("label");
     wrapper.className = "chain-km";
     const input = document.createElement("input");
@@ -60,20 +61,20 @@ function chainKm(chain, onKm) {
     input.step = "any";
     input.value = String(Math.round(chain.totalKm * 10) / 10);
     input.setAttribute("aria-label", `Total km on ${chain.name}`);
-    input.title = totalKmNote(chain);
+    input.title = totalKmNote(chain, kind);
     input.addEventListener("change", async () => {
         if (!input.reportValidity()) return;
         const saved = await onKm(chain, input.value);
-        if (saved) input.title = totalKmNote(saved);
+        if (saved) input.title = totalKmNote(saved, kind);
     });
     wrapper.append(input, "km");
     return wrapper;
 }
 
 /** Where the total comes from, e.g. "3882 km stated on 15 December 2026, plus 67.2 km on 1 ride since". */
-function totalKmNote({ km, kmSince, ridden }) {
+function totalKmNote({ km, kmSince, ridden }, kind) {
     const stated = `${fixed(km, 1)} km stated on ${longDate.format(new Date(kmSince))}`;
-    const since = ridden.rides === 0 ? "no rides with this chain since"
+    const since = ridden.rides === 0 ? `no rides with this ${kind} since`
         : `plus ${fixed(ridden.km, 1)} km on ${ridden.rides} ${ridden.rides === 1 ? "ride" : "rides"} since`;
     return `${stated}, ${since}. Type the total to start again from it.`;
 }

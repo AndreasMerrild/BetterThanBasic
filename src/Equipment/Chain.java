@@ -6,7 +6,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * One of the athlete's chains. It belongs to one bike; at most one chain of a bike is in use at a time.
+ * One of the athlete's chains. It belongs to one bike; at most one chain of a bike is in use at a time. See
+ * {@link BikePart} for the km and when it was in use; a chain can also be waxed.
  *
  * @param bike      the id of the bike it belongs to
  * @param km        the distance on the chain when the athlete stated it: the starting point, to which the
@@ -17,7 +18,7 @@ import java.util.Map;
  * @param lastWaxed the day it was last waxed: always there for a waxed chain, null for any other
  */
 public record Chain(String id, String bike, String name, double km, long kmSince, List<Period> periods,
-                    boolean waxed, LocalDate lastWaxed) {
+                    boolean waxed, LocalDate lastWaxed) implements BikePart<Chain> {
 
     public Chain {
         periods = List.copyOf(periods);
@@ -29,22 +30,13 @@ public record Chain(String id, String bike, String name, double km, long kmSince
         }
     }
 
-    public boolean inUse() {
-        return Period.inUse(periods);
-    }
-
-    /** Whether the chain was the one in use on its bike at {@code time} (epoch ms). */
-    public boolean wasInUse(long time) {
-        return Period.wasInUse(periods, time);
-    }
-
-    /** The km stated anew at {@code now} (epoch ms): the new starting point. */
-    Chain withKm(double newKm, long now) {
+    @Override
+    public Chain withKm(double newKm, long now) {
         return new Chain(id, bike, name, newKm, now, periods, waxed, lastWaxed);
     }
 
-    /** Put in use, or taken out of use, at {@code now} (epoch ms); unchanged when it already was. */
-    Chain withInUse(boolean nowInUse, long now) {
+    @Override
+    public Chain withInUse(boolean nowInUse, long now) {
         return new Chain(id, bike, name, km, kmSince, Period.changed(periods, nowInUse, now), waxed, lastWaxed);
     }
 
@@ -52,7 +44,7 @@ public record Chain(String id, String bike, String name, double km, long kmSince
         return new Chain(id, bike, name, km, kmSince, periods, nowWaxed, newLastWaxed);
     }
 
-    /** The JSON object sent to the browser and saved in the equipment file. */
+    @Override
     public Map<String, Object> toMap() {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", id);

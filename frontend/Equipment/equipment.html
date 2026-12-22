@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="Bikes/bikes.css">
     <link rel="stylesheet" href="Chains/chains.css">
     <link rel="stylesheet" href="SinceWax/since-wax.css">
+    <link rel="stylesheet" href="Wheels/wheels.css">
     <link rel="stylesheet" href="IndoorOutdoor/indoor-outdoor.css">
     <link rel="stylesheet" href="DeleteDialog/delete-dialog.css">
 </head>
@@ -40,8 +41,8 @@
     <h1>Equipment</h1>
 </div>
 
-<!-- The bikes first; then one panel per group of equipment of the bike chosen there (only chains can be added so
-     far), and last what does not depend on the bike. -->
+<!-- The bikes first; then one panel per group of equipment of the bike chosen there (only chains and wheelsets
+     can be added so far), and last what does not depend on the bike. -->
 <main class="equipment" id="equipment">
     <!-- Filled by Bikes/bikes.js with Bikes/bikes.html -->
     <section class="panel" id="bikes" aria-labelledby="bikes-title"></section>
@@ -64,13 +65,11 @@
             <!-- SinceWax/since-wax.html, whose template since-wax.js adds to each waxed chain's row -->
             <div id="since-wax-parts" hidden></div>
         </section>
+        <!-- Filled by Wheels/wheels.js with Wheels/wheels.html -->
+        <section class="panel" id="wheels-panel" aria-labelledby="wheels-title"></section>
         <section class="panel" aria-labelledby="tyres-title">
             <h2 id="tyres-title">Tyres</h2>
             <p class="empty">No tyres yet.</p>
-        </section>
-        <section class="panel" aria-labelledby="wheels-title">
-            <h2 id="wheels-title">Wheels</h2>
-            <p class="empty">No wheels yet.</p>
         </section>
     </div>
     <!-- Filled by IndoorOutdoor/indoor-outdoor.js with IndoorOutdoor/indoor-outdoor.html -->
@@ -98,6 +97,7 @@
 <script src="Bikes/bikes.js"></script>
 <script src="Chains/chains.js"></script>
 <script src="SinceWax/since-wax.js"></script>
+<script src="Wheels/wheels.js"></script>
 <script src="IndoorOutdoor/indoor-outdoor.js"></script>
 <script src="DeleteDialog/delete-dialog.js"></script>
 <script src="equipment.js"></script>
