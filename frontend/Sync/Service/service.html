@@ -1,0 +1,22 @@
+<!-- The panel of one service on the sync page: service.js puts this in the page and adds a copy of the template for
+     each service. -->
+<template id="service-template">
+    <section class="panel service">
+        <div class="service-head">
+            <h2 class="service-name"></h2>
+            <span class="service-state"></span>
+        </div>
+        <p class="service-problem" role="alert" hidden></p>
+        <p class="service-last" hidden></p>
+        <div class="service-buttons">
+            <button type="button" class="service-sync primary">Sync now</button>
+            <button type="button" class="service-connect primary"></button>
+            <button type="button" class="service-setup">Change setup</button>
+            <button type="button" class="service-disconnect">Disconnect</button>
+        </div>
+        <!-- Filled by Progress/progress.js, FinishLogin/finish-login.js and Setup/setup.js -->
+        <div class="service-progress"></div>
+        <div class="service-finish-login"></div>
+        <div class="service-setup-form"></div>
+    </section>
+</template>

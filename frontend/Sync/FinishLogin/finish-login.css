@@ -1,0 +1,6 @@
+/* Finishing a login by hand in a service's panel on the sync page (finish-login.html, finish-login.js). */
+
+.finish-login { margin-top: 12px; font-size: 13px; }
+.finish-login summary { color: var(--muted); cursor: pointer; }
+.finish-login p { margin: 8px 0; line-height: 1.45; }
+.finish-login-row { display: flex; gap: 8px; }

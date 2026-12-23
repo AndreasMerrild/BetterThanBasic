@@ -31,7 +31,11 @@ final class Http {
 
     /** The decoded value of {@code ?key=}, or null. */
     static String query(HttpExchange exchange, String key) {
-        String raw = exchange.getRequestURI().getRawQuery();
+        return parameter(exchange.getRequestURI().getRawQuery(), key);
+    }
+
+    /** The decoded value of {@code key} in the part of an address after the "?", or null. */
+    static String parameter(String raw, String key) {
         if (raw == null) {
             return null;
         }
@@ -127,6 +131,13 @@ final class Http {
 
     static void sendText(HttpExchange exchange, int status, String text) throws IOException {
         send(exchange, status, "text/plain", text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Sends the browser on to another page of this server. */
+    static void redirect(HttpExchange exchange, String address) throws IOException {
+        exchange.getResponseHeaders().set("Location", address);
+        exchange.getResponseHeaders().set("Cache-Control", "no-store");
+        exchange.sendResponseHeaders(302, -1);
     }
 
     static void send(HttpExchange exchange, int status, String contentType, byte[] body) throws IOException {

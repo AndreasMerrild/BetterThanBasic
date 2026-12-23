@@ -1,7 +1,7 @@
 "use strict";
 
-// The Athlete dropdown in the top bar: switch / add / rename athletes, open their settings and
-// upload their training files.
+// The Athlete dropdown in the top bar: switch / add / rename athletes, open their settings,
+// upload their training files and open the sync page.
 // Needs Shared/AthleteSettings/athlete-settings.js and Shared/Upload/upload.js.
 
 /** Opens another athlete's calendar. */
@@ -104,6 +104,9 @@ async function setupAthleteMenu(onSettingsChanged) {
         if (!currentSession()) { // rides of a session stay on the athlete's computer
             dropdown.append(document.createElement("hr"));
             dropdown.append(...uploadMenuItems(menuItem, () => setOpen(false), onSettingsChanged));
+            dropdown.append(menuItem("Sync with other services…", ICONS.sync, () => {
+                location.href = `${PAGES.sync}?${new URLSearchParams({ athlete: current.id })}`;
+            }));
         }
     }
     showSessionState();

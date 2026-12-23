@@ -5,7 +5,7 @@ services:
     ports:
       - "0.0.0.0:${BTB_PORT:-8080}:8080"   # reachable from other devices on the local network
     volumes:
-      # Everything the app keeps: athletes.txt and athletes/ (uploaded rides, settings, ride cache,
+      # Everything the app keeps: athletes.txt, sync-apps.json and athletes/ (rides, settings, ride cache,
       # notes, equipment). Defaults to this project folder, so Docker sees the same athletes as
       # run-server.ps1. Set BTB_DATA to use another folder, e.g.  $env:BTB_DATA = "D:\BetterThanBasic"
       - "${BTB_DATA:-.}:/data"

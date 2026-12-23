@@ -1,0 +1,8 @@
+/* How far a sync is, in the service's panel on the sync page (progress.html, progress.js). */
+
+.sync-progress { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: #fafafa; }
+.sync-progress p { margin: 0; }
+.sync-progress-title { font-weight: 600; overflow-wrap: anywhere; }
+.sync-progress .sync-progress-counts { margin-top: 4px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sync-progress-problems { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--red-dark); overflow-wrap: anywhere; }
+.sync-progress-problems:empty { display: none; }

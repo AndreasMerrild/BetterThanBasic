@@ -2,6 +2,7 @@ package Server;
 
 import Athlete.Athlete;
 import Athlete.Athletes;
+import Sync.SyncService;
 import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
@@ -11,17 +12,23 @@ import java.nio.file.Path;
 /**
  * Serves the BetterThanBasic web frontend and a small JSON API over the athletes' training files.
  * Uses only the JDK's built-in HTTP server, so no extra dependencies are needed.
- * The handlers only read requests and send answers; the work is done in Application, Athlete, CP, Ftp and Fit.
+ * The handlers only read requests and send answers; the work is done in Application, Athlete, CP, Ftp, Fit and Sync.
  *
  * Usage: WebServer [port]
  */
 public final class WebServer {
     private final Athletes athletes;
     private final Path frontend;
+    private final SyncService sync;
 
     public WebServer(Athletes athletes, Path frontend) {
+        this(athletes, frontend, new SyncService(athletes));
+    }
+
+    public WebServer(Athletes athletes, Path frontend, SyncService sync) {
         this.athletes = athletes;
         this.frontend = frontend.toAbsolutePath().normalize();
+        this.sync = sync;
     }
 
     public static void main(String[] args) throws IOException {
@@ -55,6 +62,7 @@ public final class WebServer {
         server.createContext("/api/reload", Http.safe(new ReloadHandler(athletes)));
         server.createContext("/api/upload", Http.safe(new UploadHandler(athletes)));
         server.createContext("/api/session", Http.safe(new SessionHandler(athletes)));
+        server.createContext("/api/sync", Http.safe(new SyncHandler(athletes, sync)));
         server.createContext("/", Http.safe(new StaticFilesHandler(frontend)));
         server.start();
         printStartup(port);

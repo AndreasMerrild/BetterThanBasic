@@ -85,11 +85,12 @@ function apiGet(path, params = {}) {
     return getJson(apiUrl(path, params));
 }
 
-/** POSTs a change; {@code params} go in the address. */
-async function apiPost(path, params) {
+/** POSTs a change; {@code params} go in the address, {@code body} (if any) is sent as JSON, e.g. for secrets. */
+async function apiPost(path, params, body) {
     return readAnswer(await fetch(`${path}?${new URLSearchParams(params)}`, {
         method: "POST",
         headers: { ...WRITE_HEADERS, ...sessionHeaders() },
+        body: body === undefined ? undefined : JSON.stringify(body),
     }));
 }
 
@@ -113,6 +114,7 @@ const PAGES = {
     calendar: "../Calendar/calendar.html",
     dashboard: "../Dashboard/dashboard.html",
     ride: "../Ride/ride.html",
+    sync: "../Sync/sync.html",
 };
 
 /** Link to a training's own page (a ride id is its start time in epoch ms). */

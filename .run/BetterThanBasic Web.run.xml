@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="BetterThanBasic Web" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="Server.WebServer" />
+    <module name="ftp-calc.main" />
+    <option name="PROGRAM_PARAMETERS" value="8080" />
+    <option name="VM_PARAMETERS" value="--enable-native-access=ALL-UNNAMED" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

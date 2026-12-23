@@ -1,0 +1,16 @@
+<!-- For when the browser could not come back after logging in at a service: finish-login.js puts this in the page and
+     adds a copy of the template to the panel of a service that is not connected. -->
+<template id="finish-login-template">
+    <details class="finish-login">
+        <summary>The browser showed an error page after logging in?</summary>
+        <form class="finish-login-form" autocomplete="off">
+            <p>That happens when the redirect address starts with https. The login did work: copy the whole address
+                of that error page from the address bar, and paste it here.</p>
+            <div class="finish-login-row">
+                <input type="text" name="address" required maxlength="4000" spellcheck="false"
+                       aria-label="Address of the error page" placeholder="https://…?code=…&amp;state=…">
+                <button type="submit" class="primary">Finish</button>
+            </div>
+        </form>
+    </details>
+</template>

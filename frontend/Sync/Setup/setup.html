@@ -1,0 +1,18 @@
+<!-- How to set up a service once, and the fields to fill in: setup.js puts this in the page and adds a copy of the
+     template to the service's panel. -->
+<template id="setup-template">
+    <form class="setup" autocomplete="off">
+        <ol class="setup-steps"></ol>
+        <p class="setup-link"><a target="_blank" rel="noopener noreferrer"></a></p>
+        <label class="setup-field"><span>Redirect address</span>
+            <input type="url" name="redirectAddress" required maxlength="500" spellcheck="false"></label>
+        <label class="setup-field"><span>Client ID</span>
+            <input type="text" name="clientId" required maxlength="500" spellcheck="false" autocomplete="off"></label>
+        <label class="setup-field"><span>Client secret</span>
+            <input type="password" name="clientSecret" maxlength="500" autocomplete="new-password"></label>
+        <div class="setup-buttons">
+            <button type="submit" class="primary">Save</button>
+            <button type="button" class="setup-cancel">Cancel</button>
+        </div>
+    </form>
+</template>

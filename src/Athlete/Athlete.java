@@ -22,8 +22,8 @@ import java.util.TreeMap;
 /**
  * One athlete: their settings and their rides. The saved rides are read straight from the training
  * files in their own rides folder ({@code athletes/<id>/rides/}); rides only get there by being
- * uploaded, and are never changed. A small cache ({@link RideCache}) remembers each file's summary so
- * they are not all read on every start.
+ * uploaded or fetched from another service ({@link Sync.SyncService}), and are never changed. A small
+ * cache ({@link RideCache}) remembers each file's summary so they are not all read on every start.
  *
  * {@link #inSession} gives a view of the same athlete whose rides are those of a "this session only"
  * visit instead ({@link SessionRides}): read from files on the athlete's own computer and kept only
@@ -214,15 +214,33 @@ public final class Athlete {
      * recording at once, or a few-second false start just before the real ride, are kept apart.
      */
     static boolean isSameRide(TreeMap<Long, RideSummary> byStart, RideSummary ride) {
+        return isSameRide(byStart, ride.id(), ride.durationSeconds());
+    }
+
+    /** The same for a ride of which only the start (epoch ms) and the duration are known. */
+    private static boolean isSameRide(TreeMap<Long, RideSummary> byStart, long start, long durationSeconds) {
         long window = SAME_RIDE_WINDOW.toMillis();
-        for (RideSummary other : byStart.subMap(ride.id() - window, true, ride.id() + window, true).values()) {
-            long difference = Math.abs(other.durationSeconds() - ride.durationSeconds());
-            long allowed = Math.max(SAME_RIDE_WINDOW.toSeconds(), Math.max(other.durationSeconds(), ride.durationSeconds()) / 20);
+        for (RideSummary other : byStart.subMap(start - window, true, start + window, true).values()) {
+            long difference = Math.abs(other.durationSeconds() - durationSeconds);
+            long allowed = Math.max(SAME_RIDE_WINDOW.toSeconds(), Math.max(other.durationSeconds(), durationSeconds) / 20);
             if (difference <= allowed) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** Whether a ride that started then (epoch ms) and lasted about this long is in the list, whatever its file. */
+    public boolean hasRide(long start, long durationSeconds) throws IOException {
+        return isSameRide(ridesByStart(), start, durationSeconds);
+    }
+
+    private TreeMap<Long, RideSummary> ridesByStart() throws IOException {
+        TreeMap<Long, RideSummary> byStart = new TreeMap<>();
+        for (RideSummary ride : rides()) {
+            byStart.put(ride.id(), ride);
+        }
+        return byStart;
     }
 
     /** Reads one training file and works out its summary; a file that cannot be read is remembered as such. */
@@ -402,6 +420,11 @@ public final class Athlete {
         }
     }
 
+    /** Why an upload failed when nothing is wrong with the file itself, so it may work later. */
+    public static final String COULD_NOT_SAVE = "Could not save the file on the server";
+    /** Why no rides are saved while the rides of a session are shown. */
+    public static final String NOT_IN_A_SESSION =
+            "Rides are not saved during a session that reads your own files; end it first";
     /** Longest accepted upload file name. */
     private static final int MAX_FILE_NAME_LENGTH = 200;
 
@@ -417,7 +440,7 @@ public final class Athlete {
      */
     public UploadResult importUpload(String fileName, byte[] contents) throws IOException {
         if (session != null) {
-            return UploadResult.failed("Rides are not saved during a session that reads your own files; end it first");
+            return UploadResult.failed(NOT_IN_A_SESSION);
         }
         for (Path existing : TrainingFiles.list(Files.createDirectories(state.ridesFolder))) {
             if (existing.getFileName().toString().equalsIgnoreCase(fileName)) {
@@ -437,10 +460,7 @@ public final class Athlete {
         }
         long start = activity.startTime().toEpochMilli();
         RideSummary summary = RideSummary.of(activity.withEditedDistance(state.cache.editedDistances().get(start)));
-        TreeMap<Long, RideSummary> byStart = new TreeMap<>();
-        for (RideSummary ride : rides()) {
-            byStart.put(ride.id(), ride);
-        }
+        TreeMap<Long, RideSummary> byStart = ridesByStart();
         if (byStart.containsKey(start) || isSameRide(byStart, summary)) {
             return UploadResult.exists("This ride is already saved");
         }
@@ -452,7 +472,7 @@ public final class Athlete {
         } catch (java.nio.file.FileAlreadyExistsException exception) {
             return UploadResult.exists("A file with this name is already saved");
         } catch (IOException exception) {
-            return UploadResult.failed("Could not save the file on the server");
+            return UploadResult.failed(COULD_NOT_SAVE);
         }
         BasicFileAttributes attributes = Files.readAttributes(target, BasicFileAttributes.class);
         state.cache.storeFile(target.toAbsolutePath().normalize().toString(), new RideCache.CachedFile(

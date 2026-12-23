@@ -113,7 +113,7 @@ val windowsApp = tasks.register<Exec>("windowsApp") {
         "--input", layout.buildDirectory.dir("windows-files").get().asFile.path,
         "--main-jar", tasks.jar.get().archiveFileName.get(),
         "--main-class", "WindowsApp.DesktopApp",
-        "--add-modules", "java.base,java.desktop,java.sql,jdk.httpserver",
+        "--add-modules", "java.base,java.desktop,java.net.http,java.sql,jdk.httpserver",
         "--java-options", nativeAccess,
         // jpackage's own $APPDIR: the folder with the packed files, wherever the app is put.
         "--java-options", "-Dbtb.frontend=\$APPDIR/frontend",

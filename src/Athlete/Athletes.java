@@ -14,8 +14,9 @@ import java.util.Map;
  * The athletes the web app knows. Everything of an athlete is kept in {@code athletes/<id>/}:
  * {@code rides/} (the training files they uploaded, in one sub-folder per year),
  * {@code settings.properties} (weight, CP or FTP choices),
- * {@code ride-cache.db} (ride summaries, notes and typed-in distances, see {@link RideCache}) and
- * {@code equipment.json} (see {@link Equipment.EquipmentStore}).
+ * {@code ride-cache.db} (ride summaries, notes and typed-in distances, see {@link RideCache}),
+ * {@code equipment.json} (see {@link Equipment.EquipmentStore}) and
+ * {@code sync.json} (the accounts their rides are fetched from, see {@link Sync.SyncService}).
  * The list itself is {@code athletes.txt}: one {@code id<TAB>name} line per athlete.
  *
  * Rides were once read from a training folder chosen in the settings; those are copied into
@@ -29,6 +30,7 @@ public final class Athletes {
     private static final String DEFAULT_NAME = "Athlete";
     private static final int MAX_NAME_LENGTH = 60;
 
+    private final Path dataFolder;
     private final Path listFile;
     private final Path athletesFolder;
     /** Where the first athlete's rides were stored before they were read from a folder. */
@@ -48,6 +50,7 @@ public final class Athletes {
      * @param dataFolder the folder with {@code athletes.txt} and {@code athletes/}
      */
     public Athletes(Path dataFolder) throws IOException {
+        this.dataFolder = dataFolder;
         listFile = dataFolder.resolve("athletes.txt");
         athletesFolder = dataFolder.resolve("athletes");
         legacyDefaultDatabase = dataFolder.resolve("training.db");
@@ -63,6 +66,11 @@ public final class Athletes {
 
     public Sessions sessions() {
         return sessions;
+    }
+
+    /** The folder everything is kept in: {@code athletes.txt}, {@code athletes/} and what all athletes share. */
+    public Path dataFolder() {
+        return dataFolder;
     }
 
     public List<Athlete> all() {

@@ -1,13 +1,10 @@
 package Equipment;
 
-import Fit.JsonReader;
-import Fit.JsonWriter;
+import Fit.JsonFile;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -651,14 +648,10 @@ public final class EquipmentStore {
 
     // ---- The file ----
 
-    /** Writes a new file first and then swaps it in, so a crash halfway never leaves a broken file. */
     private void save(State changed) throws IOException {
         if (preview) {
             throw new IllegalStateException("A preview of a change is never saved");
         }
-        Path folder = file.toAbsolutePath().getParent();
-        Files.createDirectories(folder);
-        Path temporary = folder.resolve(file.getFileName() + ".tmp");
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("bikes", changed.bikes().stream().map(Bike::toMap).toList());
         map.put("chains", changed.chains().stream().map(Chain::toMap).toList());
@@ -670,8 +663,7 @@ public final class EquipmentStore {
         map.put("rideTyres", changed.rideTyres());
         map.put("indoorOutdoor", changed.indoorOutdoor().stream().map(IndoorOutdoor.Switch::toMap).toList());
         map.put("rideIndoorOutdoor", changed.rideIndoorOutdoor());
-        Files.writeString(temporary, JsonWriter.write(map), StandardCharsets.UTF_8);
-        Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+        JsonFile.write(file, map);
         state = changed;
     }
 
@@ -683,7 +675,7 @@ public final class EquipmentStore {
         }
         try {
             long savedAt = Files.getLastModifiedTime(file).toMillis();
-            Map<?, ?> map = (Map<?, ?>) JsonReader.parse(Files.readString(file, StandardCharsets.UTF_8));
+            Map<String, Object> map = JsonFile.read(file);
             List<Chain> chains = ((List<?>) map.get("chains")).stream()
                     .map(chain -> Chain.fromMap((Map<?, ?>) chain, FIRST_BIKE_ID, savedAt)).toList();
             // The rest is not there in older files.

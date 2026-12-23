@@ -54,7 +54,7 @@ the whole folder together; make a shortcut to put it on the desktop.
   project folder, so a new version can simply replace the old program folder. Use another folder
   with the environment variable `BTB_DATA_DIR`.
 - To move athletes over from this project folder, quit both programs and copy `athletes/` and
-  `athletes.txt` into that data folder.
+  `athletes.txt` (and `sync-apps.json`, if you [sync](#sync-with-wahoo)) into that data folder.
 - It uses port 8420, or the next free one, and can only be reached from the same computer.
 - If something goes wrong, look in `log.txt` in the data folder.
 
@@ -99,11 +99,13 @@ Then open <http://localhost:8080>. Stop it with `docker compose down`.
   use the latest 42, 90 (default), 180 or 365 days of the chosen period, or the whole period, so
   old best efforts don't keep them high. FTP or CP for the tile and for the zones, and how far
   back they look, are chosen in the Athlete settings.
-- **Upload** – rides only get into the app by uploading them: in the Athlete menu (top right),
-  upload `.fit` or `.json` files or a whole folder. Each file is saved with the athlete's other
+- **Upload** – rides get into the app by uploading them (or with *Sync*, below): in the Athlete menu
+  (top right), upload `.fit` or `.json` files or a whole folder. Each file is saved with the athlete's other
   rides (`athletes/<id>/rides/<year>/`) and shows up on the calendar right away. A file whose name
   or ride is already saved is skipped, nothing is ever overwritten, and a ride saved both as FIT
   and JSON is shown once.
+- **Sync** – *Sync with other services…* in the Athlete menu fetches the FIT files straight from the
+  athlete's [Wahoo account](#sync-with-wahoo) and saves them like uploads.
 - **Own files, this session only** – instead of uploading, *Use rides from a folder on this
   computer…* in the Athlete menu reads the rides from a folder on the athlete's own computer
   (Chrome or Edge). The browser sends each file once; the server works out the numbers and keeps
@@ -116,6 +118,32 @@ Then open <http://localhost:8080>. Stop it with `docker compose down`.
   are off.
 - **Athletes** – in the same menu, switch between athletes, add new ones or rename them.
   Each athlete has their own rides.
+
+### Sync with Wahoo
+
+Wahoo only lets an app in that is registered with them, so you do that once for this program (it is
+then set up for all athletes):
+
+1. Open the sync page: *Sync with other services…* in the Athlete menu.
+2. On [Wahoo's developer site](https://developers.wahooligan.com/applications), add an application
+   with the redirect address the sync page shows (e.g. `http://localhost:8080/api/sync/callback`) and
+   the scopes `user_read` and `workouts_read`.
+3. Copy its client ID and client secret to the sync page and choose **Save**.
+
+Then each athlete chooses **Connect to Wahoo**, logs in on Wahoo's own page (this program never sees
+the password), and chooses **Sync now** whenever there are new rides.
+
+- The redirect address must be written the same in both places. If Wahoo only accepts one that starts
+  with `https`, use `https` in both. The browser then shows an error page after the login: copy its
+  address and paste it on the sync page to finish. The same helps when the program runs on another
+  port than in the redirect address (the `.exe` uses 8420, or the next free one).
+- Only rides on a bike are fetched, latest first. Rides that are already here, e.g. uploaded before,
+  are skipped, and nothing is ever overwritten.
+- Wahoo allows a new application few requests (25 per 5 minutes, 100 per hour, 250 per day), so
+  the first sync of many rides can take several visits. The page waits and goes on by itself while it
+  is open, and otherwise the next sync goes on where the last one was.
+- Wahoo does not pass on workouts that came to it from other services.
+- **Disconnect** takes the access away again; the rides that were fetched stay.
 
 ### Console app
 
@@ -135,16 +163,19 @@ know the project is built with Gradle: if it still shows it as a Maven project, 
 
 | What | Where |
 |---|---|
-| Rides (the uploaded `.fit` and `.json` files, one sub-folder per year) | `athletes/<id>/rides/` |
+| Rides (the uploaded and synced `.fit` and `.json` files, one sub-folder per year) | `athletes/<id>/rides/` |
 | Settings (weight, thresholds) | `athletes/<id>/settings.properties` |
 | Ride summaries, notes and typed-in distances | `athletes/<id>/ride-cache.db` |
 | Equipment (bikes with their chains, wheelsets and tyres, the indoor/outdoor standard, and what was chosen for a ride) | `athletes/<id>/equipment.json` |
+| The athlete's connected accounts: the access to them, and which rides were fetched | `athletes/<id>/sync.json` |
 | List of athletes | `athletes.txt` |
+| The applications registered at other services to sync with, for all athletes | `sync-apps.json` |
 | Rides of a session with own files | only in the server's memory (summaries) until the session ends; the files stay on the athlete's computer, and their summaries are kept in the browser's storage |
 
 The ride cache only remembers what was worked out from each file, so the files are not all read
 on every start; delete it and it is rebuilt (only notes and typed-in distances are lost). All of
-these are personal data and are ignored by git.
+these are personal data and are ignored by git. Don't share `sync-apps.json` or a `sync.json`: they
+hold the client secret and the access to the athlete's account, as plain text.
 
 **Upgrading from the version with a training folder:** the first start copies every `.fit` and
 `.json` file from the training folder an athlete had chosen into `athletes/<id>/rides/` (keeping
@@ -169,7 +200,12 @@ delete them.
   | `src/Application` | best power per duration, ride summaries, graph data, calendar and dashboard, the console app |
   | `src/Athlete` | the athletes, their settings and rides folder, the ride cache (SQLite), and the in-memory sessions with own files (`Sessions`, `SessionRides`) |
   | `src/Equipment` | the athlete's bikes (when each was in use) and the parts that belong to each (`BikePart`: chains, wheelsets and tyres): the km stated for them and when, their last waxing and when each was in use; the indoor/outdoor standard (`IndoorOutdoor`) |
+  | `src/Sync` | fetching rides from other services: one class per service (`WahooProvider`), and what is the same for all of them: logging in (`OAuth`), going through an account's rides step by step (`SyncRun`), and what is remembered of it (`SyncAccount`) |
   | `src/Server` | only the web server: each handler reads the request, calls the folders above and sends the answer |
+
+  To sync with another service, write a class in `src/Sync` that implements `SyncProvider` (how to log
+  in, list the rides and fetch a file there) and add it to `PROVIDERS` in `SyncService`. The sync page
+  shows every service in that list, so the frontend stays as it is.
 - **Frontend** (`frontend/`, plain HTML/CSS/JavaScript, no packages): only fetches the
   results from the backend and draws them. One folder per page, and inside it one folder per part
   of the page, each with its own `.js` and `.css`:
@@ -182,6 +218,7 @@ delete them.
   | `frontend/Dashboard` | the dashboard page; `PeriodPicker/`, `Tiles/`, `PowerCurve/`, `BestNumbers/`, `PowerZones/`, `TrainingLoad/` (today's CTL, ATL and TSB with their week trend) |
   | `frontend/Equipment` | the equipment page; `Bikes/` (add, name, choose and delete bikes: only the equipment of the bike shown there is listed), `Chains/` (add chains to that bike, their total km (the km stated plus the rides with them since, as worked out by the backend), their last waxing, and choose the one in use), `SinceWax/` (km since the last waxing in each chain's row, as worked out by the backend), `Wheels/` (the bike's wheelsets, like the chains but without waxing, and indoor rides do not count for them), `Tyres/` (the same for its sets of tyres), `IndoorOutdoor/` (whether rides are indoor or outdoor by default from now on), `DeleteDialog/` (the popup that asks before a bike or chain is deleted, and tells what else that affects) |
   | `frontend/Ride` | the ride page; `Stats/` (tiles above the tabs), one folder per tab: `Summary/` (with `Notes/`, `DistanceEditor/`, `WPrimeBalance/`, `BestPower/`), `Graphs/`, `Laps/` (with `LapGraph/`), `Equipment/` (choose the chain of the ride, with `Bike/` for the bike, `Wheel/` and `Tyre/` for the wheelset and tyres and `IndoorOutdoor/` for indoor or outdoor), and `Charts/` for drawing shared by the tabs |
+  | `frontend/Sync` | the sync page; `Service/` (the panel of one service), `Setup/` (what to do at the service first, and the fields for its client ID and secret), `FinishLogin/` (finishing a login with the address of the page the browser could not open), `Progress/` (how far a sync is) |
 
   `frontend/index.html` only forwards to `Home/home.html` (or to the calendar for old `#YYYY-MM-DD`
   links); the logo on the left of the top bar links to the home page. Each page's own script
@@ -220,6 +257,13 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `POST /api/session/summaries?version=N` | send summaries kept from an earlier session, `{"<path>": "<summary>"}`; answers `needFiles`, the files to send instead |
 | `GET /api/session/ride?id=` / `POST /api/session/open?id=` | which file holds a ride and whether it is read; send it to show the ride in full |
 | `GET /api/session` / `POST /api/session/end` | how many rides the session holds (410 when it ended) / end it |
+| `GET /api/sync` | the services to sync with, each with its setup (never the secret) and the state of the athlete's account, and the redirect address to register there |
+| `POST /api/sync/app?service=wahoo` | save the application registered at a service: `{"clientId", "clientSecret", "redirectAddress"}` |
+| `POST /api/sync/connect?service=` | start a login; answers the `address` of the service's page to log in on |
+| `GET /api/sync/callback?state=&code=` | where the service sends the browser after the login; forwards to the sync page |
+| `POST /api/sync/finish` | finish a login with the address the browser could not open, `{"address"}` |
+| `POST /api/sync/start?service=` / `POST /api/sync/step?service=` | start fetching the new rides / do the next bit (one page of the list, or one ride); ask again while `running`, after `waitSeconds` |
+| `POST /api/sync/disconnect?service=` | take away the access to the account; its rides stay |
 | `GET /api/equipment` | the athlete's bikes (and which is in use), each with its chains: the km stated for them and `totalKm` (those plus the rides with them since), which one is in use and when each was, their last waxing and `sinceWax` (km and rides with the chain since then) |
 | `GET /api/equipment/in-use` | the bike, chain, wheelset and tyres in use now, with their total km and, for a waxed chain, the km, rides and days since its last waxing |
 | `POST /api/equipment/bikes?name=` | add a bike |

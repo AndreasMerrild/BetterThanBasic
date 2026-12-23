@@ -1,0 +1,14 @@
+/* Setting up a service in its panel on the sync page (setup.html, setup.js). */
+
+.setup { margin-top: 12px; }
+.setup-steps { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.45; }
+.setup-steps li + li { margin-top: 6px; }
+.setup-link { margin: 10px 0 14px; font-size: 14px; }
+.setup-link a { color: var(--red-dark); }
+.setup-field { display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: center; gap: 4px 10px; margin-bottom: 8px; }
+.setup-field span { font-size: 13px; font-weight: 600; }
+.setup-buttons { display: flex; gap: 8px; margin-top: 12px; }
+
+@media (max-width: 520px) {
+    .setup-field { grid-template-columns: minmax(0, 1fr); }
+}

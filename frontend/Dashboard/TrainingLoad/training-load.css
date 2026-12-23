@@ -1,0 +1,24 @@
+/* Today's CTL, ATL and TSB under the power zones (training-load.js). */
+
+.training-load { border-collapse: collapse; width: 100%; font-size: 13px; }
+.training-load td { padding: 6px 6px; border-bottom: 1px solid #efefef; white-space: nowrap; }
+.training-load tr:last-child td { border-bottom: none; }
+.training-load .num { text-align: right; font-variant-numeric: tabular-nums; }
+.training-load .load-value { font-size: 16px; font-weight: 700; }
+.load-label {
+    display: inline-block;
+    min-width: 34px;
+    padding: 1px 4px;
+    margin-right: 4px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    color: #fff;
+    background: var(--ink);
+}
+/* The arrow shows the direction only; it is not marked good or bad, as that depends on the training. */
+.load-trend { color: var(--muted); width: 56px; }
+.trend-arrow { font-size: 11px; }
+.trend-up .trend-arrow { color: #d8461f; }
+.trend-down .trend-arrow { color: #4a74c9; }

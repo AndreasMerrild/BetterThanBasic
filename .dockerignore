@@ -9,6 +9,7 @@ Test
 uploads
 athletes
 athletes.txt
+sync-apps.json*
 training.db
 *.md
 run-server.ps1
