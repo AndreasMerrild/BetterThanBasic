@@ -1,6 +1,8 @@
-/* Home page (home.html). Empty for now: the area between the top bar and the footer. */
+/* Home page (home.html): the area between the welcome text and the footer. Each part has its own stylesheet
+   in its folder. */
 
 .home {
     flex: 1;
     overflow: auto;
+    padding: 8px 20px 24px;
 }

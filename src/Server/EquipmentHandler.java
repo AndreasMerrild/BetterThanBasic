@@ -9,6 +9,7 @@ import com.sun.net.httpserver.HttpHandler;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 /**
  * {@code GET /api/equipment?athlete=&tz=} — the athlete's equipment:
@@ -16,6 +17,8 @@ import java.time.LocalDate;
  * inUse, periods, waxed, lastWaxed, sinceWax: {km, rides}}], wheels: [the same without waxing]}],
  * indoorOutdoor: {standard}}} (lastWaxed and sinceWax are null unless it is waxed; totalKm is km plus the rides
  * ridden with it since kmSince; see {@link EquipmentView});
+ * {@code GET /api/equipment/in-use?athlete=&tz=} — the bike, chain and wheelset in use now with their km (see
+ * {@link EquipmentView#inUse});
  * {@code POST /api/equipment/bikes?athlete=&name=} adds a bike;
  * {@code POST /api/equipment/bikes/name?athlete=&id=&name=} renames it;
  * {@code POST /api/equipment/bikes/use?athlete=&id=} puts that bike in use instead of the current one, from now;
@@ -47,7 +50,8 @@ final class EquipmentHandler implements HttpHandler {
     public void handle(HttpExchange exchange) throws IOException {
         String path = exchange.getRequestURI().getPath();
         boolean read = Http.isGet(exchange)
-                && (path.equals("/api/equipment") || path.equals("/api/equipment/deletion"));
+                && (path.equals("/api/equipment") || path.equals("/api/equipment/in-use")
+                || path.equals("/api/equipment/deletion"));
         if (!read && !Http.allowedToWrite(exchange)) {
             return;
         }
@@ -56,6 +60,11 @@ final class EquipmentHandler implements HttpHandler {
             return;
         }
         EquipmentStore equipment = athlete.equipment();
+        if (path.equals("/api/equipment/in-use")) {
+            ZoneId zone = Http.zone(exchange);
+            Http.sendJson(exchange, 200, EquipmentView.inUse(equipment, athlete.rides(), LocalDate.now(zone), zone));
+            return;
+        }
         if (path.equals("/api/equipment/deletion")) {
             sendDeletion(exchange, athlete, equipment);
             return;

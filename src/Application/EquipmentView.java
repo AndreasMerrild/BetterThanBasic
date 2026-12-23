@@ -7,7 +7,9 @@ import Equipment.EquipmentStore;
 import Equipment.Wheel;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,8 +17,8 @@ import java.util.Map;
 
 /**
  * The equipment page (the athlete's bikes, each with its chains and wheelsets, their total km and how far each
- * waxed chain was ridden since its last waxing, and whether rides are indoor or outdoor by default) and the
- * equipment of a single ride.
+ * waxed chain was ridden since its last waxing, and whether rides are indoor or outdoor by default), what is in
+ * use now, and the equipment of a single ride.
  */
 public final class EquipmentView {
     private EquipmentView() {
@@ -50,8 +52,7 @@ public final class EquipmentView {
             List<Map<String, Object>> chainMaps = new ArrayList<>();
             for (Chain chain : equipment.chainsOf(bike)) {
                 Map<String, Object> map = partMap(chain, equipment::chainOf, rides);
-                map.put("sinceWax", chain.waxed() ? ridden(chain, equipment::chainOf, rides,
-                        chain.lastWaxed().atStartOfDay(zone).toInstant().toEpochMilli()) : null);
+                map.put("sinceWax", sinceWax(chain, equipment, rides, zone));
                 chainMaps.add(map);
             }
             List<Map<String, Object>> wheelMaps = new ArrayList<>();
@@ -67,6 +68,57 @@ public final class EquipmentView {
         result.put("bikes", bikeMaps);
         result.put("indoorOutdoor", Map.of("standard", equipment.indoorOutdoorStandard()));
         return result;
+    }
+
+    /**
+     * What is in use now, for the card on the home page: {@code {"bike": name, "chain": {"name", "totalKm",
+     * "sinceWax": {"km", "rides", "days"}}, "wheel": {"name", "totalKm"}}}, with the chain and wheelset in use on
+     * that bike. Each is null when none is in use, and {@code sinceWax} is null for a chain that is not waxed;
+     * {@code days} is how many days ago it was waxed (0 = today). The km are the same as in {@link #of}.
+     *
+     * @param today the viewer's date
+     * @param zone  the viewer's time zone, which decides when the day of waxing starts
+     */
+    public static Map<String, Object> inUse(EquipmentStore equipment, List<RideSummary> rides, LocalDate today,
+                                            ZoneId zone) throws IOException {
+        Bike bike = equipment.bikes().stream().filter(Bike::inUse).findFirst().orElse(null);
+        Map<String, Object> chainMap = null;
+        Map<String, Object> wheelMap = null;
+        if (bike != null) {
+            Chain chain = equipment.chainsOf(bike).stream().filter(Chain::inUse).findFirst().orElse(null);
+            if (chain != null) {
+                Map<String, Object> sinceWax = sinceWax(chain, equipment, rides, zone);
+                if (sinceWax != null) {
+                    sinceWax.put("days", Math.max(0, ChronoUnit.DAYS.between(chain.lastWaxed(), today)));
+                }
+                chainMap = nameAndKm(chain, equipment::chainOf, rides);
+                chainMap.put("sinceWax", sinceWax);
+            }
+            Wheel wheel = equipment.wheelsOf(bike).stream().filter(Wheel::inUse).findFirst().orElse(null);
+            if (wheel != null) {
+                wheelMap = nameAndKm(wheel, equipment::wheelCountedFor, rides); // not the indoor rides
+            }
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("bike", bike == null ? null : bike.name());
+        result.put("chain", chainMap);
+        result.put("wheel", wheelMap);
+        return result;
+    }
+
+    private static Map<String, Object> nameAndKm(BikePart<?> part, PartOfRide partOf, List<RideSummary> rides)
+            throws IOException {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("name", part.name());
+        map.put("totalKm", partMap(part, partOf, rides).get("totalKm"));
+        return map;
+    }
+
+    /** {@code {"km", "rides"}} with the chain from the day of its last waxing on; null when it is not waxed. */
+    private static Map<String, Object> sinceWax(Chain chain, EquipmentStore equipment, List<RideSummary> rides,
+                                                ZoneId zone) throws IOException {
+        return chain.waxed() ? ridden(chain, equipment::chainOf, rides,
+                chain.lastWaxed().atStartOfDay(zone).toInstant().toEpochMilli()) : null;
     }
 
     /** The part with its {@code ridden} and {@code totalKm}. */

@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="../Shared/AthleteMenu/athlete-menu.css">
     <link rel="stylesheet" href="../Shared/AthleteSettings/athlete-settings.css">
     <link rel="stylesheet" href="home.css">
+    <link rel="stylesheet" href="EquipmentInUse/equipment-in-use.css">
 </head>
 <body>
 <header class="topbar">
@@ -34,8 +35,11 @@
 <p>This is the homepage of the application, the whole application is under construction. <br>
     The developer is Andreas Merrild Rasmussen who has a master in Sports Science, and currently doing a bachelor in Computer science. <br>
     This is a way to further my abilities in both coding, and in analysing training in a meaningfull way. <br> </p>
-<!-- Empty for now: the home page's parts go here, each in its own folder under Home/. -->
-<main class="home" id="home"></main>
+<!-- The home page's parts go here, each in its own folder under Home/. -->
+<main class="home" id="home">
+    <!-- Filled by EquipmentInUse/equipment-in-use.js with EquipmentInUse/equipment-in-use.html -->
+    <section class="in-use" id="equipment-in-use" aria-labelledby="in-use-title"></section>
+</main>
 
 
 
@@ -54,7 +58,8 @@
 <script src="../Shared/Upload/upload.js"></script>
 <script src="../Shared/Session/session.js"></script>
 <script src="../Shared/AthleteMenu/athlete-menu.js"></script>
-<!-- home.js comes last as it starts the page -->
+<!-- Parts of the home page; home.js comes last as it starts the page -->
+<script src="EquipmentInUse/equipment-in-use.js"></script>
 <script src="home.js"></script>
 </body>
 

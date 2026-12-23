@@ -1,10 +1,11 @@
 "use strict";
 
 // BetterThanBasic home page: the start page (index.html forwards here) and where the banner's logo
-// leads. Empty for now; its parts will get their own folders under Home/, like the other pages.
+// leads. Its parts have their own folders under Home/, like the other pages: EquipmentInUse/ so far.
 
-/** Fetches and draws the page's data. Nothing yet; runs again after the athlete settings change. */
+/** Fetches and draws the page's data; runs again after the athlete settings change. */
 function loadHome() {
+    loadEquipmentInUse();
 }
 
 setupAthleteMenu(loadHome);

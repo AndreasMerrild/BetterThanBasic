@@ -154,7 +154,7 @@ delete them.
   | Folder | Holds |
   |---|---|
   | `frontend/Shared` | the look of every page, dates and numbers, API calls, the athlete menu and settings dialog, `Session/` (reading rides from a folder on the athlete's own computer for this session only), and `InfoTip/` (explanations as tool tips: give a heading or label `data-tip="…"` and it gets an "i" that shows the text) |
-  | `frontend/Home` | the home page, the start page; empty for now |
+  | `frontend/Home` | the home page, the start page; `EquipmentInUse/` (a card with the bike, chain and wheelset in use, their km and the time since the chain's last waxing) |
   | `frontend/Calendar` | the calendar page; `WeekSummary/` (the week's totals, CTL, ATL and TSB), `WorkoutCard/` (one training), `LoadChart/` (the collapsible weekly TSS / TSB / CTL chart at the bottom, from `/api/training-load`) |
   | `frontend/Dashboard` | the dashboard page; `PeriodPicker/`, `Tiles/`, `PowerCurve/`, `BestNumbers/`, `PowerZones/`, `TrainingLoad/` (today's CTL, ATL and TSB with their week trend) |
   | `frontend/Equipment` | the equipment page; `Bikes/` (add, name, choose and delete bikes: only the equipment of the bike shown there is listed), `Chains/` (add chains to that bike, their total km (the km stated plus the rides with them since, as worked out by the backend), their last waxing, and choose the one in use), `SinceWax/` (km since the last waxing in each chain's row, as worked out by the backend), `Wheels/` (the bike's wheelsets, like the chains but without waxing, and indoor rides do not count for them), `IndoorOutdoor/` (whether rides are indoor or outdoor by default from now on), `DeleteDialog/` (the popup that asks before a bike or chain is deleted, and tells what else that affects); tyres and wheels are empty for now |
@@ -196,6 +196,7 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `GET /api/session/ride?id=` / `POST /api/session/open?id=` | which file holds a ride and whether it is read; send it to show the ride in full |
 | `GET /api/session` / `POST /api/session/end` | how many rides the session holds (410 when it ended) / end it |
 | `GET /api/equipment` | the athlete's bikes (and which is in use), each with its chains: the km stated for them and `totalKm` (those plus the rides with them since), which one is in use and when each was, their last waxing and `sinceWax` (km and rides with the chain since then) |
+| `GET /api/equipment/in-use` | the bike, chain and wheelset in use now, with their total km and, for a waxed chain, the km, rides and days since its last waxing |
 | `POST /api/equipment/bikes?name=` | add a bike |
 | `POST /api/equipment/bikes/name?id=&name=` | rename a bike |
 | `POST /api/equipment/bikes/use?id=` | put a bike in use instead of the current one, from now |
