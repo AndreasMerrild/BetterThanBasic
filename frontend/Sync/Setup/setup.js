@@ -7,11 +7,11 @@
 const setupReady = loadPart("setup-part", "Setup/setup.html");
 
 /**
- * The form to set up {@code service}, with {@code redirectAddress} filled in the first time.
+ * The form to set up {@code service}, with the redirect address it needs filled in the first time.
  * {@code onSave({redirectAddress, clientId, clientSecret})} answers whether it was saved; without
  * {@code onCancel} there is no Cancel button.
  */
-function setupForm(service, redirectAddress, onSave, onCancel) {
+function setupForm(service, onSave, onCancel) {
     const form = el("setup-template").content.firstElementChild.cloneNode(true);
     form.querySelector(".setup-steps").replaceChildren(...service.setupSteps.map((step) => {
         const item = document.createElement("li");
@@ -23,7 +23,7 @@ function setupForm(service, redirectAddress, onSave, onCancel) {
     link.textContent = `Open ${service.name}'s developer site`;
 
     const { elements } = form;
-    elements.redirectAddress.value = service.app?.redirectAddress ?? redirectAddress;
+    elements.redirectAddress.value = service.app?.redirectAddress ?? service.redirectAddress;
     elements.clientId.value = service.app?.clientId ?? "";
     elements.clientSecret.placeholder = service.app?.hasSecret ? "Saved. Leave empty to keep it" : "Leave empty if it has none";
 

@@ -49,11 +49,17 @@ public final class WahooProvider implements SyncProvider {
     }
 
     @Override
+    public boolean needsHttps() {
+        return true;
+    }
+
+    @Override
     public List<String> setupSteps() {
         return List.of(
                 "Sign in on Wahoo's developer site and add an application. \"Sandbox\" is enough for your own rides.",
-                "Give it the redirect address below, written exactly the same. If Wahoo only accepts https, "
-                        + "write https instead of http, both there and here.",
+                "Give it the redirect address below, written exactly the same. Wahoo only accepts https, which this "
+                        + "program does not have, so the browser shows an error page after you log in. "
+                        + "This page then tells how to finish.",
                 "Choose the scopes user_read and workouts_read.",
                 "Copy its client ID and client secret to the fields below. "
                         + "An application with \"Confidential?\" set to No needs no secret.");

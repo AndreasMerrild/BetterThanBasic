@@ -126,17 +126,18 @@ then set up for all athletes):
 
 1. Open the sync page: *Sync with other services…* in the Athlete menu.
 2. On [Wahoo's developer site](https://developers.wahooligan.com/applications), add an application
-   with the redirect address the sync page shows (e.g. `http://localhost:8080/api/sync/callback`) and
+   with the redirect address the sync page shows (e.g. `https://localhost:8080/api/sync/callback`) and
    the scopes `user_read` and `workouts_read`.
 3. Copy its client ID and client secret to the sync page and choose **Save**.
 
 Then each athlete chooses **Connect to Wahoo**, logs in on Wahoo's own page (this program never sees
 the password), and chooses **Sync now** whenever there are new rides.
 
-- The redirect address must be written the same in both places. If Wahoo only accepts one that starts
-  with `https`, use `https` in both. The browser then shows an error page after the login: copy its
-  address and paste it on the sync page to finish. The same helps when the program runs on another
-  port than in the redirect address (the `.exe` uses 8420, or the next free one).
+- The redirect address must be written the same in both places. Wahoo only accepts one that starts
+  with `https`, which this program does not have, so the browser shows an error page after the login:
+  copy its address and paste it on the sync page to finish. This is only needed when connecting. It
+  also works when the program runs on another port than in the redirect address (the `.exe` uses 8420,
+  or the next free one).
 - Only rides on a bike are fetched, latest first. Rides that are already here, e.g. uploaded before,
   are skipped, and nothing is ever overwritten.
 - Wahoo allows a new application few requests (25 per 5 minutes, 100 per hour, 250 per day), so

@@ -16,16 +16,17 @@ function serviceState(service) {
 }
 
 /**
- * Draws a panel for each service [{id, name, developerSite, setupSteps, app, connected, account, lastSync, problem}].
+ * Draws a panel for each service [{id, name, developerSite, setupSteps, redirectAddress, app, connected, account,
+ * lastSync, problem}].
  * {@code actions} is what the panels can do: {saveSetup, connect, finishLogin, sync, disconnect}, each called with
  * the service first.
  */
-async function renderServices(services, redirectAddress, actions) {
+async function renderServices(services, actions) {
     await Promise.all([serviceReady, setupReady, finishLoginReady, progressReady]);
-    el("sync-services").replaceChildren(...services.map((service) => servicePanel(service, redirectAddress, actions)));
+    el("sync-services").replaceChildren(...services.map((service) => servicePanel(service, actions)));
 }
 
-function servicePanel(service, redirectAddress, actions) {
+function servicePanel(service, actions) {
     const panel = el("service-template").content.firstElementChild.cloneNode(true);
     const part = (name) => panel.querySelector(`.service-${name}`);
     panel.dataset.service = service.id;
@@ -50,7 +51,7 @@ function servicePanel(service, redirectAddress, actions) {
     });
 
     const showSetup = (onCancel) => part("setup-form").replaceChildren(
-        setupForm(service, redirectAddress, (setup) => actions.saveSetup(service, setup), onCancel));
+        setupForm(service, (setup) => actions.saveSetup(service, setup), onCancel));
     part("setup").addEventListener("click", () => showSetup(() => part("setup-form").replaceChildren()));
     if (!service.app) {
         showSetup(null);

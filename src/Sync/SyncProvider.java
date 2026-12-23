@@ -20,6 +20,9 @@ public interface SyncProvider {
     /** Where a developer app is made for this service; its ID is needed to log in. */
     String developerSite();
 
+    /** Whether the service only accepts a redirect address that starts with https. */
+    boolean needsHttps();
+
     /** What to do on the {@link #developerSite} before the first login, one sentence per step. */
     List<String> setupSteps();
 

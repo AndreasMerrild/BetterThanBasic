@@ -13,8 +13,8 @@ function postSync(action, service, body) {
     return apiPost(`/api/sync/${action}`, { athlete: syncAthlete, service: service.id }, body);
 }
 
-function showServices({ services, redirectAddress }) {
-    return renderServices(services, redirectAddress, {
+function showServices({ services }) {
+    return renderServices(services, {
         saveSetup: saveServiceSetup,
         connect: connectService,
         finishLogin: finishServiceLogin,

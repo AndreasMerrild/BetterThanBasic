@@ -62,9 +62,12 @@ public final class SyncService {
 
     /**
      * Every service with the state of the athlete's account: {@code [{id, name, developerSite, setupSteps,
-     * app: {clientId, hasSecret, redirectAddress} or null, connected, account, lastSync, problem}]}.
+     * redirectAddress, app: {clientId, hasSecret, redirectAddress} or null, connected, account, lastSync, problem}]}.
+     *
+     * @param callback where this program takes the answer to a login, without http:// or https://; what the service
+     *                 accepts is put before it to get the {@code redirectAddress} to fill in there
      */
-    public List<Map<String, Object>> services(Athlete athlete) throws IOException {
+    public List<Map<String, Object>> services(Athlete athlete, String callback) throws IOException {
         List<Map<String, Object>> services = new ArrayList<>();
         for (SyncProvider provider : providers) {
             SyncApp app = app(provider);
@@ -74,6 +77,7 @@ public final class SyncService {
             service.put("name", provider.name());
             service.put("developerSite", provider.developerSite());
             service.put("setupSteps", provider.setupSteps());
+            service.put("redirectAddress", (provider.needsHttps() ? "https://" : "http://") + callback);
             service.put("app", app == null ? null : app.toPublicMap());
             service.put("connected", account.isConnected());
             service.put("account", account.name());

@@ -68,9 +68,8 @@ public class syncHandlerTest {
         return (Map<?, ?>) ((List<?>) answer.get("services")).get(0);
     }
 
-    private String setUpAndLogIn() throws Exception {
-        String redirect = (String) json(get(address + "/api/sync")).get("redirectAddress");
-        assertEquals(address + "/api/sync/callback", redirect);
+    /** Returns where the service sends the browser after the login. */
+    private String setUpAndLogIn(String redirect) throws Exception {
         HttpResponse<String> saved = post("/api/sync/app?service=wahoo", "{\"clientId\":\"" + FakeWahoo.CLIENT_ID
                 + "\",\"clientSecret\":\"top-secret\",\"redirectAddress\":\"" + redirect + "\"}");
         assertEquals(FakeWahoo.CLIENT_ID, ((Map<?, ?>) service(json(saved)).get("app")).get("clientId"));
@@ -82,7 +81,7 @@ public class syncHandlerTest {
     @Test
     void connectsAndFetchesARide() throws Exception {
         wahoo.addRide(1, Instant.parse("2026-01-10T09:00:00Z"), 20);
-        HttpResponse<String> back = get(setUpAndLogIn());
+        HttpResponse<String> back = get(setUpAndLogIn(address + "/api/sync/callback"));
         assertEquals(302, back.statusCode());
         assertEquals("/Sync/sync.html?athlete=default", back.headers().firstValue("Location").orElseThrow());
         Map<?, ?> service = service(json(get(address + "/api/sync")));
@@ -100,7 +99,10 @@ public class syncHandlerTest {
 
     @Test
     void takesTheAddressWhenTheBrowserCouldNotOpenIt() throws Exception {
-        String pasted = setUpAndLogIn().replace("http://", "https://");
+        String redirect = (String) service(json(get(address + "/api/sync"))).get("redirectAddress");
+        assertEquals(address.replace("http://", "https://") + "/api/sync/callback", redirect); // Wahoo needs https
+        String pasted = setUpAndLogIn(redirect);
+        assertTrue(pasted.startsWith(redirect + "?"), pasted);
         assertEquals(true, service(json(post("/api/sync/finish", "{\"address\":\" " + pasted + " \"}"))).get("connected"));
         assertEquals(400, post("/api/sync/finish", "{\"address\":\"https://example.com/\"}").statusCode());
         assertEquals(400, post("/api/sync/finish", "no json").statusCode());

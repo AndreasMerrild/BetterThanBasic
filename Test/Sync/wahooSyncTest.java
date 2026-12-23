@@ -80,7 +80,7 @@ public class wahooSyncTest {
     }
 
     private Map<String, Object> service() throws IOException {
-        return sync.services(athlete).get(0);
+        return sync.services(athlete, "localhost:8080/api/sync/callback").get(0);
     }
 
     @Test

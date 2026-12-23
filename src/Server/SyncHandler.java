@@ -11,7 +11,6 @@ import com.sun.net.httpserver.HttpHandler;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -19,8 +18,8 @@ import java.util.Map;
  * of one, e.g. {@code wahoo}.
  *
  * <ul>
- *   <li>{@code GET /api/sync?athlete=}: {@code {"services": [...], "redirectAddress"}}, every service with the state
- *       of the athlete's account, and the address of {@code callback} to fill in at a service.</li>
+ *   <li>{@code GET /api/sync?athlete=}: {@code {"services": [...]}}, every service with the state of the athlete's
+ *       account, and the address of {@code callback} to fill in there.</li>
  *   <li>{@code POST /api/sync/app?athlete=&service=} with {@code {"clientId", "clientSecret", "redirectAddress"}}:
  *       saves the developer app to log in with. The secret is never sent back.</li>
  *   <li>{@code POST /api/sync/connect?athlete=&service=}: {@code {"address"}}, the page to log in on.</li>
@@ -118,17 +117,14 @@ final class SyncHandler implements HttpHandler {
     }
 
     private void sendServices(HttpExchange exchange, Athlete athlete) throws IOException {
-        Map<String, Object> answer = new LinkedHashMap<>();
-        answer.put("services", sync.services(athlete));
-        answer.put("redirectAddress", redirectAddress(exchange));
-        Http.sendJson(exchange, 200, answer);
+        Http.sendJson(exchange, 200, Map.of("services", sync.services(athlete, callbackAddress(exchange))));
     }
 
-    /** The address of {@link #CALLBACK} as this browser reaches the server, e.g. {@code http://localhost:8080/…}. */
-    private static String redirectAddress(HttpExchange exchange) {
+    /** Where this browser reaches {@link #CALLBACK}, without http://, e.g. {@code localhost:8080/api/sync/callback}. */
+    private static String callbackAddress(HttpExchange exchange) {
         String host = exchange.getRequestHeaders().getFirst("Host");
         boolean usable = host != null && host.matches("([A-Za-z0-9.-]+|\\[[0-9A-Fa-f:]+])(:\\d{1,5})?");
-        return "http://" + (usable ? host : "localhost:" + exchange.getLocalAddress().getPort()) + CALLBACK;
+        return (usable ? host : "localhost:" + exchange.getLocalAddress().getPort()) + CALLBACK;
     }
 
     private static Map<?, ?> json(byte[] body) {
