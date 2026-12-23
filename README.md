@@ -65,8 +65,8 @@ Then open <http://localhost:8080>. Stop it with `docker compose down`.
   The **Graphs** tab shows power, heart rate, speed and cadence; hover a graph to read the values.
   The **Laps** tab breaks the ride down lap by lap, and under the table one graph shows the whole
   ride, or the lap you click, with the metrics you choose drawn together.
-  The **Equipment** tab chooses the bike, one of that bike's chains and wheelsets, and whether the ride was
-  indoor or outdoor. By default those are the bike, chain, wheelset and standard in use when the ride started
+  The **Equipment** tab chooses the bike, one of that bike's chains, wheelsets and tyres, and whether the ride was
+  indoor or outdoor. By default those are the bike, chain, wheelset, tyres and standard in use when the ride started
   (set on the Equipment page).
 - **Dashboard** – your best power for every duration (1 s – 3 h) for the last 7, 42, 90 or
   365 days, all time or custom dates, compared with your best ever. Also shows an
@@ -115,7 +115,7 @@ know the project is built with Gradle: if it still shows it as a Maven project, 
 | Rides (the uploaded `.fit` and `.json` files, one sub-folder per year) | `athletes/<id>/rides/` |
 | Settings (weight, thresholds) | `athletes/<id>/settings.properties` |
 | Ride summaries, notes and typed-in distances | `athletes/<id>/ride-cache.db` |
-| Equipment (bikes with their chains and wheelsets, the indoor/outdoor standard, and what was chosen for a ride) | `athletes/<id>/equipment.json` |
+| Equipment (bikes with their chains, wheelsets and tyres, the indoor/outdoor standard, and what was chosen for a ride) | `athletes/<id>/equipment.json` |
 | List of athletes | `athletes.txt` |
 | Rides of a session with own files | only in the server's memory (summaries) until the session ends; the files stay on the athlete's computer, and their summaries are kept in the browser's storage |
 
@@ -145,7 +145,7 @@ delete them.
   | `src/CP` | Critical Power, W′ and PMax |
   | `src/Application` | best power per duration, ride summaries, graph data, calendar and dashboard, the console app |
   | `src/Athlete` | the athletes, their settings and rides folder, the ride cache (SQLite), and the in-memory sessions with own files (`Sessions`, `SessionRides`) |
-  | `src/Equipment` | the athlete's bikes (when each was in use) and the parts that belong to each (`BikePart`: chains and wheelsets): the km stated for them and when, their last waxing and when each was in use; the indoor/outdoor standard (`IndoorOutdoor`) |
+  | `src/Equipment` | the athlete's bikes (when each was in use) and the parts that belong to each (`BikePart`: chains, wheelsets and tyres): the km stated for them and when, their last waxing and when each was in use; the indoor/outdoor standard (`IndoorOutdoor`) |
   | `src/Server` | only the web server: each handler reads the request, calls the folders above and sends the answer |
 - **Frontend** (`frontend/`, plain HTML/CSS/JavaScript, no packages): only fetches the
   results from the backend and draws them. One folder per page, and inside it one folder per part
@@ -154,11 +154,11 @@ delete them.
   | Folder | Holds |
   |---|---|
   | `frontend/Shared` | the look of every page, dates and numbers, API calls, the athlete menu and settings dialog, `Session/` (reading rides from a folder on the athlete's own computer for this session only), and `InfoTip/` (explanations as tool tips: give a heading or label `data-tip="…"` and it gets an "i" that shows the text) |
-  | `frontend/Home` | the home page, the start page; `Welcome/` (the card with the welcome text), `TrainingLoad/` (the graph of CTL, ATL and TSB per day for the last 3 months, with an estimate for the next 2 weeks, from `/api/training-load/daily`), `EquipmentInUse/` (a card with the bike, chain and wheelset in use, their km and the time since the chain's last waxing) |
+  | `frontend/Home` | the home page, the start page; `Welcome/` (the card with the welcome text), `TrainingLoad/` (the graph of CTL, ATL and TSB per day for the last 3 months, with an estimate for the next 2 weeks, from `/api/training-load/daily`), `EquipmentInUse/` (a card with the bike, chain, wheelset and tyres in use, their km and the time since the chain's last waxing) |
   | `frontend/Calendar` | the calendar page; `WeekSummary/` (the week's totals, CTL, ATL and TSB), `WorkoutCard/` (one training), `LoadChart/` (the collapsible weekly TSS / TSB / CTL chart at the bottom, from `/api/training-load`) |
   | `frontend/Dashboard` | the dashboard page; `PeriodPicker/`, `Tiles/`, `PowerCurve/`, `BestNumbers/`, `PowerZones/`, `TrainingLoad/` (today's CTL, ATL and TSB with their week trend) |
-  | `frontend/Equipment` | the equipment page; `Bikes/` (add, name, choose and delete bikes: only the equipment of the bike shown there is listed), `Chains/` (add chains to that bike, their total km (the km stated plus the rides with them since, as worked out by the backend), their last waxing, and choose the one in use), `SinceWax/` (km since the last waxing in each chain's row, as worked out by the backend), `Wheels/` (the bike's wheelsets, like the chains but without waxing, and indoor rides do not count for them), `IndoorOutdoor/` (whether rides are indoor or outdoor by default from now on), `DeleteDialog/` (the popup that asks before a bike or chain is deleted, and tells what else that affects); tyres and wheels are empty for now |
-  | `frontend/Ride` | the ride page; `Stats/` (tiles above the tabs), one folder per tab: `Summary/` (with `Notes/`, `DistanceEditor/`, `WPrimeBalance/`, `BestPower/`), `Graphs/`, `Laps/` (with `LapGraph/`), `Equipment/` (choose the chain of the ride, with `Bike/` for the bike, `Wheel/` for the wheelset and `IndoorOutdoor/` for indoor or outdoor), and `Charts/` for drawing shared by the tabs |
+  | `frontend/Equipment` | the equipment page; `Bikes/` (add, name, choose and delete bikes: only the equipment of the bike shown there is listed), `Chains/` (add chains to that bike, their total km (the km stated plus the rides with them since, as worked out by the backend), their last waxing, and choose the one in use), `SinceWax/` (km since the last waxing in each chain's row, as worked out by the backend), `Wheels/` (the bike's wheelsets, like the chains but without waxing, and indoor rides do not count for them), `Tyres/` (the same for its sets of tyres), `IndoorOutdoor/` (whether rides are indoor or outdoor by default from now on), `DeleteDialog/` (the popup that asks before a bike or chain is deleted, and tells what else that affects) |
+  | `frontend/Ride` | the ride page; `Stats/` (tiles above the tabs), one folder per tab: `Summary/` (with `Notes/`, `DistanceEditor/`, `WPrimeBalance/`, `BestPower/`), `Graphs/`, `Laps/` (with `LapGraph/`), `Equipment/` (choose the chain of the ride, with `Bike/` for the bike, `Wheel/` and `Tyre/` for the wheelset and tyres and `IndoorOutdoor/` for indoor or outdoor), and `Charts/` for drawing shared by the tabs |
 
   `frontend/index.html` only forwards to `Home/home.html` (or to the calendar for old `#YYYY-MM-DD`
   links); the logo on the left of the top bar links to the home page. Each page's own script
@@ -188,6 +188,7 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `POST /api/activities/{id}/equipment?bike=<id>\|auto` | choose the bike of the ride (`auto`: the one in use when it started); another bike makes the chain automatic again |
 | `POST /api/activities/{id}/equipment?chain=<id>\|none\|auto` | choose the chain of the ride, one of its bike (`auto`: the one in use on it when the ride started) |
 | `POST /api/activities/{id}/equipment?wheel=<id>\|none\|auto` | choose the wheelset of the ride, one of its bike (`auto`: the one in use on it when the ride started); an indoor ride does not count for wheelsets |
+| `POST /api/activities/{id}/equipment?tyre=<id>\|none\|auto` | choose the tyres of the ride, in the same way |
 | `POST /api/activities/{id}/equipment?indoorOutdoor=indoor\|outdoor\|auto` | choose whether the ride was indoor or outdoor (`auto`: the standard when it started) |
 | `GET /api/athletes/settings` / `POST …?weightKg=&…` | read or save an athlete's settings |
 | `POST /api/upload?name=<file>` | upload a `.fit` or `.json` file (the body); it is saved in the athlete's rides folder |
@@ -197,7 +198,7 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `GET /api/session/ride?id=` / `POST /api/session/open?id=` | which file holds a ride and whether it is read; send it to show the ride in full |
 | `GET /api/session` / `POST /api/session/end` | how many rides the session holds (410 when it ended) / end it |
 | `GET /api/equipment` | the athlete's bikes (and which is in use), each with its chains: the km stated for them and `totalKm` (those plus the rides with them since), which one is in use and when each was, their last waxing and `sinceWax` (km and rides with the chain since then) |
-| `GET /api/equipment/in-use` | the bike, chain and wheelset in use now, with their total km and, for a waxed chain, the km, rides and days since its last waxing |
+| `GET /api/equipment/in-use` | the bike, chain, wheelset and tyres in use now, with their total km and, for a waxed chain, the km, rides and days since its last waxing |
 | `POST /api/equipment/bikes?name=` | add a bike |
 | `POST /api/equipment/bikes/name?id=&name=` | rename a bike |
 | `POST /api/equipment/bikes/use?id=` | put a bike in use instead of the current one, from now |
@@ -205,7 +206,8 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `POST /api/equipment/chains/delete?id=` | delete a chain; rides chosen to be ridden with it go back to automatic |
 | `POST /api/equipment/wheels?bike=&name=&km=` | add a wheelset to a bike, with the km already on it |
 | `POST /api/equipment/wheels/use?id=` / `…/km?id=&km=` / `…/delete?id=` | put a wheelset in use on its bike, state its total km now, or delete it |
-| `GET /api/equipment/deletion?bike=\|chain=\|wheel=` | what deleting that bike, chain or wheelset would do (its chains, whether it is in use, which rides lose it), shown before deleting |
+| `POST /api/equipment/tyres…` | the same four for sets of tyres |
+| `GET /api/equipment/deletion?bike=\|chain=\|wheel=\|tyre=` | what deleting that bike or part would do (its chains, whether it is in use, which rides lose it), shown before deleting |
 | `POST /api/equipment/chains?bike=&name=&km=&waxed=&lastWaxed=` | add a chain to a bike, with the km already on it; `waxed=true` needs `lastWaxed=YYYY-MM-DD` |
 | `POST /api/equipment/chains/use?id=` | put a chain in use on its bike instead of the current one, from now |
 | `POST /api/equipment/chains/km?id=&km=` | state the total km on a chain now, the new starting point that later rides are added to |

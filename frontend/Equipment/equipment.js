@@ -2,9 +2,9 @@
 
 // Equipment page: the athlete's equipment from /api/equipment, grouped by bike (see Bikes/). Only the equipment
 // of the bike chosen there is shown: its chains can be added and chosen, with their total km and last waxing
-// (see Chains/), and each waxed chain shows its km since that waxing (see SinceWax/); its wheelsets work the
-// same, without waxing (see Wheels/); tyres are still empty. Bikes, chains and wheelsets can be deleted after a
-// popup tells what that does (see DeleteDialog/).
+// (see Chains/), and each waxed chain shows its km since that waxing (see SinceWax/); its wheelsets and
+// tyres work the same, without waxing (see Wheels/ and Tyres/). All of it can be deleted after a popup tells what
+// that does (see DeleteDialog/).
 // Whether rides are indoor or outdoor by default (see IndoorOutdoor/) does not depend on the bike.
 
 /** The equipment as the server last sent it. */
@@ -28,7 +28,8 @@ function showEquipment(equipment) {
     const chains = bike ? bike.chains : [];
     renderChains(chains, { use: useChain, km: saveChainKm, wax: saveChainWax, delete: deleteChain });
     renderSinceWax(chains);
-    renderWheels(bike ? bike.wheels : [], { use: useWheel, km: saveWheelKm, delete: deleteWheel, add: addWheel });
+    renderWheels(bike ? bike.wheels : [], wheelActions);
+    renderTyres(bike ? bike.tyres : [], tyreActions);
     renderIndoorOutdoor(equipment.indoorOutdoor, setIndoorOutdoorStandard);
 }
 
@@ -171,52 +172,62 @@ async function deleteChain(chain) {
     }
 }
 
-// ---------- The wheelsets of the shown bike ----------
+// ---------- The wheelsets and tyres of the shown bike ----------
 
-/** Adds a wheelset {name, km} to the shown bike; answers whether that worked. */
-async function addWheel(wheel) {
-    try {
-        showEquipment(await postChange("/api/equipment/wheels", { bike: shownBike().id, ...wheel }));
-        return true;
-    } catch (error) {
-        showToast(`Could not add the wheelset: ${error.message}`);
-        return false;
-    }
+/**
+ * What the panel of a kind of part without waxing can do: {add, use, km, delete}. {@code list} is its name in the
+ * data, in the API and as id of its rows ("wheels"), {@code param} names one in the API ("wheel"), and
+ * {@code word} is what one is called in messages.
+ */
+function partActions(list, param, word) {
+    const path = `/api/equipment/${list}`;
+    return {
+        /** Adds a part {name, km} to the shown bike; answers whether that worked. */
+        async add(part) {
+            try {
+                showEquipment(await postChange(path, { bike: shownBike().id, ...part }));
+                return true;
+            } catch (error) {
+                showToast(`Could not add the ${word}: ${error.message}`);
+                return false;
+            }
+        },
+        async use(id) {
+            try {
+                showEquipment(await postChange(`${path}/use`, { id }));
+                document.querySelector(`#${list} input[type=radio]:checked`).focus(); // the list was drawn again
+            } catch (error) {
+                showToast(`Could not choose the ${word}: ${error.message}`);
+                loadEquipment(); // back to the one that is still in use
+            }
+        },
+        /** Saves the total km, like saveChainKm; answers the part as saved, or nothing. */
+        async km(part, km) {
+            try {
+                latestEquipment = await postChange(`${path}/km`, { id: part.id, km });
+                showToast(`${part.name}: ${km || 0} km saved.`);
+                return latestEquipment.bikes.flatMap((bike) => bike[list]).find((saved) => saved.id === part.id);
+            } catch (error) {
+                showToast(`Could not save the km: ${error.message}`);
+                loadEquipment(); // back to the saved km
+            }
+        },
+        /** Deletes the part, after showing what that does and asking. */
+        async delete(part) {
+            try {
+                if (!(await confirmDeletion(await apiGet("/api/equipment/deletion", { [param]: part.id })))) return;
+                showEquipment(await postChange(`${path}/delete`, { id: part.id }));
+                showToast(`${part.name} deleted.`);
+            } catch (error) {
+                showToast(`Could not delete the ${word}: ${error.message}`);
+                loadEquipment();
+            }
+        },
+    };
 }
 
-async function useWheel(id) {
-    try {
-        showEquipment(await postChange("/api/equipment/wheels/use", { id }));
-        document.querySelector("#wheels input[type=radio]:checked").focus(); // the list was drawn again
-    } catch (error) {
-        showToast(`Could not choose the wheelset: ${error.message}`);
-        loadEquipment(); // back to the wheelset that is still in use
-    }
-}
-
-/** Saves the total km on a wheelset, like {@link saveChainKm}; answers the wheelset as saved, or nothing. */
-async function saveWheelKm(wheel, km) {
-    try {
-        latestEquipment = await postChange("/api/equipment/wheels/km", { id: wheel.id, km });
-        showToast(`${wheel.name}: ${km || 0} km saved.`);
-        return latestEquipment.bikes.flatMap((bike) => bike.wheels).find((saved) => saved.id === wheel.id);
-    } catch (error) {
-        showToast(`Could not save the km: ${error.message}`);
-        loadEquipment(); // back to the saved km
-    }
-}
-
-/** Deletes a wheelset, after showing what that does and asking. */
-async function deleteWheel(wheel) {
-    try {
-        if (!(await confirmDeletion(await apiGet("/api/equipment/deletion", { wheel: wheel.id })))) return;
-        showEquipment(await postChange("/api/equipment/wheels/delete", { id: wheel.id }));
-        showToast(`${wheel.name} deleted.`);
-    } catch (error) {
-        showToast(`Could not delete the wheelset: ${error.message}`);
-        loadEquipment();
-    }
-}
+const wheelActions = partActions("wheels", "wheel", "wheelset");
+const tyreActions = partActions("tyres", "tyre", "tyres");
 
 // ---------- Indoor or outdoor ----------
 

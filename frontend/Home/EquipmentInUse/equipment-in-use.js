@@ -1,6 +1,6 @@
 "use strict";
 
-// The "Equipment in use" card of the home page: the bike, chain and wheelset in use now. The server works out
+// The "Equipment in use" card of the home page: the bike, chain, wheelset and tyres in use now. The server works out
 // the distances and the days since the last waxing (/api/equipment/in-use); this only shows them.
 
 /** Puts equipment-in-use.html in the page, once. */
@@ -23,7 +23,7 @@ function waxedAgo(days) {
 async function loadEquipmentInUse() {
     try {
         await equipmentInUseReady;
-        const { bike, chain, wheel } = await apiGet("/api/equipment/in-use");
+        const { bike, chain, wheel, tyre } = await apiGet("/api/equipment/in-use");
         el("in-use-empty").hidden = bike != null;
         el("in-use-equipment").hidden = bike == null;
         el("in-use-bike").textContent = bike ?? "";
@@ -31,6 +31,7 @@ async function loadEquipmentInUse() {
         showPartInUse("chain", chain, sinceWax ? sinceWax.km : chain?.totalKm,
             sinceWax ? `since last wax · ${waxedAgo(sinceWax.days)}` : "in total");
         showPartInUse("wheel", wheel, wheel?.totalKm, "in total");
+        showPartInUse("tyre", tyre, tyre?.totalKm, "in total");
     } catch (error) {
         showToast(`Could not load the equipment in use: ${error.message}`);
     }

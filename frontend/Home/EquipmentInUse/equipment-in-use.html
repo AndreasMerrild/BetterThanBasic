@@ -1,5 +1,5 @@
 <!-- The "Equipment in use" card of the home page: equipment-in-use.js puts this in the page and fills it in. -->
-<h2 id="in-use-title" data-tip="The bike new rides count for, with its chain and wheelset in use. A waxed chain shows the distance and time since its last waxing, the rest their total distance. Indoor rides do not count for the wheels.">Equipment in use</h2>
+<h2 id="in-use-title" data-tip="The bike new rides count for, with its chain, wheelset and tyres in use. A waxed chain shows the distance and time since its last waxing, the rest their total distance. Indoor rides do not count for the wheels and tyres.">Equipment in use</h2>
 <p class="in-use-empty" id="in-use-empty" hidden>No bike in use yet.</p>
 <div id="in-use-equipment" hidden>
     <p class="in-use-bike" id="in-use-bike"></p>
@@ -15,6 +15,12 @@
             <dd class="in-use-name" id="in-use-wheel"></dd>
             <dd class="in-use-km" id="in-use-wheel-km"></dd>
             <dd class="in-use-note" id="in-use-wheel-note"></dd>
+        </div>
+        <div class="in-use-part">
+            <dt>Tyres</dt>
+            <dd class="in-use-name" id="in-use-tyre"></dd>
+            <dd class="in-use-km" id="in-use-tyre-km"></dd>
+            <dd class="in-use-note" id="in-use-tyre-note"></dd>
         </div>
     </dl>
 </div>

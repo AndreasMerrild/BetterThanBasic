@@ -14,10 +14,10 @@ import java.time.ZoneId;
 /**
  * {@code GET /api/equipment?athlete=&tz=} — the athlete's equipment:
  * {@code {"bikes": [{id, name, inUse, periods, chains: [{id, bike, name, km, kmSince, totalKm, ridden: {km, rides},
- * inUse, periods, waxed, lastWaxed, sinceWax: {km, rides}}], wheels: [the same without waxing]}],
+ * inUse, periods, waxed, lastWaxed, sinceWax: {km, rides}}], wheels and tyres: [the same without waxing]}],
  * indoorOutdoor: {standard}}} (lastWaxed and sinceWax are null unless it is waxed; totalKm is km plus the rides
  * ridden with it since kmSince; see {@link EquipmentView});
- * {@code GET /api/equipment/in-use?athlete=&tz=} — the bike, chain and wheelset in use now with their km (see
+ * {@code GET /api/equipment/in-use?athlete=&tz=} — the bike, chain, wheelset and tyres in use now with their km (see
  * {@link EquipmentView#inUse});
  * {@code POST /api/equipment/bikes?athlete=&name=} adds a bike;
  * {@code POST /api/equipment/bikes/name?athlete=&id=&name=} renames it;
@@ -31,10 +31,11 @@ import java.time.ZoneId;
  * whether that chain is waxed and when that was last done;
  * {@code POST /api/equipment/chains/delete?athlete=&id=} deletes that chain;
  * {@code POST /api/equipment/wheels?athlete=&bike=&name=&km=}, {@code …/wheels/use?id=},
- * {@code …/wheels/km?id=&km=} and {@code …/wheels/delete?id=} do the same for wheelsets (without waxing);
- * {@code GET /api/equipment/deletion?athlete=&bike=|chain=|wheel=} tells what deleting that would do, before it is
+ * {@code …/wheels/km?id=&km=} and {@code …/wheels/delete?id=} do the same for wheelsets (without waxing), and
+ * the same under {@code /api/equipment/tyres} for sets of tyres;
+ * {@code GET /api/equipment/deletion?athlete=&bike=|chain=|wheel=|tyre=} tells what deleting that would do, before it is
  * done (see {@link EquipmentView#bikeDeletion}, {@link EquipmentView#chainDeletion} and
- * {@link EquipmentView#wheelDeletion});
+ * {@link EquipmentView#wheelDeletion}, {@link EquipmentView#tyreDeletion});
  * {@code POST /api/equipment/indoor-outdoor?athlete=&standard=indoor|outdoor} makes rides indoor or outdoor by
  * default from now on.
  * Changes answer with all equipment again.
@@ -101,6 +102,16 @@ final class EquipmentHandler implements HttpHandler {
                         System.currentTimeMillis());
             } else if (path.equals("/api/equipment/wheels/delete")) {
                 equipment.deleteWheel(Http.query(exchange, "id"));
+            } else if (path.equals("/api/equipment/tyres")) {
+                equipment.addTyre(Http.query(exchange, "bike"), Http.query(exchange, "name"),
+                        EquipmentStore.parseKm(Http.query(exchange, "km")), System.currentTimeMillis());
+            } else if (path.equals("/api/equipment/tyres/use")) {
+                equipment.useTyre(Http.query(exchange, "id"), System.currentTimeMillis());
+            } else if (path.equals("/api/equipment/tyres/km")) {
+                equipment.setTyreKm(Http.query(exchange, "id"), EquipmentStore.parseKm(Http.query(exchange, "km")),
+                        System.currentTimeMillis());
+            } else if (path.equals("/api/equipment/tyres/delete")) {
+                equipment.deleteTyre(Http.query(exchange, "id"));
             } else if (path.equals("/api/equipment/indoor-outdoor")) {
                 equipment.setIndoorOutdoorStandard(Http.query(exchange, "standard"), System.currentTimeMillis());
             } else if (!read) {
@@ -114,14 +125,16 @@ final class EquipmentHandler implements HttpHandler {
         Http.sendJson(exchange, 200, EquipmentView.of(equipment, athlete.rides(), Http.zone(exchange)));
     }
 
-    /** Sends what deleting {@code ?bike=}, {@code ?wheel=} or {@code ?chain=} would do (see {@link EquipmentView}). */
+    /** Sends what deleting {@code ?bike=}, {@code ?wheel=}, {@code ?tyre=} or {@code ?chain=} would do (see {@link EquipmentView}). */
     private static void sendDeletion(HttpExchange exchange, Athlete athlete, EquipmentStore equipment)
             throws IOException {
         String bike = Http.query(exchange, "bike");
         String wheel = Http.query(exchange, "wheel");
+        String tyre = Http.query(exchange, "tyre");
         try {
             Http.sendJson(exchange, 200, bike != null ? EquipmentView.bikeDeletion(equipment, bike, athlete.rides())
                     : wheel != null ? EquipmentView.wheelDeletion(equipment, wheel, athlete.rides())
+                    : tyre != null ? EquipmentView.tyreDeletion(equipment, tyre, athlete.rides())
                     : EquipmentView.chainDeletion(equipment, Http.query(exchange, "chain"), athlete.rides()));
         } catch (IllegalArgumentException exception) {
             Http.sendError(exchange, 400, exception.getMessage());

@@ -47,7 +47,7 @@ function renderChains(chains, on) {
 }
 
 /**
- * The km on a chain (or another {@code kind} of part, e.g. a wheelset: Wheels/ uses this too) in total, from the
+ * The km on a chain (or another {@code kind} of part, e.g. a wheelset: Wheels/ and Tyres/ use this too) in total, from the
  * server: the km stated plus the rides with it since. A field that saves a changed total as the new starting
  * point; {@code onKm} answers the part as saved, or nothing.
  */

@@ -1,0 +1,4 @@
+/* The set of tyres in the ride's Equipment pane (ride-tyre.html, ride-tyre.js). The dropdown looks like the
+   chain's (.ride-select) and the part is laid out like it (.ride-bike-part), both in ../ride-equipment.css. */
+
+.ride-tyre h2 { margin-bottom: 6px; }

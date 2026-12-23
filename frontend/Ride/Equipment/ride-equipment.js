@@ -1,7 +1,7 @@
 "use strict";
 
 // The Equipment pane of the ride page: which bike the ride was ridden on (see Bike/), which of that bike's
-// chains and wheelsets (see Wheel/), and whether it was indoor or outdoor (see IndoorOutdoor/), each in a
+// chains, wheelsets (see Wheel/) and tyres (see Tyre/), and whether it was indoor or outdoor (see IndoorOutdoor/), each in a
 // dropdown. The server knows which chain was in use on the bike when the ride started ("auto"); another one, or
 // none, can be chosen here instead.
 
@@ -36,6 +36,7 @@ async function loadRideEquipment() {
         const equipment = await apiGet(rideApiPath("/equipment"));
         renderRideChain(equipment);
         await renderRideWheel(equipment);
+        await renderRideTyre(equipment);
         await renderRideBike(equipment.bike);
         await renderRideIndoorOutdoor(equipment.indoorOutdoor);
     } catch (error) {

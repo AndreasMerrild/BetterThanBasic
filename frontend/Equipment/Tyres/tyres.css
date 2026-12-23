@@ -1,0 +1,44 @@
+/* The Tyres panel of the equipment page (tyres.html, tyres.js). The km field is the one the chains have
+   (.chain-km in ../Chains/chains.css). */
+
+.tyres { margin-top: 8px; max-width: 960px; }
+.tyre { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 4px; border-bottom: 1px solid #efefef; }
+.tyre:hover { background: #fafafa; }
+.tyre-choice { flex: 1 1 180px; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 4px 0; cursor: pointer; }
+.tyre-choice input { accent-color: var(--red); margin: 0; flex-shrink: 0; }
+.tyre-choice input:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+.tyre-name { min-width: 0; overflow-wrap: anywhere; }
+.tyre-badge {
+    margin-left: auto;
+    flex-shrink: 0;
+    background: var(--red);
+    color: #fff;
+    border-radius: 3px;
+    padding: 1px 8px;
+    font-size: 12px;
+}
+.tyre-delete {
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    padding: 3px 10px;
+    font-size: 13px;
+    color: var(--muted);
+}
+.tyre-delete:hover { color: var(--red-dark); border-color: var(--red); background: #fdecef; }
+.tyre-delete:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; color: var(--red-dark); }
+
+.tyre-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; max-width: 760px; }
+.tyre-form[hidden] { display: none; }
+.tyre-form input[type="text"] {
+    flex: 1 1 140px;
+    min-width: 0;
+    font: inherit;
+    padding: 4px 6px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+}
+.tyre-form input:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+.tyre-form button { background: var(--red); border: 1px solid var(--red); border-radius: 3px; padding: 4px 14px; color: #fff; }
+.tyre-form button:hover { background: var(--red-dark); }
+.tyre-form button:disabled { opacity: .6; cursor: default; }

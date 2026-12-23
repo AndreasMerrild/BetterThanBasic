@@ -31,7 +31,8 @@ import java.util.Map;
  *     ride); an empty {@code km} goes back to the recorded distance; answers {@code {"ride": summary}};
  * {@code GET /api/activities/{id}/equipment} — the bike and chain chosen for the ride and what can be chosen
  *     (see {@link EquipmentView#ofRide}); {@code POST …/equipment?bike=ID|auto} chooses its bike,
- *     {@code ?chain=ID|none|auto} the chain and {@code ?wheel=ID|none|auto} the wheelset, ones of that bike, and
+ *     {@code ?chain=ID|none|auto} the chain, {@code ?wheel=} the wheelset and {@code ?tyre=} the tyres
+ *     in the same way, ones of that bike, and
  *     {@code ?indoorOutdoor=indoor|outdoor|auto} whether it was indoor or outdoor; answers the same.
  * The id is the ride's start time in epoch ms.
  */
@@ -173,7 +174,7 @@ final class ActivitiesHandler implements HttpHandler {
         }
     }
 
-    /** Sends the equipment of the ride, after choosing its bike, chain, wheelset or whether it was indoor in a POST. */
+    /** Sends the equipment of the ride, after choosing its bike, chain, wheelset, tyres or indoor/outdoor in a POST. */
     private static void rideEquipment(HttpExchange exchange, Athlete athlete, RideSummary ride) throws IOException {
         if (!Http.isGet(exchange)) {
             if (!Http.allowedToWrite(exchange)) {
@@ -182,10 +183,11 @@ final class ActivitiesHandler implements HttpHandler {
             String bike = Http.query(exchange, "bike");
             String chain = Http.query(exchange, "chain");
             String wheel = Http.query(exchange, "wheel");
+            String tyre = Http.query(exchange, "tyre");
             String indoorOutdoor = Http.query(exchange, "indoorOutdoor");
             try {
-                if (bike == null && chain == null && wheel == null && indoorOutdoor == null) {
-                    throw new IllegalArgumentException("Choose a bike, a chain, a wheelset or indoor/outdoor");
+                if (bike == null && chain == null && wheel == null && tyre == null && indoorOutdoor == null) {
+                    throw new IllegalArgumentException("Choose a bike, a chain, a wheelset, tyres or indoor/outdoor");
                 }
                 if (bike != null) {
                     athlete.equipment().chooseRideBike(ride.id(), bike);
@@ -195,6 +197,9 @@ final class ActivitiesHandler implements HttpHandler {
                 }
                 if (wheel != null) {
                     athlete.equipment().chooseRideWheel(ride.id(), wheel);
+                }
+                if (tyre != null) {
+                    athlete.equipment().chooseRideTyre(ride.id(), tyre);
                 }
                 if (indoorOutdoor != null) {
                     athlete.equipment().chooseRideIndoorOutdoor(ride.id(), indoorOutdoor);

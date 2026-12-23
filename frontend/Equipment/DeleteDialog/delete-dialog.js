@@ -1,6 +1,6 @@
 "use strict";
 
-// The popup that asks whether a bike, chain or wheelset should really be deleted. The server works out what the
+// The popup that asks whether a bike or one of its parts should really be deleted. The server works out what the
 // deletion would do (/api/equipment/deletion); this turns those numbers into sentences and asks.
 
 /** Puts delete-dialog.html in the page, once. */
@@ -30,8 +30,8 @@ function ridesAfterwards(kind, afterwards) {
 function deletionEffects(deletion) {
     const effects = [];
     if (deletion.kind === "bike") {
-        const { chains, wheels } = deletion;
-        if (chains.length + wheels.length === 0) effects.push("It has no chains or wheelsets.");
+        const { chains, wheels, tyres } = deletion;
+        if (chains.length + wheels.length + tyres.length === 0) effects.push("It has no chains, wheelsets or tyres.");
         if (chains.length > 0) {
             effects.push(chains.length === 1 ? `Its chain ${chains[0]} is deleted too, with its km and waxing.`
                 : `Its chains ${nameList(chains)} are deleted too, with their km and waxing.`);
@@ -40,6 +40,7 @@ function deletionEffects(deletion) {
             effects.push(wheels.length === 1 ? `Its wheelset ${wheels[0]} is deleted too, with its km.`
                 : `Its wheelsets ${nameList(wheels)} are deleted too, with their km.`);
         }
+        if (tyres.length > 0) effects.push(`Its tyres ${nameList(tyres)} are deleted too, with their km.`);
         if (deletion.inUse) effects.push("It is the bike in use: new rides will have no bike until you put another one in use.");
     } else {
         const km = Math.round(deletion.totalKm * 10) / 10;

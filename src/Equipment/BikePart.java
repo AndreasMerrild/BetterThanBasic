@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A part that belongs to one bike, such as a chain or a wheelset: one of each kind is in use on the bike at a
- * time, and the km on it are the km the athlete stated plus the rides ridden with it since.
+ * A part that belongs to one bike, such as a chain, a wheelset or a set of tyres: one of each kind is in use on
+ * the bike at a time, and the km on it are the km the athlete stated plus the rides ridden with it since.
  *
  * @param <T> the kind of part itself, so that changing one gives the same kind back
  */
