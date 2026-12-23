@@ -33,7 +33,30 @@ You can also use Gradle directly:
 | `.\gradlew run --args="9000"` | start it on another port |
 | `.\gradlew runConsole` | start the console app (`Main`) |
 | `.\gradlew test` | run the tests |
+| `.\gradlew windowsZip` | build the Windows program (`build/distributions/BetterThanBasic-windows.zip`) |
 | `.\gradlew build` | compile, test and package (`build/distributions/`) |
+
+### As a Windows program (.exe)
+
+For people who should not need a terminal, Java or anything else installed. Build it on Windows with:
+
+```powershell
+.\gradlew windowsZip
+```
+
+Give others `build/distributions/BetterThanBasic-windows.zip`. They unzip it and double-click
+`BetterThanBasic.exe`: the page opens in the browser, and a small window stays open to open the page
+again or quit (closing it quits). The `.exe` needs the `app` and `runtime` folders next to it, so keep
+the whole folder together; make a shortcut to put it on the desktop.
+
+- Windows may warn about an unknown publisher the first time, because the program is not signed.
+- Its data is in `%LOCALAPPDATA%\BetterThanBasic` (the **Open data folder** button), not in this
+  project folder, so a new version can simply replace the old program folder. Use another folder
+  with the environment variable `BTB_DATA_DIR`.
+- To move athletes over from this project folder, quit both programs and copy `athletes/` and
+  `athletes.txt` into that data folder.
+- It uses port 8420, or the next free one, and can only be reached from the same computer.
+- If something goes wrong, look in `log.txt` in the data folder.
 
 ### With Docker
 

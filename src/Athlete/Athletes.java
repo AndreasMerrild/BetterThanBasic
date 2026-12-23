@@ -27,18 +27,30 @@ import java.util.Map;
 public final class Athletes {
     public static final String DEFAULT_ID = "default";
     private static final String DEFAULT_NAME = "Athlete";
-    private static final Path LIST_FILE = Path.of("athletes.txt");
-    private static final Path ATHLETES_DIR = Path.of("athletes");
-    /** Where the first athlete's rides were stored before they were read from a folder. */
-    private static final Path LEGACY_DEFAULT_DATABASE = Path.of("training.db");
     private static final int MAX_NAME_LENGTH = 60;
 
+    private final Path listFile;
+    private final Path athletesFolder;
+    /** Where the first athlete's rides were stored before they were read from a folder. */
+    private final Path legacyDefaultDatabase;
     private final Map<String, Athlete> athletes = new LinkedHashMap<>();
     /** The open "this session only" visits, in memory only (see {@link SessionRides}). */
     private final Sessions sessions = new Sessions();
 
-    /** Opens every athlete in the list file (and always the default one). */
+    /** The athletes kept in the folder the program is started from. */
     public Athletes() throws IOException {
+        this(Path.of(""));
+    }
+
+    /**
+     * Opens every athlete in the list file (and always the default one).
+     *
+     * @param dataFolder the folder with {@code athletes.txt} and {@code athletes/}
+     */
+    public Athletes(Path dataFolder) throws IOException {
+        listFile = dataFolder.resolve("athletes.txt");
+        athletesFolder = dataFolder.resolve("athletes");
+        legacyDefaultDatabase = dataFolder.resolve("training.db");
         for (Map.Entry<String, String> entry : readList().entrySet()) {
             athletes.put(entry.getKey(), open(entry.getKey(), entry.getValue()));
         }
@@ -73,11 +85,11 @@ public final class Athletes {
     }
 
     /** Id → name of the saved athletes, starting with the default one. */
-    private static Map<String, String> readList() throws IOException {
+    private Map<String, String> readList() throws IOException {
         Map<String, String> names = new LinkedHashMap<>();
         names.put(DEFAULT_ID, DEFAULT_NAME);
-        if (Files.isRegularFile(LIST_FILE)) {
-            for (String line : Files.readAllLines(LIST_FILE, StandardCharsets.UTF_8)) {
+        if (Files.isRegularFile(listFile)) {
+            for (String line : Files.readAllLines(listFile, StandardCharsets.UTF_8)) {
                 int tab = line.indexOf('\t');
                 if (tab > 0 && isValidId(line.substring(0, tab))) {
                     names.put(line.substring(0, tab), cleanName(line.substring(tab + 1), DEFAULT_NAME));
@@ -92,14 +104,14 @@ public final class Athletes {
         for (Athlete athlete : athletes.values()) {
             text.append(athlete.id()).append('\t').append(athlete.name()).append(System.lineSeparator());
         }
-        Files.writeString(LIST_FILE, text, StandardCharsets.UTF_8);
+        Files.writeString(listFile, text, StandardCharsets.UTF_8);
     }
 
     /** Opens an athlete: rides, settings and ride cache in {@code athletes/<id>/}. */
-    private static Athlete open(String id, String name) throws IOException {
-        Path folder = ATHLETES_DIR.resolve(id);
+    private Athlete open(String id, String name) throws IOException {
+        Path folder = athletesFolder.resolve(id);
         Files.createDirectories(folder);
-        Path legacy = id.equals(DEFAULT_ID) ? LEGACY_DEFAULT_DATABASE : folder.resolve("training.db");
+        Path legacy = id.equals(DEFAULT_ID) ? legacyDefaultDatabase : folder.resolve("training.db");
         return new Athlete(id, name, folder.resolve("settings.properties"), folder.resolve("ride-cache.db"),
                 folder.resolve("rides"), legacy);
     }

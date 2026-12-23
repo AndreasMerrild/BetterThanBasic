@@ -40,8 +40,10 @@ public final class WebServer {
     /**
      * The JDK server runs one request at a time (no executor is set), so the athlete caches and the
      * SQLite files are never used by two requests at once.
+     *
+     * @return the running server, to stop it or ask for its port
      */
-    public void start(String bindAddress, int port) throws IOException {
+    public HttpServer start(String bindAddress, int port) throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress(bindAddress, port), 0);
         server.createContext("/api/athletes", Http.safe(new AthletesHandler(athletes)));
         server.createContext("/api/activities", Http.safe(new ActivitiesHandler(athletes)));
@@ -56,6 +58,7 @@ public final class WebServer {
         server.createContext("/", Http.safe(new StaticFilesHandler(frontend)));
         server.start();
         printStartup(port);
+        return server;
     }
 
     private void printStartup(int port) {

@@ -14,7 +14,7 @@
 - 
 
 # Running the Application
-- Add an EXE file for the front end to run the application.
+- [Done] Add an EXE file for the front end to run the application.
 - [Done] Make the application run through Docker so that it can be run on any platform, and on a server.
 - Make the application automatically download new Fit files from Garmin Connect, Wahoo
 
