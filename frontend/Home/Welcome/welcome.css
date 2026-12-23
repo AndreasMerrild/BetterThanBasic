@@ -1,0 +1,12 @@
+/* The welcome card of the home page (welcome.html, welcome.js): as wide as the page, above the other cards. */
+
+.welcome {
+    flex: 1 0 100%;
+    min-width: 0;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 14px 18px 16px;
+}
+.welcome h1 { margin: 0; font-size: 16px; }
+.welcome p { margin: 8px 0 0; line-height: 1.45; }

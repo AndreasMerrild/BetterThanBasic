@@ -154,7 +154,7 @@ delete them.
   | Folder | Holds |
   |---|---|
   | `frontend/Shared` | the look of every page, dates and numbers, API calls, the athlete menu and settings dialog, `Session/` (reading rides from a folder on the athlete's own computer for this session only), and `InfoTip/` (explanations as tool tips: give a heading or label `data-tip="…"` and it gets an "i" that shows the text) |
-  | `frontend/Home` | the home page, the start page; `EquipmentInUse/` (a card with the bike, chain and wheelset in use, their km and the time since the chain's last waxing) |
+  | `frontend/Home` | the home page, the start page; `Welcome/` (the card with the welcome text), `TrainingLoad/` (the graph of CTL, ATL and TSB per day for the last 3 months, with an estimate for the next 2 weeks, from `/api/training-load/daily`), `EquipmentInUse/` (a card with the bike, chain and wheelset in use, their km and the time since the chain's last waxing) |
   | `frontend/Calendar` | the calendar page; `WeekSummary/` (the week's totals, CTL, ATL and TSB), `WorkoutCard/` (one training), `LoadChart/` (the collapsible weekly TSS / TSB / CTL chart at the bottom, from `/api/training-load`) |
   | `frontend/Dashboard` | the dashboard page; `PeriodPicker/`, `Tiles/`, `PowerCurve/`, `BestNumbers/`, `PowerZones/`, `TrainingLoad/` (today's CTL, ATL and TSB with their week trend) |
   | `frontend/Equipment` | the equipment page; `Bikes/` (add, name, choose and delete bikes: only the equipment of the bike shown there is listed), `Chains/` (add chains to that bike, their total km (the km stated plus the rides with them since, as worked out by the backend), their last waxing, and choose the one in use), `SinceWax/` (km since the last waxing in each chain's row, as worked out by the backend), `Wheels/` (the bike's wheelsets, like the chains but without waxing, and indoor rides do not count for them), `IndoorOutdoor/` (whether rides are indoor or outdoor by default from now on), `DeleteDialog/` (the popup that asks before a bike or chain is deleted, and tells what else that affects); tyres and wheels are empty for now |
@@ -178,6 +178,7 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `GET /api/athletes` | the athletes |
 | `GET /api/calendar?from=YYYY-MM-DD&weeks=N` | rides per day and totals per week |
 | `GET /api/dashboard?period=7\|42\|90\|365\|all` or `?from=…&to=…` | best power and totals for a period |
+| `GET /api/training-load/daily` | CTL, ATL and TSB per day for the last 3 months, and estimated for the next 14 days from the average daily TSS of the last 28 days |
 | `GET /api/activities` | all ride summaries |
 | `GET /api/activities/{id}` | one ride, with the previous and next ride |
 | `GET /api/activities/{id}/graph?points=N[&from=S&to=S]` | graph data for one ride, or only seconds S–S of it (e.g. a lap) |

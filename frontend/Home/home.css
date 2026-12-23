@@ -1,8 +1,13 @@
-/* Home page (home.html): the area between the welcome text and the footer. Each part has its own stylesheet
+/* Home page (home.html): the area between the top bar and the footer. Each part has its own stylesheet
    in its folder. */
 
 .home {
     flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    align-content: flex-start;
+    gap: 16px;
     overflow: auto;
-    padding: 8px 20px 24px;
+    padding: 20px 20px 24px;
 }

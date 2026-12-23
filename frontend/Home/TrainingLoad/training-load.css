@@ -1,0 +1,61 @@
+/* The "Training load" graph of the home page (training-load.html, training-load.js). */
+
+.home-load {
+    --ctl: #1f8a65;
+    --atl: #d8461f;
+    --tsb: #2a78d6;
+    flex: 1 1 560px;
+    min-width: 0;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 14px 18px 12px;
+}
+.home-load h2 { margin: 0; font-size: 16px; }
+.home-load-message { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+
+.home-load-legend { margin: 8px 0 4px; border-collapse: collapse; font-size: 13px; }
+.home-load-legend th { font-weight: 600; text-align: left; }
+.home-load-legend thead th { font-size: 12px; font-weight: 400; text-align: right; color: var(--muted); }
+.home-load-legend td, .home-load-legend thead th { padding: 1px 0 1px 22px; }
+.home-load-legend tbody td { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.home-load-legend tbody td:last-child { font-weight: 400; }
+.home-load-name { font-weight: 400; color: var(--muted); }
+
+.home-load-key { display: inline-block; width: 16px; margin-right: 6px; border-top: 2px solid; vertical-align: 4px; }
+.home-load-key-ctl { border-color: var(--ctl); }
+.home-load-key-atl { border-color: var(--atl); }
+.home-load-key-tsb { border-color: var(--tsb); }
+
+.home-load-graph { position: relative; }
+#home-load-chart { height: 280px; }
+#home-load-chart:focus-visible { outline: 2px solid var(--tsb); outline-offset: 2px; }
+#home-load-chart svg { display: block; font-size: 11px; }
+.hl-grid { stroke: #ececec; }
+.hl-zero { stroke: #a8a8a8; }
+.hl-axis { fill: var(--muted); }
+.hl-estimate { fill: #f5f5f5; }
+.hl-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.hl-line-estimate { stroke-dasharray: 5 5; stroke-linecap: butt; }
+.hl-ctl { stroke: var(--ctl); }
+.hl-atl { stroke: var(--atl); }
+.hl-tsb { stroke: var(--tsb); }
+.hl-label { fill: var(--ink); font-weight: 600; }
+.hl-today, .hl-cross { stroke: #8a8a8a; }
+
+.home-load-tooltip {
+    position: absolute;
+    top: 24px;
+    z-index: 5;
+    padding: 8px 10px;
+    background: rgba(255, 255, 255, .97);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .15);
+    font-size: 12px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+.home-load-tooltip-title { margin-bottom: 3px; font-weight: 600; }
+.home-load-tooltip-note { color: var(--muted); }

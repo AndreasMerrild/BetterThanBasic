@@ -1,0 +1,29 @@
+<!-- The "Training load" graph of the home page: training-load.js puts this in the page and fills it in. -->
+<h2 id="home-load-title">Training load</h2>
+<p class="home-load-message" id="home-load-message">Loading…</p>
+<div id="home-load-content" hidden>
+    <!-- The legend, with the numbers for today and the end of the estimate -->
+    <table class="home-load-legend">
+        <thead>
+            <tr><td></td><th scope="col">Today</th><th scope="col" id="home-load-end"></th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row"><span class="home-load-key home-load-key-ctl"></span>CTL <span class="home-load-name">Fitness</span></th>
+                <td id="home-load-ctl-today"></td><td id="home-load-ctl-end"></td>
+            </tr>
+            <tr>
+                <th scope="row"><span class="home-load-key home-load-key-atl"></span>ATL <span class="home-load-name">Fatigue</span></th>
+                <td id="home-load-atl-today"></td><td id="home-load-atl-end"></td>
+            </tr>
+            <tr>
+                <th scope="row"><span class="home-load-key home-load-key-tsb"></span>TSB <span class="home-load-name">Form</span></th>
+                <td id="home-load-tsb-today"></td><td id="home-load-tsb-end"></td>
+            </tr>
+        </tbody>
+    </table>
+    <div class="home-load-graph">
+        <div id="home-load-chart" tabindex="0" role="group" aria-label="CTL, ATL and TSB per day. Use the left and right arrow keys to read each day."></div>
+        <div class="home-load-tooltip" id="home-load-tooltip" role="status" hidden></div>
+    </div>
+</div>
