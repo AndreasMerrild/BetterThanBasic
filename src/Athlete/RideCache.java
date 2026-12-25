@@ -149,6 +149,17 @@ final class RideCache {
         storeEdit(startTime, "distance_km", kilometers);
     }
 
+    /** Forgets the rider's notes and typed-in distance of the ride starting at {@code startTime}, as when it is deleted. */
+    void forgetEdits(long startTime) throws IOException {
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement("DELETE FROM edits WHERE start_time = ?")) {
+            statement.setLong(1, startTime);
+            statement.executeUpdate();
+        } catch (SQLException exception) {
+            throw new IOException("Could not write the ride cache: " + exception.getMessage(), exception);
+        }
+    }
+
     /** Sets one column of a ride's edits, and drops the row when nothing is left in it. */
     private void storeEdit(long startTime, String column, Object value) throws IOException {
         try (Connection connection = connect();

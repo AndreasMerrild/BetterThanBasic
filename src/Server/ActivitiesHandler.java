@@ -33,7 +33,12 @@ import java.util.Map;
  *     (see {@link EquipmentView#ofRide}); {@code POST …/equipment?bike=ID|auto} chooses its bike,
  *     {@code ?chain=ID|none|auto} the chain, {@code ?wheel=} the wheelset and {@code ?tyre=} the tyres
  *     in the same way, ones of that bike, and
- *     {@code ?indoorOutdoor=indoor|outdoor|auto} whether it was indoor or outdoor; answers the same.
+ *     {@code ?indoorOutdoor=indoor|outdoor|auto} whether it was indoor or outdoor; answers the same;
+ * {@code GET /api/activities/{id}/deletion} — what deleting the ride would do, for the athlete to confirm first
+ *     (see {@link Athlete.RideDeletion});
+ * {@code POST /api/activities/{id}/delete} — deletes the ride from the server: its files, notes, typed-in distance and
+ *     equipment choices; in a session only the session forgets it (see {@link Athlete#deleteRide});
+ *     answers {@code {"deleted": true}}.
  * The id is the ride's start time in epoch ms.
  */
 final class ActivitiesHandler implements HttpHandler {
@@ -82,6 +87,10 @@ final class ActivitiesHandler implements HttpHandler {
             saveDistance(exchange, athlete, rides.get(index));
         } else if (parts.length == 5 && parts[4].equals("equipment")) {
             rideEquipment(exchange, athlete, rides.get(index));
+        } else if (parts.length == 5 && parts[4].equals("deletion")) {
+            sendDeletion(exchange, athlete, rides.get(index));
+        } else if (parts.length == 5 && parts[4].equals("delete")) {
+            deleteRide(exchange, athlete, rides.get(index));
         } else {
             Http.sendError(exchange, 404, "Not found");
         }
@@ -210,6 +219,26 @@ final class ActivitiesHandler implements HttpHandler {
             }
         }
         Http.sendJson(exchange, 200, EquipmentView.ofRide(athlete.equipment(), ride));
+    }
+
+    private static void sendDeletion(HttpExchange exchange, Athlete athlete, RideSummary ride) throws IOException {
+        Athlete.RideDeletion deletion = athlete.rideDeletion(ride);
+        if (deletion == null) {
+            Http.sendError(exchange, 404, "No such training");
+        } else {
+            Http.sendJson(exchange, 200, deletion.toMap());
+        }
+    }
+
+    private static void deleteRide(HttpExchange exchange, Athlete athlete, RideSummary ride) throws IOException {
+        if (!Http.allowedToWrite(exchange)) {
+            return;
+        }
+        if (!athlete.deleteRide(ride)) {
+            Http.sendError(exchange, 404, "No such training");
+        } else {
+            Http.sendJson(exchange, 200, Map.of("deleted", true));
+        }
     }
 
     private static void saveNotes(HttpExchange exchange, Athlete athlete, RideSummary ride, byte[] body)

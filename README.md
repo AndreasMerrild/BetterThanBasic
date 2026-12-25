@@ -91,6 +91,11 @@ Then open <http://localhost:8080>. Stop it with `docker compose down`.
   The **Equipment** tab chooses the bike, one of that bike's chains, wheelsets and tyres, and whether the ride was
   indoor or outdoor. By default those are the bike, chain, wheelset, tyres and standard in use when the ride started
   (set on the Equipment page).
+  **Delete ride** (top right) deletes the ride from the server after asking: its training file (and any copy of the
+  same ride in the rides folder), your notes, a typed-in distance and what was chosen on the Equipment tab; its km no
+  longer count for its chain, wheelset and tyres. A ride fetched from Wahoo is not fetched again by later syncs (unless
+  you disconnect the account and connect it again). In a session with own files it only removes the ride from the
+  session: the file stays in your folder.
 - **Dashboard** – your best power for every duration (1 s – 3 h) for the last 7, 42, 90 or
   365 days, all time or custom dates, compared with your best ever. Also shows an
   estimated FTP (95% of your best 20 minutes) or Critical Power (GoldenCheetah's envelope
@@ -218,7 +223,7 @@ delete them.
   | `frontend/Calendar` | the calendar page; `WeekSummary/` (the week's totals, CTL, ATL and TSB), `WorkoutCard/` (one training), `LoadChart/` (the collapsible weekly TSS / TSB / CTL chart at the bottom, from `/api/training-load`) |
   | `frontend/Dashboard` | the dashboard page; `PeriodPicker/`, `Tiles/`, `PowerCurve/`, `BestNumbers/`, `PowerZones/`, `TrainingLoad/` (today's CTL, ATL and TSB with their week trend) |
   | `frontend/Equipment` | the equipment page; `Bikes/` (add, name, choose and delete bikes: only the equipment of the bike shown there is listed), `Chains/` (add chains to that bike, their total km (the km stated plus the rides with them since, as worked out by the backend), their last waxing, and choose the one in use), `SinceWax/` (km since the last waxing in each chain's row, as worked out by the backend), `Wheels/` (the bike's wheelsets, like the chains but without waxing, and indoor rides do not count for them), `Tyres/` (the same for its sets of tyres), `IndoorOutdoor/` (whether rides are indoor or outdoor by default from now on), `DeleteDialog/` (the popup that asks before a bike or chain is deleted, and tells what else that affects) |
-  | `frontend/Ride` | the ride page; `Stats/` (tiles above the tabs), one folder per tab: `Summary/` (with `Notes/`, `DistanceEditor/`, `WPrimeBalance/`, `BestPower/`), `Graphs/`, `Laps/` (with `LapGraph/`), `Equipment/` (choose the chain of the ride, with `Bike/` for the bike, `Wheel/` and `Tyre/` for the wheelset and tyres and `IndoorOutdoor/` for indoor or outdoor), and `Charts/` for drawing shared by the tabs |
+  | `frontend/Ride` | the ride page; `Stats/` (tiles above the tabs), one folder per tab: `Summary/` (with `Notes/`, `DistanceEditor/`, `WPrimeBalance/`, `BestPower/`), `Graphs/`, `Laps/` (with `LapGraph/`), `Equipment/` (choose the chain of the ride, with `Bike/` for the bike, `Wheel/` and `Tyre/` for the wheelset and tyres and `IndoorOutdoor/` for indoor or outdoor), `Delete/` (the Delete ride button and the popup that asks first, telling what the backend says the deletion does), and `Charts/` for drawing shared by the tabs |
   | `frontend/Sync` | the sync page; `Service/` (the panel of one service), `Setup/` (what to do at the service first, and the fields for its client ID and secret), `FinishLogin/` (finishing a login with the address of the page the browser could not open), `Progress/` (how far a sync is) |
 
   `frontend/index.html` only forwards to `Home/home.html` (or to the calendar for old `#YYYY-MM-DD`
@@ -251,6 +256,8 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `POST /api/activities/{id}/equipment?wheel=<id>\|none\|auto` | choose the wheelset of the ride, one of its bike (`auto`: the one in use on it when the ride started); an indoor ride does not count for wheelsets |
 | `POST /api/activities/{id}/equipment?tyre=<id>\|none\|auto` | choose the tyres of the ride, in the same way |
 | `POST /api/activities/{id}/equipment?indoorOutdoor=indoor\|outdoor\|auto` | choose whether the ride was indoor or outdoor (`auto`: the standard when it started) |
+| `GET /api/activities/{id}/deletion` | what deleting the ride would do: `{inSession, files, notes, km, chain, wheel, tyre}` (the files are paths inside the rides folder) |
+| `POST /api/activities/{id}/delete` | delete the ride from the server: every file holding it, its notes, typed-in distance and equipment choices; in a session only the session forgets it |
 | `GET /api/athletes/settings` / `POST …?weightKg=&…` | read or save an athlete's settings |
 | `POST /api/upload?name=<file>` | upload a `.fit` or `.json` file (the body); it is saved in the athlete's rides folder |
 | `POST /api/session/start` | start a session with own files: `{session, version}`; later requests carry `X-BetterThanBasic-Session: <session>` and then use the session's rides |

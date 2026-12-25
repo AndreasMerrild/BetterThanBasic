@@ -4,7 +4,7 @@
 // The server provides the ride's summary, its neighbours and the ready-to-draw graph data.
 // This file only runs the page: the title, Previous/Next, the tabs, resizing and keys. The parts
 // live in the folders next to it (Stats, Summary, Graphs, Laps, Equipment) and register their tab themselves
-// (see ride-common.js). Loaded last, so every part is there when it starts.
+// (see ride-common.js); Delete holds the Delete ride button. Loaded last, so every part is there when it starts.
 
 /** Points a previous/next button at a neighbouring training, or disables it at either end. */
 function linkNeighbour(elementId, neighbourId) {
@@ -32,6 +32,7 @@ async function loadRide() {
     linkNeighbour("prev-ride", previousId);
     linkNeighbour("next-ride", nextId);
     renderStats(ride);
+    el("delete-ride").hidden = false; // Delete/ride-delete.js; only for a ride that is there
 }
 
 // ---------- Tabs ----------

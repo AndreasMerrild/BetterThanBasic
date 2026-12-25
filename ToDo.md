@@ -18,6 +18,7 @@
 - [Done] Make the application run through Docker so that it can be run on any platform, and on a server.
 - [Done] Add a way to sync the rides (Fit files) from a Wahoo account, built so that more services can be added.
 - Make the application automatically download new Fit files from Garmin Connect, Wahoo
+- Make it possible to delete an activity. 
 - Make it possible to delete an athlete and their data from the application. (For example if the athlete is no longer using the application.)
 
 

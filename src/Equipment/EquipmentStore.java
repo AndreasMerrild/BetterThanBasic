@@ -590,6 +590,24 @@ public final class EquipmentStore {
         save(state().withRideIndoorOutdoor(chosen(state().rideIndoorOutdoor(), rideStart, choice)));
     }
 
+    // ---- A deleted ride ----
+
+    /**
+     * Forgets everything chosen for the ride starting at {@code rideStart} (epoch ms): its bike, chain, wheelset,
+     * tyres and indoor/outdoor, as when the ride is deleted. Nothing is saved when nothing was chosen for it.
+     */
+    public void forgetRide(long rideStart) throws IOException {
+        State current = state();
+        State changed = current.withRideBikes(chosen(current.rideBikes(), rideStart, AUTOMATIC))
+                .withRideIndoorOutdoor(chosen(current.rideIndoorOutdoor(), rideStart, AUTOMATIC));
+        for (Kind<?> kind : KINDS) {
+            changed = automaticAgain(changed, kind, rideStart);
+        }
+        if (!changed.equals(current)) {
+            save(changed);
+        }
+    }
+
     /** A copy of the choices per ride with this ride's choice; {@link #AUTOMATIC} removes it. */
     private static Map<Long, String> chosen(Map<Long, String> choices, long rideStart, String choice) {
         Map<Long, String> changed = new TreeMap<>(choices);

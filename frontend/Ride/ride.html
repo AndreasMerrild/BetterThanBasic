@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="Equipment/Wheel/ride-wheel.css">
     <link rel="stylesheet" href="Equipment/Tyre/ride-tyre.css">
     <link rel="stylesheet" href="Equipment/IndoorOutdoor/ride-indoor-outdoor.css">
+    <link rel="stylesheet" href="Delete/ride-delete.css">
 </head>
 <body>
 <header class="topbar">
@@ -53,6 +54,8 @@
     </div>
     <h1 id="ride-title">Loading…</h1>
     <div class="status" id="ride-sub"></div>
+    <!-- Delete/ride-delete.js asks first, then deletes the ride; shown once the ride is loaded -->
+    <button type="button" class="delete-ride" id="delete-ride" title="Delete this training" hidden>Delete ride</button>
 </div>
 
 <main class="ride-page">
@@ -102,6 +105,8 @@
     <!-- Filled by Equipment/ride-equipment.js with Equipment/ride-equipment.html -->
     <section class="ride-equipment" id="pane-equipment" role="tabpanel" aria-labelledby="tab-equipment" hidden></section>
 </main>
+<!-- Delete/ride-delete.html: the popup that asks before the ride is deleted -->
+<div id="ride-delete-part"></div>
 
 <footer class="footer">
     <span>BetterThanBasic</span>
@@ -139,6 +144,8 @@
 <script src="Equipment/Tyre/ride-tyre.js"></script>
 <script src="Equipment/IndoorOutdoor/ride-indoor-outdoor.js"></script>
 <script src="Equipment/ride-equipment.js"></script>
+<!-- Deleting the ride (the button in the toolbar) -->
+<script src="Delete/ride-delete.js"></script>
 <!-- Comes last: starts the page -->
 <script src="ride.js"></script>
 </body>

@@ -2,6 +2,7 @@ package Athlete;
 
 import Application.RideSummary;
 import Application.RideThreshold;
+import Equipment.BikePart;
 import Equipment.EquipmentStore;
 import Fit.FitActivity;
 import Fit.TrainingFiles;
@@ -11,6 +12,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -22,7 +25,8 @@ import java.util.TreeMap;
 /**
  * One athlete: their settings and their rides. The saved rides are read straight from the training
  * files in their own rides folder ({@code athletes/<id>/rides/}); rides only get there by being
- * uploaded or fetched from another service ({@link Sync.SyncService}), and are never changed. A small
+ * uploaded or fetched from another service ({@link Sync.SyncService}), and are never changed; only
+ * deleted when the athlete deletes the ride ({@link #deleteRide}). A small
  * cache ({@link RideCache}) remembers each file's summary so they are not all read on every start.
  *
  * {@link #inSession} gives a view of the same athlete whose rides are those of a "this session only"
@@ -321,6 +325,146 @@ public final class Athlete {
         List<RideSummary> updated = rides();
         int index = RideSummary.indexOf(updated, ride.id());
         return index < 0 ? null : updated.get(index);
+    }
+
+    // ---------- Deleting a ride ----------
+
+    /**
+     * What deleting a ride from the list does (see {@link #deleteRide}), for the athlete to confirm first.
+     *
+     * @param inSession whether the ride is one of a session: then the session only forgets it, and its file stays
+     *                  in the athlete's own folder
+     * @param files     the files the ride is read from, as paths inside the rides folder (in a session: inside the
+     *                  folder the athlete chose); more than one when e.g. a FIT and a JSON copy hold the same ride
+     * @param notes     whether the rider's notes on the ride are deleted with it (never in a session)
+     * @param km        the ride's distance, which no longer counts for its chain, wheelset and tyres
+     * @param chain     the name of the chain the ride counts for, or null for none
+     * @param wheel     the name of the wheelset the ride counts for, or null for none (e.g. an indoor ride)
+     * @param tyre      the name of the set of tyres the ride counts for, or null for none (e.g. an indoor ride)
+     */
+    public record RideDeletion(boolean inSession, List<String> files, boolean notes, double km, String chain,
+                               String wheel, String tyre) {
+        public RideDeletion {
+            files = List.copyOf(files);
+        }
+
+        /** {@code {"inSession", "files", "notes", "km", "chain", "wheel", "tyre"}}, as the web app shows it. */
+        public Map<String, Object> toMap() {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("inSession", inSession);
+            map.put("files", files);
+            map.put("notes", notes);
+            map.put("km", km);
+            map.put("chain", chain);
+            map.put("wheel", wheel);
+            map.put("tyre", tyre);
+            return map;
+        }
+    }
+
+    /** What deleting the ride would do (see {@link #deleteRide}), or null when it is not in the list (any more). */
+    public RideDeletion rideDeletion(RideSummary ride) throws IOException {
+        List<String> files;
+        boolean notes;
+        if (session != null) {
+            String file = session.fileOf(ride.id());
+            if (file == null) {
+                return null;
+            }
+            files = List.of(file);
+            notes = false;
+        } else {
+            List<Path> saved = filesOf(ride);
+            if (saved.isEmpty()) {
+                return null;
+            }
+            files = saved.stream().map(this::nameInRidesFolder).toList();
+            notes = !state.cache.notes(ride.id()).isEmpty();
+        }
+        EquipmentStore equipment = state.equipment;
+        return new RideDeletion(session != null, files, notes, ride.distanceKm(),
+                nameOf(equipment.chainOf(ride.id())), nameOf(equipment.wheelCountedFor(ride.id())),
+                nameOf(equipment.tyreCountedFor(ride.id())));
+    }
+
+    private static String nameOf(BikePart<?> part) {
+        return part == null ? null : part.name();
+    }
+
+    /**
+     * Deletes a ride from the list. A saved ride is deleted from the server: every file in the rides folder that
+     * holds it (see {@link #filesOf}), the rider's notes and typed-in distance, and what was chosen for it on the
+     * Equipment tab; its km then no longer count for its chain, wheelset and tyres. A ride fetched from another
+     * service is not fetched again by later syncs, as the account remembers which rides it handled (see
+     * {@link Sync.SyncService}); disconnecting the account forgets that, so connecting it again fetches the ride
+     * again. In a session only the session forgets the ride: its file stays in the athlete's own folder, and their
+     * notes stay as well, as those belong to the saved ride too.
+     *
+     * @return false when the ride is not in the list (any more)
+     * @throws IOException when a file could not be deleted; the files deleted before stay deleted, and the notes,
+     *                     distance and equipment choices are kept
+     */
+    public boolean deleteRide(RideSummary ride) throws IOException {
+        if (session != null) {
+            return session.remove(ride.id());
+        }
+        List<Path> files = filesOf(ride);
+        if (files.isEmpty()) {
+            return false;
+        }
+        List<String> names = files.stream().map(this::nameInRidesFolder).toList();
+        try {
+            for (int index = 0; index < files.size(); index++) {
+                try {
+                    Files.deleteIfExists(files.get(index));
+                } catch (IOException exception) {
+                    throw new IOException("Could not delete " + names.get(index), exception);
+                }
+            }
+        } finally {
+            state.loaded = false; // the ride list is read again without the deleted files
+        }
+        state.cache.forgetEdits(ride.id());
+        state.equipment.forgetRide(ride.id());
+        System.out.println("Deleted the ride of " + state.name + " that started " + Instant.ofEpochMilli(ride.id())
+                + ": " + String.join(", ", names));
+        return true;
+    }
+
+    /**
+     * The training files in the rides folder that hold this saved ride: the one it is read from, and every other file
+     * of the same ride that is left out of the list for it (see {@link #isSameRide}), e.g. the JSON copy of a ride
+     * read from its FIT. Otherwise deleting the ride would only bring that copy into the list in its place. Looks
+     * through the folder again first, so a copy put there since the last look is found too. Empty when the ride is
+     * not in the list (any more).
+     */
+    private List<Path> filesOf(RideSummary ride) throws IOException {
+        List<RideSummary> rides = reloadRides();
+        int index = RideSummary.indexOf(rides, ride.id());
+        if (index < 0 || !state.fileByStart.containsKey(ride.id())) {
+            return List.of();
+        }
+        RideSummary listed = rides.get(index);
+        TreeMap<Long, RideSummary> onlyThis = new TreeMap<>(Map.of(listed.id(), listed));
+        long window = SAME_RIDE_WINDOW.toMillis();
+        List<Path> files = new ArrayList<>();
+        for (Map.Entry<String, RideCache.CachedFile> entry : new TreeMap<>(state.cache.files()).entrySet()) {
+            RideCache.CachedFile cached = entry.getValue();
+            Path file = Path.of(entry.getKey());
+            if (cached.startTime() == null || cached.summary() == null
+                    || Math.abs(cached.startTime() - listed.id()) > window || !file.startsWith(state.ridesFolder)) {
+                continue;
+            }
+            if (cached.startTime() == listed.id() || isSameRide(onlyThis, RideSummary.fromJson(cached.summary()))) {
+                files.add(file);
+            }
+        }
+        return files;
+    }
+
+    /** A file's path inside the rides folder, e.g. {@code 2026/ride.fit}, without where that folder is on the server. */
+    private String nameInRidesFolder(Path file) {
+        return state.ridesFolder.relativize(file).toString().replace('\\', '/');
     }
 
     // ---------- This session only ----------

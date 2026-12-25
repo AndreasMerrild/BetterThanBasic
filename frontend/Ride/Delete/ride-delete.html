@@ -1,0 +1,13 @@
+<!-- The popup that asks whether the ride shown should really be deleted, and tells what that does: ride-delete.js puts
+     this in the page and fills it in each time. -->
+<dialog class="ride-delete-dialog" id="ride-delete-dialog" aria-labelledby="ride-delete-title" aria-describedby="ride-delete-effects">
+    <form method="dialog">
+        <h2 id="ride-delete-title"></h2>
+        <ul class="ride-delete-effects" id="ride-delete-effects"></ul>
+        <p class="ride-delete-warning" id="ride-delete-warning"></p>
+        <div class="ride-delete-buttons">
+            <button type="submit" value="cancel" class="ride-delete-cancel" autofocus>Cancel</button>
+            <button type="submit" value="delete" class="ride-delete-confirm" id="ride-delete-confirm"></button>
+        </div>
+    </form>
+</dialog>

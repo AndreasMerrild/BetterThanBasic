@@ -102,6 +102,20 @@ public final class SessionRides {
         }
     }
 
+    /**
+     * Forgets a ride: its summary, which file it was read from and, when opened, its records. The file itself
+     * stays in the athlete's folder. False when the ride is not in the session.
+     */
+    synchronized boolean remove(long rideId) {
+        if (byStart.remove(rideId) == null) {
+            return false;
+        }
+        fileOf.remove(rideId);
+        open.remove(rideId);
+        rides = null;
+        return true;
+    }
+
     public synchronized boolean contains(long rideId) {
         return byStart.containsKey(rideId);
     }
