@@ -16,6 +16,8 @@ import java.util.TreeMap;
  * @param id         the ride's start time in epoch ms: the id used in links (-1 = no start time)
  * @param bestPower  best average power (W) per duration in seconds; empty without power data
  * @param ftp        the head unit's FTP stored in the file, or null
+ * @param manual     whether the ride was entered by hand (see {@link FitActivity#isManual}): it has no recorded
+ *                   seconds, so no graphs, laps or best power
  * @param threshold  what {@code intensityFactor} and {@code tss} are measured against (see
  *                   {@link RideThreshold}); null as worked out from the ride alone, where they use {@code ftp}.
  *                   Not saved: it depends on the other rides and the athlete's settings.
@@ -37,19 +39,29 @@ public record RideSummary(
         Double tss,
         int laps,
         Map<Integer, Double> bestPower,
+        boolean manual,
         RideThreshold threshold) {
 
     /**
      * Version of the summary saved in the database. Raise it whenever this record changes, so every
      * ride's summary is worked out again on the next load.
      */
-    public static final int VERSION = 3; // 3: best power also at the Critical Power envelope samples
+    public static final int VERSION = 4; // 4: whether the ride was entered by hand
 
     public RideSummary {
         bestPower = Map.copyOf(bestPower);
     }
 
-    /** Works out the summary of a ride from all its records. */
+    /** The summary of a recorded ride (not entered by hand). */
+    public RideSummary(long id, String device, Long start, long durationSeconds, double distanceKm, Double avgSpeedKmh,
+                       Double avgPower, Double normalizedPower, Double avgHeartRate, Integer maxHeartRate,
+                       Double avgCadence, Integer ftp, Double intensityFactor, Double tss, int laps,
+                       Map<Integer, Double> bestPower, RideThreshold threshold) {
+        this(id, device, start, durationSeconds, distanceKm, avgSpeedKmh, avgPower, normalizedPower, avgHeartRate,
+                maxHeartRate, avgCadence, ftp, intensityFactor, tss, laps, bestPower, false, threshold);
+    }
+
+    /** Works out the summary of a ride from all its records (or, entered by hand, from its typed-in totals). */
     public static RideSummary of(FitActivity activity) {
         Long start = activity.startTime() == null ? null : activity.startTime().toEpochMilli();
         return new RideSummary(
@@ -69,6 +81,7 @@ public record RideSummary(
                 positive(activity.TSS()),
                 activity.laps().size(),
                 BestPowerNumbers.bestPowerCurve(activity),
+                activity.isManual(),
                 null);
     }
 
@@ -90,7 +103,7 @@ public record RideSummary(
         }
         return new RideSummary(id, device, start, durationSeconds, distanceKm, avgSpeedKmh, avgPower,
                 normalizedPower, avgHeartRate, maxHeartRate, avgCadence, ftp, intensity, stress, laps, bestPower,
-                newThreshold);
+                manual, newThreshold);
     }
 
     /** The JSON object sent to the browser. */
@@ -123,6 +136,7 @@ public record RideSummary(
         if (hasPower()) {
             map.put("bestPower", new TreeMap<>(bestPower));
         }
+        map.put("manual", manual);
         return map;
     }
 
@@ -156,6 +170,7 @@ public record RideSummary(
                 number(map.get("tss")),
                 orZero(map.get("laps")).intValue(),
                 bestPowerFromJson(map.get("bestPower")),
+                Boolean.TRUE.equals(map.get("manual")),
                 null);
     }
 

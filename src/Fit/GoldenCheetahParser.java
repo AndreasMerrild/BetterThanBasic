@@ -1,9 +1,5 @@
 package Fit;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -18,6 +14,7 @@ import java.util.function.Function;
 /**
  * Reads GoldenCheetah ride files (.json) into the same {@link FitActivity} that {@link FitParser}
  * makes from FIT files, so both kinds of file are stored, shown and analysed the same way.
+ * {@link TrainingFiles} reads the file's JSON and hands it here.
  *
  * Layout: {@code RIDE.STARTTIME} ("2025/01/02 12:18:56 UTC"), {@code RIDE.SAMPLES} with one entry per
  * second ({@code SECS} since the start, {@code WATTS}, {@code HR}, {@code KPH}, {@code CAD}, {@code KM}, ...),
@@ -32,17 +29,10 @@ public final class GoldenCheetahParser {
                           Double leftBalance) {
     }
 
-    public FitActivity parse(Path file) throws IOException {
-        try {
-            return parse(Files.readString(file, StandardCharsets.UTF_8));
-        } catch (IllegalArgumentException | ClassCastException exception) {
-            throw new IOException("Could not read GoldenCheetah file " + file + ": " + exception.getMessage(), exception);
-        }
-    }
-
+    /** Reads a GoldenCheetah file already parsed as JSON (see {@link JsonReader}). */
     @SuppressWarnings("unchecked")
-    FitActivity parse(String json) {
-        if (!(JsonReader.parse(json) instanceof Map<?, ?> root) || !(root.get("RIDE") instanceof Map<?, ?> rideMap)) {
+    FitActivity fromJson(Object json) {
+        if (!(json instanceof Map<?, ?> root) || !(root.get("RIDE") instanceof Map<?, ?> rideMap)) {
             throw new IllegalArgumentException("The file is not a GoldenCheetah ride (no RIDE object).");
         }
         Map<String, Object> ride = (Map<String, Object>) rideMap;

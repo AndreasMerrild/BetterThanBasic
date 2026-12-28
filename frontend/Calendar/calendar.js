@@ -2,8 +2,9 @@
 
 // BetterThanBasic calendar. The server works out everything shown (rides per day, week numbers and
 // week totals) via /api/calendar; this file only fetches weeks, lays them out and handles scrolling.
-// A week's summary column is drawn by WeekSummary/, each training by WorkoutCard/, and the training
-// load chart at the bottom by LoadChart/ (it follows the weeks in view here).
+// A week's summary column is drawn by WeekSummary/, each training by WorkoutCard/, the + on a day that
+// enters a ride by hand by AddRide/, and the training load chart at the bottom by LoadChart/ (it follows
+// the weeks in view here).
 
 const WEEKS_AROUND = 8;      // weeks shown before/after the target when jumping
 const WEEKS_PER_LOAD = 8;    // weeks fetched when scrolling near the top or bottom
@@ -58,6 +59,7 @@ async function guarded(task) {
 
 function weeksHtml(weeks) {
     const today = dayKey(new Date());
+    const addRides = canAddRides();
     return weeks.map((week) => {
         const days = week.days.map((day, i) => {
             const date = parseKey(day.date);
@@ -67,6 +69,7 @@ function weeksHtml(weeks) {
             const label = date.getDate() === 1 || i === 0 ? shortDate.format(date) : date.getDate();
             return `<div class="${classes.join(" ")}">
                 <div class="band">${day.date === today ? "Today" : label}</div>
+                ${addRides ? addRideButton(day.date, today) : ""}
                 <div class="workouts">${day.rides.map(workoutCard).join("")}</div>
             </div>`;
         }).join("");

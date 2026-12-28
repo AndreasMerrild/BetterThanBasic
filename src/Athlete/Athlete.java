@@ -5,6 +5,7 @@ import Application.RideThreshold;
 import Equipment.BikePart;
 import Equipment.EquipmentStore;
 import Fit.FitActivity;
+import Fit.ManualActivityFile;
 import Fit.TrainingFiles;
 
 import java.io.IOException;
@@ -25,8 +26,9 @@ import java.util.TreeMap;
 /**
  * One athlete: their settings and their rides. The saved rides are read straight from the training
  * files in their own rides folder ({@code athletes/<id>/rides/}); rides only get there by being
- * uploaded or fetched from another service ({@link Sync.SyncService}), and are never changed; only
- * deleted when the athlete deletes the ride ({@link #deleteRide}). A small
+ * uploaded, fetched from another service ({@link Sync.SyncService}) or entered by hand
+ * ({@link #addManualRide}), and are never changed; only deleted when the athlete deletes the ride
+ * ({@link #deleteRide}). A small
  * cache ({@link RideCache}) remembers each file's summary so they are not all read on every start.
  *
  * {@link #inSession} gives a view of the same athlete whose rides are those of a "this session only"
@@ -630,6 +632,21 @@ public final class Athlete {
     private Path yearFolder(FitActivity activity) throws IOException {
         int year = activity.startTime().atZone(java.time.ZoneId.systemDefault()).getYear();
         return Files.createDirectories(state.ridesFolder.resolve(String.valueOf(year)));
+    }
+
+    // ---------- Rides entered by hand (saved rides) ----------
+
+    /**
+     * Saves a ride entered by hand (see {@link FitActivity#enteredByHand}): one that was not recorded. It is kept
+     * in a file of its own ({@link ManualActivityFile}) named after its start, which is saved as an upload of that
+     * file ({@link #importUpload}). So it goes in the sub-folder of its year, e.g.
+     * {@code 2026/manual-20261228-110000.json}, and is shown, counted and deleted like every other ride; and it is
+     * "exists" when a ride at that time is already saved, which is never replaced. Not in a session, as uploads.
+     */
+    public UploadResult addManualRide(FitActivity activity) throws IOException {
+        String contents = ManualActivityFile.write(activity); // refuses a recorded ride
+        String fileName = ManualActivityFile.fileName(activity.startTime(), java.time.ZoneId.systemDefault());
+        return importUpload(fileName, contents.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     /** Why a file could not be read, without paths on the server. */

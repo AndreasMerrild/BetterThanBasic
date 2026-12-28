@@ -25,6 +25,8 @@
     justify-content: center;
 }
 .workout-icon svg { width: 22px; height: 22px; fill: none; stroke: #444; stroke-width: 1.6; }
+/* A ride entered by hand: not recorded, so its icon is only outlined. */
+.workout.manual .workout-icon { background: #fdf6d8; border: 1px dashed #b89a2a; }
 
 .workout-text { min-width: 0; line-height: 1.2; }
 .workout-name {

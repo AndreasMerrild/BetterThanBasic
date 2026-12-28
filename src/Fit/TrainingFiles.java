@@ -1,6 +1,7 @@
 package Fit;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitOption;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -8,7 +9,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
-/** Finding and reading training files (FIT and GoldenCheetah JSON). The files themselves are only ever read. */
+/**
+ * Finding and reading training files (FIT, GoldenCheetah JSON and rides entered by hand, see
+ * {@link ManualActivityFile}). The files themselves are only ever read.
+ */
 public final class TrainingFiles {
     /** How many folders deep a training folder is searched (the folder itself is depth 1). */
     public static final int MAX_DEPTH = 6;
@@ -16,26 +20,35 @@ public final class TrainingFiles {
     private TrainingFiles() {
     }
 
-    /** Reads a training file: GoldenCheetah {@code .json} or FIT (anything else). */
+    /** Reads a training file: {@code .json} (GoldenCheetah, or a ride entered by hand) or FIT (anything else). */
     public static FitActivity parse(Path file) throws IOException {
         String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
-        return name.endsWith(".json") ? new GoldenCheetahParser().parse(file) : new FitParser().parse(file);
+        return name.endsWith(".json") ? parseJson(Files.readString(file, StandardCharsets.UTF_8), file.toString())
+                : new FitParser().parse(file);
     }
 
     /**
-     * Reads a training file held in memory (GoldenCheetah when {@code fileName} ends in {@code .json},
-     * otherwise FIT), without writing it anywhere.
+     * Reads a training file held in memory ({@code .json} when {@code fileName} ends in it, otherwise FIT),
+     * without writing it anywhere.
      */
     public static FitActivity parse(String fileName, byte[] contents) throws IOException {
         if (fileName.toLowerCase(Locale.ROOT).endsWith(".json")) {
-            try {
-                return new GoldenCheetahParser().parse(new String(contents, java.nio.charset.StandardCharsets.UTF_8));
-            } catch (IllegalArgumentException | ClassCastException exception) {
-                throw new IOException("Could not read GoldenCheetah file " + fileName + ": " + exception.getMessage(),
-                        exception);
-            }
+            return parseJson(new String(contents, StandardCharsets.UTF_8), fileName);
         }
         return new FitParser().parse(contents, fileName);
+    }
+
+    /** Reads the text of a {@code .json} training file: a ride entered by hand, otherwise a GoldenCheetah ride. */
+    private static FitActivity parseJson(String json, String fileName) throws IOException {
+        boolean manual = false;
+        try {
+            Object root = JsonReader.parse(json);
+            manual = ManualActivityFile.isManual(root);
+            return manual ? ManualActivityFile.read(root) : new GoldenCheetahParser().fromJson(root);
+        } catch (IllegalArgumentException | ClassCastException exception) {
+            String kind = manual ? "ride entered by hand" : "GoldenCheetah file";
+            throw new IOException("Could not read " + kind + " " + fileName + ": " + exception.getMessage(), exception);
+        }
     }
 
     /** Whether this is a file type that {@link #parse} can read. */

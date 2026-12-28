@@ -2,16 +2,8 @@
 # About
 - Add an about the program page to the program. 
 - Add a way to show the version of the program in the about page.
-- 
+- Add a way to show the copyright information in the about page.
 
-
-# Training compound
-- [Done] For a longer period of time, add a way to show the CTL, ATL, and TSB.
-- [Done] Add a way to show the CTL
-- [Done] Add a way to show the ATL
-- [Done] Add a way to show the TSB
-- [Done] Add a graph to show the CTL, ATL, and TSB over time. (On the homepage.)
-- 
 
 # Running the Application
 - [Done] Add an EXE file for the front end to run the application.
@@ -27,7 +19,7 @@
 - [Done] Make the application show CTL, ATL, and TSB in the week summary. 
 - [Done] Make the homepage show the CTL, ATL, and TSB as a graph over time.
 - Make the filename for the calender to calender.html instead of index.html
-- Add a way to manually add training sessions to the calender in the past.
+- [Done] Add a way to manually add training sessions to the calender in the past.
 - [Done] Add a way to get an overview of all the training sessions and the data from them. (CTL, ATL, TSB).
 - Add a way to view the best power graph with time on x axis and power/weight on y axis in the graphical user interface.
 - [Done] Make a homepage for the application. 

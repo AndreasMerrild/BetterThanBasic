@@ -26,7 +26,7 @@ async function loadRide() {
     const start = new Date(ride.start);
     document.title = `BetterThanBasic · Ride ${dayKey(start)}`;
     el("ride-title").textContent = `Ride · ${timeOfDay.format(start)} · ${longDate.format(start)}`;
-    el("ride-sub").textContent = ride.device || "";
+    el("ride-sub").textContent = ride.manual ? "Entered by hand" : ride.device || "";
     el("back").href = calendarUrl(start);
     el("calendar-link").href = calendarUrl(start);
     linkNeighbour("prev-ride", previousId);

@@ -80,6 +80,15 @@ Then open <http://localhost:8080>. Stop it with `docker compose down`.
 
 - **Calendar** – your rides on their dates with distance, time, speed, power and heart rate,
   plus weekly totals. Scroll to load earlier or later weeks.
+- **Ride entered by hand** – for a ride that was not recorded: hover a day in the calendar (today or
+  earlier) and click its **+**. The page that opens takes the start time, duration, distance, average and
+  normalized power, average and max heart rate, average cadence, calories and elevation gain; leave what you
+  don't know at 0. Without a normalized power the average power is used for it. The ride is saved like an
+  upload (`athletes/<id>/rides/<year>/manual-<date>-<time>.json`), so the calendar, week totals, training load,
+  dashboard totals and equipment km count it, and its IF and TSS are measured against your FTP or CP at the time.
+  It has no recorded seconds, so no graphs, laps, best power or time in zones, and it never counts towards your
+  FTP or CP. Its card in the calendar has a dashed icon; notes, distance, equipment and **Delete ride** work as
+  for any ride. Not during a session with own files.
 - **Ride page** – click a ride to open it on the **Summary** tab: elapsed, riding and paused time,
   distance, every average, maximum and minimum (power, heart rate, cadence, speed), NP, VI, IF,
   TSS, left/right balance, W′ (Critical Power and W′ from your best efforts in the 90 days up to the
@@ -200,7 +209,7 @@ delete them.
 
   | Folder | Holds |
   |---|---|
-  | `src/Fit` | finding and reading FIT and GoldenCheetah files, the ride numbers (NP, IF, TSS …), JSON |
+  | `src/Fit` | finding and reading FIT and GoldenCheetah files and rides entered by hand (`ManualActivityFile`), the ride numbers (NP, IF, TSS …), JSON |
   | `src/Ftp` | FTP from the best 20 minutes, and training zones |
   | `src/CP` | Critical Power, W′ and PMax |
   | `src/Application` | best power per duration, ride summaries, graph data, calendar and dashboard, the console app |
@@ -220,15 +229,16 @@ delete them.
   |---|---|
   | `frontend/Shared` | the look of every page, dates and numbers, API calls, the athlete menu and settings dialog, `Session/` (reading rides from a folder on the athlete's own computer for this session only), and `InfoTip/` (explanations as tool tips: give a heading or label `data-tip="…"` and it gets an "i" that shows the text) |
   | `frontend/Home` | the home page, the start page; `Welcome/` (the card with the welcome text), `TrainingLoad/` (the graph of CTL, ATL and TSB per day for the last 3 months, with an estimate for the next 2 weeks, from `/api/training-load/daily`), `EquipmentInUse/` (a card with the bike, chain, wheelset and tyres in use, their km and the time since the chain's last waxing) |
-  | `frontend/Calendar` | the calendar page; `WeekSummary/` (the week's totals, CTL, ATL and TSB), `WorkoutCard/` (one training), `LoadChart/` (the collapsible weekly TSS / TSB / CTL chart at the bottom, from `/api/training-load`) |
+  | `frontend/Calendar` | the calendar page; `WeekSummary/` (the week's totals, CTL, ATL and TSB), `WorkoutCard/` (one training; a ride entered by hand has a dashed icon), `AddRide/` (the + on a day that opens the page to enter a ride by hand), `LoadChart/` (the collapsible weekly TSS / TSB / CTL chart at the bottom, from `/api/training-load`) |
   | `frontend/Dashboard` | the dashboard page; `PeriodPicker/`, `Tiles/`, `PowerCurve/`, `BestNumbers/`, `PowerZones/`, `TrainingLoad/` (today's CTL, ATL and TSB with their week trend) |
   | `frontend/Equipment` | the equipment page; `Bikes/` (add, name, choose and delete bikes: only the equipment of the bike shown there is listed), `Chains/` (add chains to that bike, their total km (the km stated plus the rides with them since, as worked out by the backend), their last waxing, and choose the one in use), `SinceWax/` (km since the last waxing in each chain's row, as worked out by the backend), `Wheels/` (the bike's wheelsets, like the chains but without waxing, and indoor rides do not count for them), `Tyres/` (the same for its sets of tyres), `IndoorOutdoor/` (whether rides are indoor or outdoor by default from now on), `DeleteDialog/` (the popup that asks before a bike or chain is deleted, and tells what else that affects) |
   | `frontend/Ride` | the ride page; `Stats/` (tiles above the tabs), one folder per tab: `Summary/` (with `Notes/`, `DistanceEditor/`, `WPrimeBalance/`, `BestPower/`), `Graphs/`, `Laps/` (with `LapGraph/`), `Equipment/` (choose the chain of the ride, with `Bike/` for the bike, `Wheel/` and `Tyre/` for the wheelset and tyres and `IndoorOutdoor/` for indoor or outdoor), `Delete/` (the Delete ride button and the popup that asks first, telling what the backend says the deletion does), and `Charts/` for drawing shared by the tabs |
+  | `frontend/ManualRide` | the page that enters a ride by hand on a day (`manual-ride.html?athlete=<id>#YYYY-MM-DD`): it sends the form to `/api/activities/manual`, and then opens the new ride's page |
   | `frontend/Sync` | the sync page; `Service/` (the panel of one service), `Setup/` (what to do at the service first, and the fields for its client ID and secret), `FinishLogin/` (finishing a login with the address of the page the browser could not open), `Progress/` (how far a sync is) |
 
   `frontend/index.html` only forwards to `Home/home.html` (or to the calendar for old `#YYYY-MM-DD`
   links); the logo on the left of the top bar links to the home page. Each page's own script
-  (`home.js`, `calendar.js`, `dashboard.js`, `ride.js`) is loaded last and starts the page. A new ride tab
+  (`home.js`, `calendar.js`, `dashboard.js`, `ride.js`, `manual-ride.js`) is loaded last and starts the page. A new ride tab
   needs its folder, a tab and a section in `ride.html`, and a `registerPane()` call (see `Ride/ride-common.js`).
 
 Only two libraries are used: Garmin's FIT SDK and SQLite (for the small ride cache).
@@ -246,6 +256,7 @@ in milliseconds. Changing requests need the header `X-BetterThanBasic-Upload: 1`
 | `GET /api/dashboard?period=7\|42\|90\|365\|all` or `?from=…&to=…` | best power and totals for a period |
 | `GET /api/training-load/daily` | CTL, ATL and TSB per day for the last 3 months, and estimated for the next 14 days from the average daily TSS of the last 28 days |
 | `GET /api/activities` | all ride summaries |
+| `POST /api/activities/manual?tz=<zone>` | save a ride entered by hand; the body is JSON `{date, time, hours, minutes, seconds, distanceKm, avgPower, normalizedPower, avgHeartRate, maxHeartRate, avgCadence, calories, elevationGainM}` (date and time in that time zone; 0 or empty = not known); answers `{ride}`, or 409 when a ride at that time is already saved |
 | `GET /api/activities/{id}` | one ride, with the previous and next ride |
 | `GET /api/activities/{id}/graph?points=N[&from=S&to=S]` | graph data for one ride, or only seconds S–S of it (e.g. a lap) |
 | `GET /api/activities/{id}/laps` | lap breakdown for one ride |

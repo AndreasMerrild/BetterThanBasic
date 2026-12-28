@@ -98,3 +98,10 @@
 - [Done] Add a way to delete the data after it has been saved.
 - [Done] Add a way to view the data after it has been saved.
 - [Done] When saving data make it so that it is for a single athlete
+
+# Training compound
+- [Done] For a longer period of time, add a way to show the CTL, ATL, and TSB.
+- [Done] Add a way to show the CTL
+- [Done] Add a way to show the ATL
+- [Done] Add a way to show the TSB
+- [Done] Add a graph to show the CTL, ATL, and TSB over time. (On the homepage.)

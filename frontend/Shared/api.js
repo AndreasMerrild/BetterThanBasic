@@ -114,6 +114,7 @@ const PAGES = {
     calendar: "../Calendar/calendar.html",
     dashboard: "../Dashboard/dashboard.html",
     ride: "../Ride/ride.html",
+    manualRide: "../ManualRide/manual-ride.html",
     sync: "../Sync/sync.html",
 };
 
@@ -126,4 +127,9 @@ function rideUrl(rideOrId) {
 /** Link back to the calendar, opened on the week of {@code date}. */
 function calendarUrl(date) {
     return `${PAGES.calendar}?${new URLSearchParams({ athlete: currentAthleteId() })}#${dayKey(date)}`;
+}
+
+/** Link to the page that enters a ride by hand (one that was not recorded), on the day {@code date}. */
+function manualRideUrl(date) {
+    return `${PAGES.manualRide}?${new URLSearchParams({ athlete: currentAthleteId() })}#${dayKey(date)}`;
 }

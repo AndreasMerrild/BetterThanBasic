@@ -13,12 +13,16 @@ import com.sun.net.httpserver.HttpHandler;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * {@code GET /api/activities} — every ride's summary, oldest first;
+ * {@code POST /api/activities/manual?tz=} with the ride as JSON in the body (see {@link ManualRideForm}) — saves a
+ *     ride entered by hand, one that was not recorded (see {@link Athlete#addManualRide}); answers
+ *     {@code {"ride": summary}}, or 409 when there is a ride at that time already or rides are read in a session;
  * {@code GET /api/activities/{id}} — one ride's summary with the ids of the rides before and after it;
  * {@code GET /api/activities/{id}/graph?points=N[&from=S&to=S]} — its graph data, optionally only the
  *     time from S to S seconds after the start, e.g. one lap (see {@link RideGraph});
@@ -46,7 +50,7 @@ final class ActivitiesHandler implements HttpHandler {
     /** Longest notes accepted, in characters. */
     private static final int MAX_NOTES_CHARS = 20_000;
     /** Longest distance accepted for one ride, in km. */
-    private static final int MAX_DISTANCE_KM = 2_000;
+    static final int MAX_DISTANCE_KM = 2_000;
 
     private final Athletes athletes;
 
@@ -63,8 +67,12 @@ final class ActivitiesHandler implements HttpHandler {
         if (athlete == null) {
             return;
         }
-        List<RideSummary> rides = athlete.rides();
         String[] parts = exchange.getRequestURI().getPath().split("/");
+        if (parts.length == 4 && parts[3].equals("manual")) {
+            addManualRide(exchange, athlete, body);
+            return;
+        }
+        List<RideSummary> rides = athlete.rides();
         if (parts.length == 3) {
             Http.sendJson(exchange, 200, RideSummary.toMaps(rides));
             return;
@@ -219,6 +227,36 @@ final class ActivitiesHandler implements HttpHandler {
             }
         }
         Http.sendJson(exchange, 200, EquipmentView.ofRide(athlete.equipment(), ride));
+    }
+
+    /** Saves the ride entered by hand in the body (see {@link ManualRideForm}); answers {@code {"ride": summary}}. */
+    private static void addManualRide(HttpExchange exchange, Athlete athlete, byte[] body) throws IOException {
+        if (!Http.allowedToWrite(exchange)) {
+            return;
+        }
+        FitActivity activity;
+        try {
+            activity = ManualRideForm.read(body, Http.zone(exchange), Instant.now());
+        } catch (IllegalArgumentException exception) {
+            Http.sendError(exchange, 400, exception.getMessage());
+            return;
+        }
+        Athlete.UploadResult saved = athlete.addManualRide(activity);
+        if (saved.isFailed()) {
+            Http.sendError(exchange, saved.error().equals(Athlete.NOT_IN_A_SESSION) ? 409 : 500, saved.error());
+            return;
+        }
+        if (!saved.status().equals("added")) {
+            Http.sendError(exchange, 409, "There is already a ride at that time");
+            return;
+        }
+        List<RideSummary> rides = athlete.rides();
+        int index = RideSummary.indexOf(rides, activity.startTime().toEpochMilli());
+        if (index < 0) {
+            Http.sendError(exchange, 500, "The ride was saved, but could not be read again");
+        } else {
+            Http.sendJson(exchange, 200, Map.of("ride", rides.get(index).toMap()));
+        }
     }
 
     private static void sendDeletion(HttpExchange exchange, Athlete athlete, RideSummary ride) throws IOException {

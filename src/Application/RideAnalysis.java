@@ -41,7 +41,9 @@ public final class RideAnalysis {
         Map<String, Object> metrics = RideLaps.numbers(activity, activity.distanceKilometers());
         double np = activity.normalizedPower();
         Double average = activity.averagePower();
-        metrics.put("variabilityIndex", np > 0 && average != null && average > 0 ? np / average : null);
+        // Entered by hand without a normalized power, the average power stands in for it: that says nothing about VI.
+        boolean npKnown = !activity.isManual() || activity.manual().normalizedPower() != null;
+        metrics.put("variabilityIndex", npKnown && np > 0 && average != null && average > 0 ? np / average : null);
         metrics.put("distanceEdited", activity.isDistanceEdited());
         double recordedKm = activity.deviceDistanceKilometers();
         metrics.put("recordedDistanceKm", recordedKm > 0 ? recordedKm : null);
@@ -53,9 +55,24 @@ public final class RideAnalysis {
         metrics.put("elevationLossM", totals.descentMeters());
         result.put("metrics", metrics);
 
-        result.put("powerZones", timeInZones(records, ride.threshold()));
+        result.put("powerZones", activity.isManual() ? unavailable(ENTERED_BY_HAND)
+                : timeInZones(records, ride.threshold()));
         result.put("wPrime", wPrime(records, ride, rides, thresholdDays, activity, points));
         result.put("bestPower", bestPowerPerLap(activity, ride));
+        return result;
+    }
+
+    /** Why a ride without recorded power has no time in zones or W′ balance. */
+    static final String NO_POWER = "This ride has no power data.";
+    /** The same for a ride entered by hand, which may have a typed-in average power but no seconds. */
+    static final String ENTERED_BY_HAND =
+            "This ride was entered by hand, so it has no power second by second to work this out from.";
+
+    /** {@code {"available": false, "reason"}}: something that cannot be shown for the ride, and why. */
+    private static Map<String, Object> unavailable(String reason) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("available", false);
+        result.put("reason", reason);
         return result;
     }
 
@@ -114,14 +131,11 @@ public final class RideAnalysis {
      * reading are left out, and {@code percent} is the share of the time that is counted.
      */
     public static Map<String, Object> timeInZones(List<FitRecord> records, RideThreshold threshold) {
-        Map<String, Object> result = new LinkedHashMap<>();
         boolean hasPower = records.stream().anyMatch(r -> r.power() != null && r.power() > 0);
         if (!hasPower || threshold == null || threshold.watts() <= 0) {
-            result.put("available", false);
-            result.put("reason", !hasPower ? "This ride has no power data."
+            return unavailable(!hasPower ? NO_POWER
                     : "Power zones need an FTP or CP: the rides before this one have no efforts to work one "
                     + "out from, and the head unit stored no FTP.");
-            return result;
         }
         ftp.Zone[] zones = ftp.zones(threshold.watts());
         double[] spent = new double[zones.length];
@@ -154,6 +168,7 @@ public final class RideAnalysis {
             map.put("percent", total > 0 ? spent[i] / total * 100 : 0.0);
             list.add(map);
         }
+        Map<String, Object> result = new LinkedHashMap<>();
         result.put("available", true);
         result.put("basedOn", threshold.kind().name());
         result.put("thresholdWatts", threshold.watts());
@@ -182,7 +197,8 @@ public final class RideAnalysis {
         boolean hasPower = records.stream().anyMatch(r -> r.power() != null && r.power() > 0);
         if (fit == null || !hasPower) {
             result.put("available", false);
-            result.put("reason", !hasPower ? "This ride has no power data."
+            String noPower = activity.isManual() ? ENTERED_BY_HAND : NO_POWER;
+            result.put("reason", !hasPower ? noPower
                     : "Not enough hard efforts in that time to work out Critical Power and W′.");
             return result;
         }
