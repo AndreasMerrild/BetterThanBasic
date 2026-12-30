@@ -1,16 +1,43 @@
 "use strict";
 
 // The Tyres panel of the equipment page: the sets of tyres of the shown bike, choosing the one in use, their
-// total km (the km stated plus the rides with them since, from the server), adding one and deleting one.
+// total km (the km stated plus the rides with them since, from the server), whether they are tubeless
+// and how long ago the sealant was added, adding one and deleting one.
 
 /** Puts tyres.html in the page, once. */
 const tyresReady = loadPart("tyres-panel", "Tyres/tyres.html");
 
+/** The tick box with a date (see DatedTick/) for tubeless. */
+const TUBELESS = { tick: "tubeless", date: "sealantDate", label: "Tubeless", dateLabel: "sealant added" };
+/** The tubeless tick box in the form for new tyres; null until the form is first shown. */
+let newTyreTubeless = null;
+
+/** Empties the form for new tyres. */
+function clearTyreForm() {
+    el("tyre-form").reset();
+    newTyreTubeless = datedTick(TUBELESS, {}, "The new tyres");
+    el("tyre-start-tubeless").replaceChildren(newTyreTubeless.element);
+}
+
+/** The tubeless tick box, saving with {@code onTubeless}, and after it how long ago the sealant was added. */
+function tubelessWithAge(tyre, onTubeless) {
+    const age = document.createElement("span");
+    age.className = "tyre-sealant-age";
+    const showAge = ({ sealantDays }) => { age.textContent = sealantDays == null ? "" : daysAgo(sealantDays); };
+    showAge(tyre);
+    const tubeless = datedTick(TUBELESS, tyre, tyre.name, async (answer) => {
+        const saved = await onTubeless(tyre, answer);
+        if (saved) showAge(saved);
+    });
+    return [tubeless.element, age];
+}
+
 /**
- * Shows the sets of tyres [{id, name, km, kmSince, totalKm, ridden, inUse}]. {@code on} holds what to run:
- * {@code use(id)} when another set of tyres is chosen, {@code km(tyre, km)} when its total km are changed
- * (answering the saved set of tyres), {@code delete(tyre)} to delete it (after asking) and {@code add({name, km})},
- * which answers whether the set of tyres was added.
+ * Shows the sets of tyres [{id, name, km, kmSince, totalKm, ridden, inUse, tubeless, sealantDate, sealantDays}].
+ * {@code on} holds what to run: {@code use(id)} when another set of tyres is chosen, {@code km(tyre, km)} when its
+ * total km are changed (answering the saved set of tyres), {@code tubeless(tyre, {tubeless, sealantDate})} when that
+ * is changed (likewise), {@code delete(tyre)} to delete it (after asking) and
+ * {@code add({name, km, tubeless, sealantDate})}, which answers whether the set of tyres was added.
  */
 async function renderTyres(tyres, on) {
     try {
@@ -47,17 +74,19 @@ async function renderTyres(tyres, on) {
         remove.textContent = "Delete";
         remove.setAttribute("aria-label", `Delete ${tyre.name}`);
         remove.addEventListener("click", () => on.delete(tyre));
-        row.append(choice, chainKm(tyre, on.km, "set of tyres"), remove); // the same km field as a chain's
+        row.append(choice, ...tubelessWithAge(tyre, on.tubeless), chainKm(tyre, on.km, "set of tyres"), remove);
         return row;
     }));
 
     const form = el("tyre-form");
+    if (!newTyreTubeless) clearTyreForm();
     form.hidden = false; // it works from here on
     form.onsubmit = async (event) => {
         event.preventDefault();
         const button = form.querySelector("button");
         button.disabled = true;
-        if (await on.add({ name: el("tyre-name").value, km: el("tyre-start-km").value })) form.reset();
+        const tyre = { name: el("tyre-name").value, km: el("tyre-start-km").value, ...newTyreTubeless.answer() };
+        if (await on.add(tyre)) clearTyreForm();
         button.disabled = false;
         el("tyre-name").focus();
     };

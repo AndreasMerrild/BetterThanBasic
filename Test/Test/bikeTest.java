@@ -53,7 +53,7 @@ public class bikeTest {
 
     /** "chain id: total km" of every chain, per bike, as the equipment page shows them. */
     private List<List<String>> page() throws IOException {
-        return ((List<?>) EquipmentView.of(store, RIDES, ZoneOffset.UTC).get("bikes")).stream()
+        return ((List<?>) EquipmentView.of(store, RIDES, LocalDate.EPOCH, ZoneOffset.UTC).get("bikes")).stream()
                 .map(bike -> ((List<?>) ((Map<?, ?>) bike).get("chains")).stream()
                         .map(chain -> ((Map<?, ?>) chain).get("id") + ": " + ((Map<?, ?>) chain).get("totalKm")).toList())
                 .toList();

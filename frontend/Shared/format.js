@@ -34,6 +34,12 @@ const longDate = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "num
 const timeOfDay = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 const monthYear = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
 
+/** "today", "yesterday" or "8 days ago", from a number of days. */
+function daysAgo(days) {
+    if (days === 0) return "today";
+    return days === 1 ? "yesterday" : `${days} days ago`;
+}
+
 // ---------- Numbers ----------
 
 function formatDuration(seconds) {

@@ -22,12 +22,8 @@ public record Chain(String id, String bike, String name, double km, long kmSince
 
     public Chain {
         periods = List.copyOf(periods);
-        if (waxed && lastWaxed == null) {
-            throw new IllegalArgumentException("Choose the date the chain was last waxed");
-        }
-        if (!waxed && lastWaxed != null) {
-            throw new IllegalArgumentException("Only a waxed chain has a date of last waxing");
-        }
+        BikePart.requireDateWhen(waxed, lastWaxed, "Choose the date the chain was last waxed",
+                "Only a waxed chain has a date of last waxing");
     }
 
     @Override

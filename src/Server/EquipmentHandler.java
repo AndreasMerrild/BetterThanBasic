@@ -14,7 +14,8 @@ import java.time.ZoneId;
 /**
  * {@code GET /api/equipment?athlete=&tz=} — the athlete's equipment:
  * {@code {"bikes": [{id, name, inUse, periods, chains: [{id, bike, name, km, kmSince, totalKm, ridden: {km, rides},
- * inUse, periods, waxed, lastWaxed, sinceWax: {km, rides}}], wheels and tyres: [the same without waxing]}],
+ * inUse, periods, waxed, lastWaxed, sinceWax: {km, rides}}], wheels and tyres: [the same without waxing, but
+ * tyres with tubeless, sealantDate and sealantDays]}],
  * indoorOutdoor: {standard}}} (lastWaxed and sinceWax are null unless it is waxed; totalKm is km plus the rides
  * ridden with it since kmSince; see {@link EquipmentView});
  * {@code GET /api/equipment/in-use?athlete=&tz=} — the bike, chain, wheelset and tyres in use now with their km (see
@@ -32,7 +33,8 @@ import java.time.ZoneId;
  * {@code POST /api/equipment/chains/delete?athlete=&id=} deletes that chain;
  * {@code POST /api/equipment/wheels?athlete=&bike=&name=&km=}, {@code …/wheels/use?id=},
  * {@code …/wheels/km?id=&km=} and {@code …/wheels/delete?id=} do the same for wheelsets (without waxing), and
- * the same under {@code /api/equipment/tyres} for sets of tyres;
+ * the same under {@code /api/equipment/tyres} for sets of tyres, which can be tubeless: adding them also takes
+ * {@code tubeless=true|false&sealantDate=YYYY-MM-DD&tz=}, and {@code …/tyres/tubeless?id=} with those states it later;
  * {@code GET /api/equipment/deletion?athlete=&bike=|chain=|wheel=|tyre=} tells what deleting that would do, before it is
  * done (see {@link EquipmentView#bikeDeletion}, {@link EquipmentView#chainDeletion} and
  * {@link EquipmentView#wheelDeletion}, {@link EquipmentView#tyreDeletion});
@@ -61,9 +63,10 @@ final class EquipmentHandler implements HttpHandler {
             return;
         }
         EquipmentStore equipment = athlete.equipment();
+        ZoneId zone = Http.zone(exchange);
+        LocalDate today = LocalDate.now(zone);
         if (path.equals("/api/equipment/in-use")) {
-            ZoneId zone = Http.zone(exchange);
-            Http.sendJson(exchange, 200, EquipmentView.inUse(equipment, athlete.rides(), LocalDate.now(zone), zone));
+            Http.sendJson(exchange, 200, EquipmentView.inUse(equipment, athlete.rides(), today, zone));
             return;
         }
         if (path.equals("/api/equipment/deletion")) {
@@ -81,15 +84,16 @@ final class EquipmentHandler implements HttpHandler {
                 equipment.deleteBike(Http.query(exchange, "id"));
             } else if (path.equals("/api/equipment/chains")) {
                 equipment.addChain(Http.query(exchange, "bike"), Http.query(exchange, "name"),
-                        EquipmentStore.parseKm(Http.query(exchange, "km")), waxed(exchange), lastWaxed(exchange),
-                        System.currentTimeMillis());
+                        EquipmentStore.parseKm(Http.query(exchange, "km")), isTrue(exchange, "waxed"),
+                        lastWaxed(exchange, today), System.currentTimeMillis());
             } else if (path.equals("/api/equipment/chains/use")) {
                 equipment.useChain(Http.query(exchange, "id"), System.currentTimeMillis());
             } else if (path.equals("/api/equipment/chains/km")) {
                 equipment.setChainKm(Http.query(exchange, "id"), EquipmentStore.parseKm(Http.query(exchange, "km")),
                         System.currentTimeMillis());
             } else if (path.equals("/api/equipment/chains/wax")) {
-                equipment.setChainWax(Http.query(exchange, "id"), waxed(exchange), lastWaxed(exchange));
+                equipment.setChainWax(Http.query(exchange, "id"), isTrue(exchange, "waxed"),
+                        lastWaxed(exchange, today));
             } else if (path.equals("/api/equipment/chains/delete")) {
                 equipment.deleteChain(Http.query(exchange, "id"));
             } else if (path.equals("/api/equipment/wheels")) {
@@ -104,12 +108,16 @@ final class EquipmentHandler implements HttpHandler {
                 equipment.deleteWheel(Http.query(exchange, "id"));
             } else if (path.equals("/api/equipment/tyres")) {
                 equipment.addTyre(Http.query(exchange, "bike"), Http.query(exchange, "name"),
-                        EquipmentStore.parseKm(Http.query(exchange, "km")), System.currentTimeMillis());
+                        EquipmentStore.parseKm(Http.query(exchange, "km")), isTrue(exchange, "tubeless"),
+                        sealantDate(exchange, today), System.currentTimeMillis());
             } else if (path.equals("/api/equipment/tyres/use")) {
                 equipment.useTyre(Http.query(exchange, "id"), System.currentTimeMillis());
             } else if (path.equals("/api/equipment/tyres/km")) {
                 equipment.setTyreKm(Http.query(exchange, "id"), EquipmentStore.parseKm(Http.query(exchange, "km")),
                         System.currentTimeMillis());
+            } else if (path.equals("/api/equipment/tyres/tubeless")) {
+                equipment.setTyreTubeless(Http.query(exchange, "id"), isTrue(exchange, "tubeless"),
+                        sealantDate(exchange, today));
             } else if (path.equals("/api/equipment/tyres/delete")) {
                 equipment.deleteTyre(Http.query(exchange, "id"));
             } else if (path.equals("/api/equipment/indoor-outdoor")) {
@@ -122,7 +130,7 @@ final class EquipmentHandler implements HttpHandler {
             Http.sendError(exchange, 400, exception.getMessage());
             return;
         }
-        Http.sendJson(exchange, 200, EquipmentView.of(equipment, athlete.rides(), Http.zone(exchange)));
+        Http.sendJson(exchange, 200, EquipmentView.of(equipment, athlete.rides(), today, zone));
     }
 
     /** Sends what deleting {@code ?bike=}, {@code ?wheel=}, {@code ?tyre=} or {@code ?chain=} would do (see {@link EquipmentView}). */
@@ -141,15 +149,27 @@ final class EquipmentHandler implements HttpHandler {
         }
     }
 
-    private static boolean waxed(HttpExchange exchange) {
-        return "true".equals(Http.query(exchange, "waxed"));
+    private static boolean isTrue(HttpExchange exchange, String name) {
+        return "true".equals(Http.query(exchange, name));
     }
 
-    /** The {@code ?lastWaxed=} of a waxed chain (null when missing or unreadable), or null when it is not waxed. */
-    private static LocalDate lastWaxed(HttpExchange exchange) {
-        LocalDate date = waxed(exchange) ? Http.queryDate(exchange, "lastWaxed") : null;
-        if (date != null && date.isAfter(LocalDate.now(Http.zone(exchange)))) {
-            throw new IllegalArgumentException("The date of last waxing cannot be in the future");
+    private static LocalDate lastWaxed(HttpExchange exchange, LocalDate today) {
+        return dateWhen(exchange, "waxed", "lastWaxed", today, "The date of last waxing cannot be in the future");
+    }
+
+    private static LocalDate sealantDate(HttpExchange exchange, LocalDate today) {
+        return dateWhen(exchange, "tubeless", "sealantDate", today, "The date of the sealant cannot be in the future");
+    }
+
+    /**
+     * The date in the parameter {@code dateName} (null when missing or unreadable) when {@code name} is true, otherwise
+     * null; one after today is refused with the message {@code inFuture}.
+     */
+    private static LocalDate dateWhen(HttpExchange exchange, String name, String dateName, LocalDate today,
+                                      String inFuture) {
+        LocalDate date = isTrue(exchange, name) ? Http.queryDate(exchange, dateName) : null;
+        if (date != null && date.isAfter(today)) {
+            throw new IllegalArgumentException(inFuture);
         }
         return date;
     }

@@ -3,8 +3,8 @@
 // Equipment page: the athlete's equipment from /api/equipment, grouped by bike (see Bikes/). Only the equipment
 // of the bike chosen there is shown: its chains can be added and chosen, with their total km and last waxing
 // (see Chains/), and each waxed chain shows its km since that waxing (see SinceWax/); its wheelsets and
-// tyres work the same, without waxing (see Wheels/ and Tyres/). All of it can be deleted after a popup tells what
-// that does (see DeleteDialog/).
+// tyres work the same, without waxing, but tyres can be tubeless (see Wheels/ and Tyres/). All of it can be
+// deleted after a popup tells what that does (see DeleteDialog/).
 // Whether rides are indoor or outdoor by default (see IndoorOutdoor/) does not depend on the bike.
 
 /** The equipment as the server last sent it. */
@@ -36,6 +36,7 @@ function showEquipment(equipment) {
 /** Fetches and draws the page's data; runs again after the athlete settings change. */
 async function loadEquipment() {
     try {
+        await datedTickReady;
         showEquipment(await apiGet("/api/equipment"));
     } catch (error) {
         showToast(`Could not load the equipment: ${error.message}`);
@@ -45,6 +46,26 @@ async function loadEquipment() {
 /** POSTs a change for the current athlete; the time zone lets the server tell whether a date is in the future. */
 function postChange(path, params) {
     return apiPost(path, { athlete: currentAthleteId(), tz: TIME_ZONE, ...params });
+}
+
+/** The parts in {@code list} ("chains", "wheels" or "tyres") of every bike, as another one may be shown by now. */
+function allParts(list) {
+    return latestEquipment.bikes.flatMap((bike) => bike[list]);
+}
+
+/**
+ * Saves a tick box with its date (see DatedTick/), {@code answer}, of a part in {@code list}. The list is not drawn
+ * again, so the cursor stays where it is. Answers the part as saved, or nothing when that failed.
+ */
+async function saveDatedTick(list, action, part, answer, message) {
+    try {
+        latestEquipment = await postChange(`/api/equipment/${list}/${action}`, { id: part.id, ...answer });
+        showToast(`${part.name}: ${message}, saved.`);
+        return allParts(list).find((saved) => saved.id === part.id);
+    } catch (error) {
+        showToast(`${part.name} could not be saved: ${error.message}`);
+        loadEquipment(); // back to what is saved
+    }
 }
 
 // ---------- Bikes ----------
@@ -126,11 +147,6 @@ async function useChain(id) {
     }
 }
 
-/** The chains of every bike; another bike may be shown by the time a change is saved. */
-function allChains() {
-    return latestEquipment.bikes.flatMap((bike) => bike.chains);
-}
-
 /**
  * Saves the total km on a chain, the new starting point that later rides are added to. The list is not
  * drawn again, so the cursor stays where it is. Answers the chain as saved, or nothing when that failed.
@@ -139,24 +155,18 @@ async function saveChainKm(chain, km) {
     try {
         latestEquipment = await postChange("/api/equipment/chains/km", { id: chain.id, km });
         showToast(`${chain.name}: ${km || 0} km saved.`);
-        return allChains().find((saved) => saved.id === chain.id);
+        return allParts("chains").find((saved) => saved.id === chain.id);
     } catch (error) {
         showToast(`Could not save the km: ${error.message}`);
         loadEquipment(); // back to the saved km
     }
 }
 
-/** Saves whether a chain is waxed and when it last was; like the km, without drawing the list again. */
-async function saveChainWax(chain, { waxed, lastWaxed }) {
-    try {
-        latestEquipment = await postChange("/api/equipment/chains/wax", { id: chain.id, waxed, lastWaxed });
-        renderSinceWax(allChains()); // the km count from the new date
-        showToast(waxed
-            ? `${chain.name}: last waxed ${longDate.format(parseKey(lastWaxed))}, saved.`
-            : `${chain.name}: not waxed, saved.`);
-    } catch (error) {
-        showToast(`Could not save the waxing: ${error.message}`);
-        loadEquipment(); // back to the saved waxing
+/** Saves whether a chain is waxed and when it last was. */
+async function saveChainWax(chain, answer) {
+    const message = answer.waxed ? `last waxed ${longDate.format(parseKey(answer.lastWaxed))}` : "not waxed";
+    if (await saveDatedTick("chains", "wax", chain, answer, message)) {
+        renderSinceWax(allParts("chains")); // the km count from the new date
     }
 }
 
@@ -182,7 +192,7 @@ async function deleteChain(chain) {
 function partActions(list, param, word) {
     const path = `/api/equipment/${list}`;
     return {
-        /** Adds a part {name, km} to the shown bike; answers whether that worked. */
+        /** Adds a part {name, km}, tyres with {tubeless, sealantDate} too, to the shown bike; answers whether it did. */
         async add(part) {
             try {
                 showEquipment(await postChange(path, { bike: shownBike().id, ...part }));
@@ -206,7 +216,7 @@ function partActions(list, param, word) {
             try {
                 latestEquipment = await postChange(`${path}/km`, { id: part.id, km });
                 showToast(`${part.name}: ${km || 0} km saved.`);
-                return latestEquipment.bikes.flatMap((bike) => bike[list]).find((saved) => saved.id === part.id);
+                return allParts(list).find((saved) => saved.id === part.id);
             } catch (error) {
                 showToast(`Could not save the km: ${error.message}`);
                 loadEquipment(); // back to the saved km
@@ -227,7 +237,13 @@ function partActions(list, param, word) {
 }
 
 const wheelActions = partActions("wheels", "wheel", "wheelset");
-const tyreActions = partActions("tyres", "tyre", "tyres");
+const tyreActions = { ...partActions("tyres", "tyre", "tyres"), tubeless: saveTyreTubeless };
+
+/** Saves whether tyres are tubeless and when the sealant was added; answers the tyres as saved, or nothing. */
+function saveTyreTubeless(tyre, answer) {
+    const message = answer.tubeless ? `sealant added ${longDate.format(parseKey(answer.sealantDate))}` : "not tubeless";
+    return saveDatedTick("tyres", "tubeless", tyre, answer, message);
+}
 
 // ---------- Indoor or outdoor ----------
 
@@ -242,6 +258,6 @@ async function setIndoorOutdoorStandard(standard) {
     }
 }
 
-wireChainForm(addChain);
+datedTickReady.then(() => wireChainForm(addChain), () => {}); // loadEquipment tells when it could not be loaded
 setupAthleteMenu(loadEquipment);
 loadEquipment();

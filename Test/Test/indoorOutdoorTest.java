@@ -10,6 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
@@ -102,7 +103,7 @@ public class indoorOutdoorTest {
         RideSummary ride = new RideSummary(3000L, null, 3000L, 3600, 20, null, null, null, null, null, null, null,
                 null, null, 0, Map.of(), null);
         assertEquals(Map.of("standard", "indoor"),
-                EquipmentView.of(store, List.of(ride), ZoneOffset.UTC).get("indoorOutdoor"));
+                EquipmentView.of(store, List.of(ride), LocalDate.EPOCH, ZoneOffset.UTC).get("indoorOutdoor"));
         assertEquals(Map.of("choice", "outdoor", "automatic", "indoor"), EquipmentView.ofRide(store, ride).get("indoorOutdoor"));
     }
 }

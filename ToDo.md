@@ -56,10 +56,11 @@
   - [Done] inside or outside
 - [Done] Add a way to show equipment kms and time used in a new dashboard called "Equipment info"
 - [Done] Add a way to calculate the distance covered by chains to make waxing of chains easier to know when to wax them.
-- Add a way to indicate if a tyre is a tubeless tyre or not.
-- Add a way to show how old the sealent is if its a tubeless tyre. 
+- [Done] Add a way to indicate if a tyre is a tubeless tyre or not.
+- [Done] Add a way to show how old the sealent is if its a tubeless tyre. 
 - Add a way to indicate a new waxing of a chain has occured. 
 - Add a way to indicate that a chain needs rewaxing or replacing.
+- Fix the total kms for a chain on a secondary bike, not showing the total kms for that chain, the kms since last waxing is higher than the total kms for that chain.
 
 # Consider
 - [Done] change the way files are loaded again, as it is very slow, and there needs to be a simple way when running on a server to load the files into the application. 

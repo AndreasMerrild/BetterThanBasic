@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,7 +45,7 @@ public class chainTotalKmTest {
     }
 
     private Map<?, ?> chain(int index) throws IOException {
-        return (Map<?, ?>) ((List<?>) ((Map<?, ?>) ((List<?>) EquipmentView.of(store, RIDES, ZoneOffset.UTC).get("bikes")).getFirst()).get("chains")).get(index);
+        return (Map<?, ?>) ((List<?>) ((Map<?, ?>) ((List<?>) EquipmentView.of(store, RIDES, LocalDate.EPOCH, ZoneOffset.UTC).get("bikes")).getFirst()).get("chains")).get(index);
     }
 
     private static Map<String, Object> ridden(double km, int rides) {

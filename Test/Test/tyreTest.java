@@ -12,6 +12,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -42,9 +43,9 @@ public class tyreTest {
         store = new EquipmentStore(file);
         store.addBike("Road");
         store.addBike("Gravel");
-        store.addTyre("1", "Training", 500, 0);
-        store.addTyre("1", "Race", 0, 0);
-        store.addTyre("2", "Gravel tyres", 0, 0);
+        store.addTyre("1", "Training", 500, false, null, 0);
+        store.addTyre("1", "Race", 0, false, null, 0);
+        store.addTyre("2", "Gravel tyres", 0, false, null, 0);
         store.addChain("1", "Chain A", 0, false, null, 0);
         store.useChain("1", 0);
         store.useTyre("1", 0);
@@ -58,7 +59,7 @@ public class tyreTest {
 
     /** "name: total km" of every set of tyres, per bike, as the equipment page shows them. */
     private List<List<String>> page() throws IOException {
-        return ((List<?>) EquipmentView.of(store, RIDES, ZoneOffset.UTC).get("bikes")).stream()
+        return ((List<?>) EquipmentView.of(store, RIDES, LocalDate.EPOCH, ZoneOffset.UTC).get("bikes")).stream()
                 .map(bike -> ((List<?>) ((Map<?, ?>) bike).get("tyres")).stream()
                         .map(tyre -> ((Map<?, ?>) tyre).get("name") + ": " + ((Map<?, ?>) tyre).get("totalKm")).toList())
                 .toList();
@@ -132,7 +133,7 @@ public class tyreTest {
         store.chooseRideIndoorOutdoor(2000, "indoor");
         store.setIndoorOutdoorStandard("indoor", 3500); // the ride at 4000 is indoor by the standard
         assertEquals(List.of(List.of("Training: 501.0", "Race: 100.0"), List.of("Gravel tyres: 0.0")), page());
-        Map<?, ?> chain = (Map<?, ?>) ((List<?>) ((Map<?, ?>) ((List<?>) EquipmentView.of(store, RIDES, ZoneOffset.UTC)
+        Map<?, ?> chain = (Map<?, ?>) ((List<?>) ((Map<?, ?>) ((List<?>) EquipmentView.of(store, RIDES, LocalDate.EPOCH, ZoneOffset.UTC)
                 .get("bikes")).getFirst()).get("chains")).getFirst();
         assertEquals(1111.0, chain.get("totalKm")); // the chain counts them all
         assertEquals("Race", store.tyreOf(4000).name()); // still ridden with it, only its km do not count
@@ -145,11 +146,53 @@ public class tyreTest {
     }
 
     @Test
+    void tubelessTyresTellHowLongAgoTheSealantWasPutIn() throws IOException {
+        LocalDate sealed = LocalDate.of(2026, 12, 1);
+        store.setTyreTubeless("1", true, sealed);
+        store.setTyreKm("1", 600, 1500); // changing something else keeps it
+        store.useTyre("1", 5000);
+        store = new EquipmentStore(file);
+        assertEquals(true, store.tyres().getFirst().tubeless());
+        assertEquals(sealed, store.tyres().getFirst().sealantDate());
+        assertEquals(29L, sealantDays(0, sealed.plusDays(29)));
+        assertEquals(0L, sealantDays(0, sealed));
+        assertNull(sealantDays(1, sealed)); // the other set is not tubeless
+
+        store.setTyreTubeless("1", true, sealed.plusDays(20)); // new sealant
+        assertEquals(9L, sealantDays(0, sealed.plusDays(29)));
+        store.setTyreTubeless("1", false, null);
+        assertNull(sealantDays(0, sealed));
+    }
+
+    private Object sealantDays(int tyre, LocalDate today) throws IOException {
+        Map<?, ?> bike = (Map<?, ?>) ((List<?>) EquipmentView.of(store, RIDES, today, ZoneOffset.UTC).get("bikes")).getFirst();
+        return ((Map<?, ?>) ((List<?>) bike.get("tyres")).get(tyre)).get("sealantDays");
+    }
+
+    @Test
+    void tubelessNeedsADateAndOtherTyresHaveNone() throws IOException {
+        LocalDate day = LocalDate.of(2026, 12, 1);
+        store.addTyre("1", "Tubeless", 0, true, day, 0);
+        assertEquals(day, store.tyres().getLast().sealantDate());
+        assertThrows(IllegalArgumentException.class, () -> store.addTyre("1", "New", 0, true, null, 0));
+        assertThrows(IllegalArgumentException.class, () -> store.addTyre("1", "New", 0, false, day, 0));
+        assertThrows(IllegalArgumentException.class, () -> store.setTyreTubeless("1", true, null));
+        assertThrows(IllegalArgumentException.class, () -> store.setTyreTubeless("7", true, day));
+    }
+
+    @Test
+    void tyresSavedBeforeTubelessWasKeptAreNotTubeless() throws IOException {
+        Path old = Files.writeString(folder.resolve("old.json"), "{\"bikes\":[],\"chains\":[],\"tyres\":[{\"id\":\"1\","
+                + "\"bike\":\"1\",\"name\":\"A\",\"km\":5,\"kmSince\":0,\"inUse\":false,\"periods\":[]}]}");
+        assertEquals(List.of(new Tyre("1", "1", "A", 5, 0, List.of(), false, null)), new EquipmentStore(old).tyres());
+    }
+
+    @Test
     void refusesUnknownTyresAndBadNames() {
-        assertThrows(IllegalArgumentException.class, () -> store.addTyre("7", "New", 0, 0));
-        assertThrows(IllegalArgumentException.class, () -> store.addTyre("1", "race", 0, 0));
-        assertThrows(IllegalArgumentException.class, () -> store.addTyre("1", " ", 0, 0));
-        assertThrows(IllegalArgumentException.class, () -> store.addTyre("1", "New", -1, 0));
+        assertThrows(IllegalArgumentException.class, () -> store.addTyre("7", "New", 0, false, null, 0));
+        assertThrows(IllegalArgumentException.class, () -> store.addTyre("1", "race", 0, false, null, 0));
+        assertThrows(IllegalArgumentException.class, () -> store.addTyre("1", " ", 0, false, null, 0));
+        assertThrows(IllegalArgumentException.class, () -> store.addTyre("1", "New", -1, false, null, 0));
         assertThrows(IllegalArgumentException.class, () -> store.useTyre("7", 0));
         assertThrows(IllegalArgumentException.class, () -> store.setTyreKm("7", 5, 0));
         assertThrows(IllegalArgumentException.class, () -> store.deleteTyre("7"));

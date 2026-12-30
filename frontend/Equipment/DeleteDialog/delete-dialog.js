@@ -40,11 +40,12 @@ function deletionEffects(deletion) {
             effects.push(wheels.length === 1 ? `Its wheelset ${wheels[0]} is deleted too, with its km.`
                 : `Its wheelsets ${nameList(wheels)} are deleted too, with their km.`);
         }
-        if (tyres.length > 0) effects.push(`Its tyres ${nameList(tyres)} are deleted too, with their km.`);
+        if (tyres.length > 0) effects.push(`Its tyres ${nameList(tyres)} are deleted too, with their km and tubeless setup.`);
         if (deletion.inUse) effects.push("It is the bike in use: new rides will have no bike until you put another one in use.");
     } else {
         const km = Math.round(deletion.totalKm * 10) / 10;
-        effects.push(deletion.kind === "chain" ? `Its ${km} km and its waxing are deleted.` : `Its ${km} km are deleted.`);
+        const extra = { chain: " and its waxing", "set of tyres": " and its tubeless setup" }[deletion.kind] ?? "";
+        effects.push(`Its ${km} km${extra} are deleted.`);
         if (deletion.inUse) {
             effects.push(`It is the ${deletion.kind} in use on ${deletion.bike}: new rides there will have no ${deletion.kind} `
                 + "until you put another one in use.");

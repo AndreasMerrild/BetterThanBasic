@@ -39,15 +39,18 @@ public final class EquipmentView {
      *   <li>{@code totalKm}: the stated km plus those, the distance on it now;</li>
      *   <li>wheelsets and tyres leave out indoor rides, see {@link EquipmentStore#countsForWheels};</li>
      *   <li>for a chain also {@code sinceWax}: {@code {"km", "rides"}} of the rides with it from the day of its
-     *   last waxing (that day included), or null for a chain that is not waxed.</li>
+     *   last waxing (that day included), or null for a chain that is not waxed;</li>
+     *   <li>for tyres also {@code sealantDays}: how many days ago the sealant was put in (0 = today), or null for
+     *   tyres that are not tubeless.</li>
      * </ul>
      * A ride counts for the part chosen for it, otherwise for the one in use on the ride's bike when it started.
      *
      * @param rides all rides of the athlete
+     * @param today the viewer's date
      * @param zone  the viewer's time zone, which decides when the day of waxing starts
      */
-    public static Map<String, Object> of(EquipmentStore equipment, List<RideSummary> rides, ZoneId zone)
-            throws IOException {
+    public static Map<String, Object> of(EquipmentStore equipment, List<RideSummary> rides, LocalDate today,
+                                         ZoneId zone) throws IOException {
         List<Map<String, Object>> bikeMaps = new ArrayList<>();
         for (Bike bike : equipment.bikes()) {
             List<Map<String, Object>> chainMaps = new ArrayList<>();
@@ -62,7 +65,9 @@ public final class EquipmentView {
             }
             List<Map<String, Object>> tyreMaps = new ArrayList<>();
             for (Tyre tyre : equipment.tyresOf(bike)) {
-                tyreMaps.add(partMap(tyre, equipment::tyreCountedFor, rides));
+                Map<String, Object> map = partMap(tyre, equipment::tyreCountedFor, rides);
+                map.put("sealantDays", daysSince(tyre.sealantDate(), today));
+                tyreMaps.add(map);
             }
             Map<String, Object> map = bike.toMap();
             map.put("chains", chainMaps);
@@ -78,8 +83,8 @@ public final class EquipmentView {
 
     /**
      * What is in use now, for the card on the home page: {@code {"bike": name, "chain": {"name", "totalKm",
-     * "sinceWax": {"km", "rides", "days"}}, "wheel": {"name", "totalKm"}, "tyre": {"name", "totalKm"}}}, with the
-     * chain, wheelset and tyres in use on that bike. Each is null when none is in use, and
+     * "sinceWax": {"km", "rides", "days"}}, "wheel": {"name", "totalKm"}, "tyre": {"name", "totalKm",
+     * "sealantDays"}}}, with the chain, wheelset and tyres in use on that bike. Each is null when none is in use, and
      * {@code sinceWax} is null for a chain that is not waxed; {@code days} is how many days ago it was waxed (0 =
      * today). The km are the same as in {@link #of}.
      *
@@ -97,7 +102,7 @@ public final class EquipmentView {
             if (chain != null) {
                 Map<String, Object> sinceWax = sinceWax(chain, equipment, rides, zone);
                 if (sinceWax != null) {
-                    sinceWax.put("days", Math.max(0, ChronoUnit.DAYS.between(chain.lastWaxed(), today)));
+                    sinceWax.put("days", daysSince(chain.lastWaxed(), today));
                 }
                 chainMap = nameAndKm(chain, equipment::chainOf, rides);
                 chainMap.put("sinceWax", sinceWax);
@@ -109,6 +114,7 @@ public final class EquipmentView {
             Tyre tyre = equipment.tyresOf(bike).stream().filter(Tyre::inUse).findFirst().orElse(null);
             if (tyre != null) {
                 tyreMap = nameAndKm(tyre, equipment::tyreCountedFor, rides);
+                tyreMap.put("sealantDays", daysSince(tyre.sealantDate(), today));
             }
         }
         Map<String, Object> result = new LinkedHashMap<>();
@@ -117,6 +123,11 @@ public final class EquipmentView {
         result.put("wheel", wheelMap);
         result.put("tyre", tyreMap);
         return result;
+    }
+
+    /** How many days before {@code today} the date was (0 = today); null when there is no date. */
+    private static Long daysSince(LocalDate date, LocalDate today) {
+        return date == null ? null : Math.max(0, ChronoUnit.DAYS.between(date, today));
     }
 
     private static Map<String, Object> nameAndKm(BikePart<?> part, PartOfRide partOf, List<RideSummary> rides)

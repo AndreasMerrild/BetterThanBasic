@@ -4,6 +4,9 @@
 // km (the km stated plus the rides with them since, from the server), whether (and when last) they
 // were waxed, adding one and deleting one.
 
+/** The tick box with a date (see DatedTick/) for waxing. */
+const WAXED = { tick: "waxed", date: "lastWaxed", label: "Waxed", dateLabel: "last waxed" };
+
 /**
  * Shows the chains [{id, name, km, kmSince, totalKm, ridden, inUse, waxed, lastWaxed}]. {@code on} holds
  * what to run: {@code use(id)} when another chain is chosen, {@code km(chain, km)} when its total km are
@@ -34,7 +37,7 @@ function renderChains(chains, on) {
             badge.textContent = "In use";
             choice.append(badge);
         }
-        const wax = waxFields(chain, chain.name, (answer) => on.wax(chain, answer));
+        const wax = datedTick(WAXED, chain, chain.name, (answer) => on.wax(chain, answer));
         const remove = document.createElement("button");
         remove.type = "button";
         remove.className = "chain-delete";
@@ -47,9 +50,9 @@ function renderChains(chains, on) {
 }
 
 /**
- * The km on a chain (or another {@code kind} of part, e.g. a wheelset: Wheels/ and Tyres/ use this too) in total, from the
- * server: the km stated plus the rides with it since. A field that saves a changed total as the new starting
- * point; {@code onKm} answers the part as saved, or nothing.
+ * The km on a chain (or another {@code kind} of part, e.g. a wheelset: Wheels/ and Tyres/ use this too) in total,
+ * from the server: the km stated plus the rides with it since. A field that saves a changed total as the new
+ * starting point; {@code onKm} answers the part as saved, or nothing.
  */
 function chainKm(chain, onKm, kind = "chain") {
     const wrapper = document.createElement("label");
@@ -80,76 +83,6 @@ function totalKmNote({ km, kmSince, ridden }, kind) {
 }
 
 /**
- * A "Waxed" tick box with the date of last waxing next to it, shown only while it is ticked. The date
- * starts as today, and one that is missing or in the future is not valid. {@code onChange} (left out in
- * the form, which is sent as a whole) runs with each new answer. Returns {element, answer}, where
- * answer() is {waxed, lastWaxed}, lastWaxed being "YYYY-MM-DD", or "" when it is not waxed.
- */
-function waxFields({ waxed = false, lastWaxed = null }, chainName, onChange) {
-    const today = dayKey(new Date());
-    const box = document.createElement("input");
-    box.type = "checkbox";
-    box.checked = waxed;
-    box.setAttribute("aria-label", `${chainName} is waxed`);
-    const date = document.createElement("input");
-    date.type = "date";
-    date.required = true;
-    date.min = "2000-01-01";
-    date.max = today;
-    date.value = lastWaxed || today;
-    date.setAttribute("aria-label", `${chainName} was last waxed on`);
-
-    const boxLabel = document.createElement("label");
-    boxLabel.className = "chain-waxed";
-    boxLabel.append(box, "Waxed");
-    const dateLabel = document.createElement("label");
-    dateLabel.className = "chain-last-waxed";
-    dateLabel.append("last waxed", date);
-    const element = document.createElement("div");
-    element.className = "chain-wax";
-    element.append(boxLabel, dateLabel);
-
-    const answer = () => ({ waxed: box.checked, lastWaxed: box.checked ? date.value : "" });
-    const showDate = () => {
-        dateLabel.hidden = !box.checked;
-        date.disabled = !box.checked; // so a form does not check a date that is not shown
-    };
-    showDate();
-    box.addEventListener("change", () => {
-        showDate();
-        if (onChange) onChange(answer());
-    });
-    if (onChange) saveDateWhenDone(date, chainName, () => onChange(answer()));
-    return { element, answer };
-}
-
-/**
- * Runs {@code save} when a new date was chosen: right away from the calendar, but a typed one only on
- * Enter or on leaving the field, as "31" passes through "3". A date that is not valid is put back.
- */
-function saveDateWhenDone(date, chainName, save) {
-    let saved = date.value;
-    let typing = false;
-    const finish = () => {
-        typing = false;
-        if (!date.checkValidity()) {
-            showToast(`${chainName}: ${date.validationMessage}`);
-            date.value = saved;
-        } else if (date.value !== saved) {
-            saved = date.value;
-            save();
-        }
-    };
-    date.addEventListener("pointerdown", () => { typing = false; });
-    date.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") finish();
-        else typing = true;
-    });
-    date.addEventListener("change", () => { if (!typing) finish(); });
-    date.addEventListener("blur", finish);
-}
-
-/**
  * Wires the "Add chain" form; {@code onAdd} gets {name, km, waxed, lastWaxed} and answers whether the
  * chain was added.
  */
@@ -159,7 +92,7 @@ function wireChainForm(onAdd) {
     let wax;
     const clear = () => {
         form.reset();
-        wax = waxFields({}, "The new chain");
+        wax = datedTick(WAXED, {}, "The new chain");
         el("chain-start-wax").replaceChildren(wax.element);
     };
     clear();

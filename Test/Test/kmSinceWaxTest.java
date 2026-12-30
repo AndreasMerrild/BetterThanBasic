@@ -59,7 +59,7 @@ public class kmSinceWaxTest {
 
     /** What the page shows for the chain at this place in the list. */
     private Object sinceWax(int index) throws IOException {
-        Map<?, ?> bike = (Map<?, ?>) ((List<?>) EquipmentView.of(store, RIDES, ZONE).get("bikes")).getFirst();
+        Map<?, ?> bike = (Map<?, ?>) ((List<?>) EquipmentView.of(store, RIDES, WAXED, ZONE).get("bikes")).getFirst();
         List<?> chains = (List<?>) bike.get("chains");
         return ((Map<?, ?>) chains.get(index)).get("sinceWax");
     }

@@ -1,5 +1,6 @@
 package Equipment;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -43,4 +44,17 @@ public interface BikePart<T extends BikePart<T>> {
 
     /** The JSON object sent to the browser and saved in the equipment file. */
     Map<String, Object> toMap();
+
+    /**
+     * For a property that goes with a date, such as waxed: refuses it without its date ({@code missing}), and a date
+     * without the property ({@code unneeded}).
+     */
+    static void requireDateWhen(boolean has, LocalDate date, String missing, String unneeded) {
+        if (has && date == null) {
+            throw new IllegalArgumentException(missing);
+        }
+        if (!has && date != null) {
+            throw new IllegalArgumentException(unneeded);
+        }
+    }
 }

@@ -43,7 +43,7 @@ public class rideEquipmentTest {
     }
 
     private double km(int index) throws IOException {
-        Map<?, ?> bike = (Map<?, ?>) ((List<?>) EquipmentView.of(store, RIDES, ZoneOffset.UTC).get("bikes")).getFirst();
+        Map<?, ?> bike = (Map<?, ?>) ((List<?>) EquipmentView.of(store, RIDES, LocalDate.EPOCH, ZoneOffset.UTC).get("bikes")).getFirst();
         List<?> chains = (List<?>) bike.get("chains");
         return (Double) ((Map<?, ?>) ((Map<?, ?>) chains.get(index)).get("sinceWax")).get("km");
     }

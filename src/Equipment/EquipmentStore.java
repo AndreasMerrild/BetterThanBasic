@@ -363,9 +363,13 @@ public final class EquipmentStore {
         return partsOf(TYRES, bike);
     }
 
-    /** Adds a set of tyres to a bike, like {@link #addWheel}. */
-    public void addTyre(String bike, String name, double km, long now) throws IOException {
-        addPart(TYRES, bike, name, km, (id, clean) -> new Tyre(id, bike, clean, km, now, List.of()));
+    /**
+     * Adds a set of tyres to a bike, like {@link #addWheel}. Tubeless tyres need the day the sealant was put in, see
+     * {@link Tyre}.
+     */
+    public void addTyre(String bike, String name, double km, boolean tubeless, LocalDate sealantDate, long now)
+            throws IOException {
+        addPart(TYRES, bike, name, km, (id, clean) -> new Tyre(id, bike, clean, km, now, List.of(), tubeless, sealantDate));
     }
 
     /** Puts this set of tyres in use on its bike instead of the one that was, from {@code now} (epoch ms). */
@@ -376,6 +380,11 @@ public final class EquipmentStore {
     /** States the distance on this set of tyres at {@code now} (epoch ms): rides after that are added to it. */
     public void setTyreKm(String id, double km, long now) throws IOException {
         setPartKm(TYRES, id, km, now);
+    }
+
+    /** States whether these tyres are tubeless and, only when they are, the day the sealant was put in. */
+    public void setTyreTubeless(String id, boolean tubeless, LocalDate sealantDate) throws IOException {
+        changePart(TYRES, id, tyre -> tyre.withTubeless(tubeless, sealantDate));
     }
 
     /** Deletes a set of tyres, like {@link #deleteChain}. */

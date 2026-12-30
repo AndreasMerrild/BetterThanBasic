@@ -12,6 +12,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -58,7 +59,7 @@ public class wheelTest {
 
     /** "name: total km" of every wheelset, per bike, as the equipment page shows them. */
     private List<List<String>> page() throws IOException {
-        return ((List<?>) EquipmentView.of(store, RIDES, ZoneOffset.UTC).get("bikes")).stream()
+        return ((List<?>) EquipmentView.of(store, RIDES, LocalDate.EPOCH, ZoneOffset.UTC).get("bikes")).stream()
                 .map(bike -> ((List<?>) ((Map<?, ?>) bike).get("wheels")).stream()
                         .map(wheel -> ((Map<?, ?>) wheel).get("name") + ": " + ((Map<?, ?>) wheel).get("totalKm")).toList())
                 .toList();
@@ -132,7 +133,7 @@ public class wheelTest {
         store.chooseRideIndoorOutdoor(2000, "indoor");
         store.setIndoorOutdoorStandard("indoor", 3500); // the ride at 4000 is indoor by the standard
         assertEquals(List.of(List.of("Training: 501.0", "Race: 100.0"), List.of("Gravel wheels: 0.0")), page());
-        Map<?, ?> chain = (Map<?, ?>) ((List<?>) ((Map<?, ?>) ((List<?>) EquipmentView.of(store, RIDES, ZoneOffset.UTC)
+        Map<?, ?> chain = (Map<?, ?>) ((List<?>) ((Map<?, ?>) ((List<?>) EquipmentView.of(store, RIDES, LocalDate.EPOCH, ZoneOffset.UTC)
                 .get("bikes")).getFirst()).get("chains")).getFirst();
         assertEquals(1111.0, chain.get("totalKm")); // the chain counts them all
         assertEquals("Race", store.wheelOf(4000).name()); // still ridden with it, only its km do not count

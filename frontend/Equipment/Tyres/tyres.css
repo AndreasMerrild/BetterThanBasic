@@ -17,6 +17,8 @@
     padding: 1px 8px;
     font-size: 12px;
 }
+/* How long ago the sealant was added; a fixed width, so the rows line up whatever it says. */
+.tyre-sealant-age { width: 90px; flex-shrink: 0; font-size: 13px; font-weight: 600; }
 .tyre-delete {
     background: none;
     border: 1px solid transparent;
@@ -28,7 +30,7 @@
 .tyre-delete:hover { color: var(--red-dark); border-color: var(--red); background: #fdecef; }
 .tyre-delete:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; color: var(--red-dark); }
 
-.tyre-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; max-width: 760px; }
+.tyre-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; max-width: 800px; }
 .tyre-form[hidden] { display: none; }
 .tyre-form input[type="text"] {
     flex: 1 1 140px;

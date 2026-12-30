@@ -66,10 +66,10 @@ public class equipmentInUseTest {
     @Test
     void showsTheTyresInUseWithTheKmRiddenOnThem() throws IOException {
         assertNull(card().get("tyre")); // none yet
-        store.addTyre("1", "Slicks", 200, 0);
+        store.addTyre("1", "Slicks", 200, true, TODAY.minusDays(12), 0);
         store.useTyre("1", 0);
         store.chooseRideIndoorOutdoor(at(16), "indoor"); // does not count for tyres
-        assertEquals(Map.of("name", "Slicks", "totalKm", 211.0), card().get("tyre"));
+        assertEquals(Map.of("name", "Slicks", "totalKm", 211.0, "sealantDays", 12L), card().get("tyre"));
     }
 
     @Test
