@@ -16,8 +16,8 @@ import java.time.ZoneId;
  * {@code {"bikes": [{id, name, inUse, periods, chains: [{id, bike, name, km, kmSince, totalKm, ridden: {km, rides},
  * inUse, periods, waxed, lastWaxed, sinceWax: {km, rides}}], wheels and tyres: [the same without waxing, but
  * tyres with tubeless, sealantDate and sealantDays]}],
- * indoorOutdoor: {standard}}} (lastWaxed and sinceWax are null unless it is waxed; totalKm is km plus the rides
- * ridden with it since kmSince; see {@link EquipmentView});
+ * indoorOutdoor: {standard}}} (lastWaxed and sinceWax are null unless it is waxed; totalKm is km plus the
+ * rides with it that are not in those km yet, ridden; see {@link EquipmentView});
  * {@code GET /api/equipment/in-use?athlete=&tz=} — the bike, chain, wheelset and tyres in use now with their km (see
  * {@link EquipmentView#inUse});
  * {@code POST /api/equipment/bikes?athlete=&name=} adds a bike;

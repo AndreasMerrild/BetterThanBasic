@@ -95,6 +95,13 @@ public class tyreTest {
     }
 
     @Test
+    void anOlderRideChosenAfterTheKmWereStatedIsAdded() throws IOException {
+        store.setTyreKm("2", 50, 3500);
+        store.chooseRideTyre(1000, "2");
+        assertEquals("Race: 1051.0", page().getFirst().get(1));
+    }
+
+    @Test
     void statingTheKmStartsAgainFromThere() throws IOException {
         store.setTyreKm("2", 50, 3500);
         assertEquals(List.of(List.of("Training: 511.0", "Race: 1050.0"), List.of("Gravel tyres: 0.0")), page());
@@ -184,7 +191,7 @@ public class tyreTest {
     void tyresSavedBeforeTubelessWasKeptAreNotTubeless() throws IOException {
         Path old = Files.writeString(folder.resolve("old.json"), "{\"bikes\":[],\"chains\":[],\"tyres\":[{\"id\":\"1\","
                 + "\"bike\":\"1\",\"name\":\"A\",\"km\":5,\"kmSince\":0,\"inUse\":false,\"periods\":[]}]}");
-        assertEquals(List.of(new Tyre("1", "1", "A", 5, 0, List.of(), false, null)), new EquipmentStore(old).tyres());
+        assertEquals(List.of(new Tyre("1", "1", "A", 5, 0, List.of(), List.of(), false, null)), new EquipmentStore(old).tyres());
     }
 
     @Test

@@ -24,6 +24,12 @@ public interface BikePart<T extends BikePart<T>> {
     /** When the km were stated, in epoch ms. */
     long kmSince();
 
+    /**
+     * The rides (their starts, in epoch ms) chosen for it by hand before its km were stated, which are therefore in
+     * the km already; see {@link EquipmentStore#inStatedKm}.
+     */
+    List<Long> ridesInKm();
+
     /** When it was the one in use on its bike, oldest first. */
     List<Period> periods();
 
@@ -36,14 +42,20 @@ public interface BikePart<T extends BikePart<T>> {
         return Period.wasInUse(periods(), time);
     }
 
-    /** The km stated anew at {@code now} (epoch ms): the new starting point. */
-    T withKm(double km, long now);
+    /** The km stated anew at {@code now} (epoch ms), with these rides in them: the new starting point. */
+    T withKm(double km, long now, List<Long> ridesInKm);
 
     /** Put in use, or taken out of use, at {@code now} (epoch ms); unchanged when it already was. */
     T withInUse(boolean inUse, long now);
 
     /** The JSON object sent to the browser and saved in the equipment file. */
     Map<String, Object> toMap();
+
+    /** The {@code ridesInKm} of a saved part; none in one saved before these were kept. */
+    static List<Long> ridesInKm(Map<?, ?> map) {
+        return map.get("ridesInKm") instanceof List<?> saved
+                ? saved.stream().map(start -> ((Double) start).longValue()).toList() : List.of();
+    }
 
     /**
      * For a property that goes with a date, such as waxed: refuses it without its date ({@code missing}), and a date

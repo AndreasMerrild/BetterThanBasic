@@ -31,11 +31,18 @@ public final class EquipmentView {
         BikePart<?> at(long rideStart) throws IOException;
     }
 
+    /** Whether a ride with a part counts towards a sum, by its start (epoch ms). */
+    @FunctionalInterface
+    private interface RideFilter {
+        boolean counts(long rideStart) throws IOException;
+    }
+
     /**
      * {@code {"bikes": [{id, name, inUse, periods, "chains": [...], "wheels": [...], "tyres": [...]}],
      * "indoorOutdoor": {"standard": "indoor"|"outdoor"}}}: each bike with the parts that belong to it, each with
      * <ul>
-     *   <li>{@code ridden}: {@code {"km", "rides"}} of the rides with it since its km were stated (kmSince);</li>
+     *   <li>{@code ridden}: {@code {"km", "rides"}} of the rides with it that are not in the km the athlete stated:
+     *   those since then (kmSince), and older ones chosen for it later, see {@link EquipmentStore#inStatedKm};</li>
      *   <li>{@code totalKm}: the stated km plus those, the distance on it now;</li>
      *   <li>wheelsets and tyres leave out indoor rides, see {@link EquipmentStore#countsForWheels};</li>
      *   <li>for a chain also {@code sinceWax}: {@code {"km", "rides"}} of the rides with it from the day of its
@@ -55,17 +62,17 @@ public final class EquipmentView {
         for (Bike bike : equipment.bikes()) {
             List<Map<String, Object>> chainMaps = new ArrayList<>();
             for (Chain chain : equipment.chainsOf(bike)) {
-                Map<String, Object> map = partMap(chain, equipment::chainOf, rides);
+                Map<String, Object> map = partMap(chain, equipment, equipment::chainOf, rides);
                 map.put("sinceWax", sinceWax(chain, equipment, rides, zone));
                 chainMaps.add(map);
             }
             List<Map<String, Object>> wheelMaps = new ArrayList<>();
             for (Wheel wheel : equipment.wheelsOf(bike)) {
-                wheelMaps.add(partMap(wheel, equipment::wheelCountedFor, rides)); // not the indoor rides
+                wheelMaps.add(partMap(wheel, equipment, equipment::wheelCountedFor, rides)); // not the indoor rides
             }
             List<Map<String, Object>> tyreMaps = new ArrayList<>();
             for (Tyre tyre : equipment.tyresOf(bike)) {
-                Map<String, Object> map = partMap(tyre, equipment::tyreCountedFor, rides);
+                Map<String, Object> map = partMap(tyre, equipment, equipment::tyreCountedFor, rides);
                 map.put("sealantDays", daysSince(tyre.sealantDate(), today));
                 tyreMaps.add(map);
             }
@@ -104,16 +111,16 @@ public final class EquipmentView {
                 if (sinceWax != null) {
                     sinceWax.put("days", daysSince(chain.lastWaxed(), today));
                 }
-                chainMap = nameAndKm(chain, equipment::chainOf, rides);
+                chainMap = nameAndKm(chain, equipment, equipment::chainOf, rides);
                 chainMap.put("sinceWax", sinceWax);
             }
             Wheel wheel = equipment.wheelsOf(bike).stream().filter(Wheel::inUse).findFirst().orElse(null);
             if (wheel != null) {
-                wheelMap = nameAndKm(wheel, equipment::wheelCountedFor, rides); // not the indoor rides
+                wheelMap = nameAndKm(wheel, equipment, equipment::wheelCountedFor, rides); // not the indoor rides
             }
             Tyre tyre = equipment.tyresOf(bike).stream().filter(Tyre::inUse).findFirst().orElse(null);
             if (tyre != null) {
-                tyreMap = nameAndKm(tyre, equipment::tyreCountedFor, rides);
+                tyreMap = nameAndKm(tyre, equipment, equipment::tyreCountedFor, rides);
                 tyreMap.put("sealantDays", daysSince(tyre.sealantDate(), today));
             }
         }
@@ -130,25 +137,28 @@ public final class EquipmentView {
         return date == null ? null : Math.max(0, ChronoUnit.DAYS.between(date, today));
     }
 
-    private static Map<String, Object> nameAndKm(BikePart<?> part, PartOfRide partOf, List<RideSummary> rides)
-            throws IOException {
+    private static Map<String, Object> nameAndKm(BikePart<?> part, EquipmentStore equipment, PartOfRide partOf,
+                                                 List<RideSummary> rides) throws IOException {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("name", part.name());
-        map.put("totalKm", partMap(part, partOf, rides).get("totalKm"));
+        map.put("totalKm", partMap(part, equipment, partOf, rides).get("totalKm"));
         return map;
     }
 
     /** {@code {"km", "rides"}} with the chain from the day of its last waxing on; null when it is not waxed. */
     private static Map<String, Object> sinceWax(Chain chain, EquipmentStore equipment, List<RideSummary> rides,
                                                 ZoneId zone) throws IOException {
-        return chain.waxed() ? ridden(chain, equipment::chainOf, rides,
-                chain.lastWaxed().atStartOfDay(zone).toInstant().toEpochMilli()) : null;
+        if (!chain.waxed()) {
+            return null;
+        }
+        long waxed = chain.lastWaxed().atStartOfDay(zone).toInstant().toEpochMilli();
+        return ridden(chain, equipment::chainOf, rides, start -> start >= waxed);
     }
 
     /** The part with its {@code ridden} and {@code totalKm}. */
-    private static Map<String, Object> partMap(BikePart<?> part, PartOfRide partOf, List<RideSummary> rides)
-            throws IOException {
-        Map<String, Object> ridden = ridden(part, partOf, rides, part.kmSince());
+    private static Map<String, Object> partMap(BikePart<?> part, EquipmentStore equipment, PartOfRide partOf,
+                                               List<RideSummary> rides) throws IOException {
+        Map<String, Object> ridden = ridden(part, partOf, rides, start -> !equipment.inStatedKm(part, start));
         Map<String, Object> map = part.toMap();
         map.put("ridden", ridden);
         map.put("totalKm", part.km() + (double) ridden.get("km"));
@@ -293,7 +303,7 @@ public final class EquipmentView {
         result.put("bike", equipment.bikes().stream().filter(bike -> bike.id().equals(part.bike()))
                 .map(Bike::name).findFirst().orElse(null));
         result.put("inUse", part.inUse());
-        result.put("totalKm", part.km() + (double) ridden(part, before, rides, part.kmSince()).get("km"));
+        result.put("totalKm", partMap(part, equipment, before, rides).get("totalKm"));
         result.put("rides", count);
         result.put("afterwards", counts(afterwards));
         return result;
@@ -318,13 +328,13 @@ public final class EquipmentView {
         return map;
     }
 
-    /** {@code {"km", "rides"}} of the rides ridden with the part that started at or after {@code from} (epoch ms). */
-    private static Map<String, Object> ridden(BikePart<?> part, PartOfRide partOf, List<RideSummary> rides, long from)
-            throws IOException {
+    /** {@code {"km", "rides"}} of the rides ridden with the part that {@code filter} lets through. */
+    private static Map<String, Object> ridden(BikePart<?> part, PartOfRide partOf, List<RideSummary> rides,
+                                              RideFilter filter) throws IOException {
         double km = 0;
         int count = 0;
         for (RideSummary ride : rides) {
-            if (ride.start() != null && ride.start() >= from && part.equals(partOf.at(ride.start()))) {
+            if (ride.start() != null && filter.counts(ride.start()) && part.equals(partOf.at(ride.start()))) {
                 km += ride.distanceKm();
                 count++;
             }

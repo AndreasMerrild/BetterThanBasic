@@ -26,6 +26,12 @@
 - [Done] Make the logo for the application be a link to the homepage.
 
 
+# Homepage
+- Add a better way to show the CTL, ATL, and TSB. 
+- Show all your bikes with their equipment and their total kms ridden.
+- Show a summary of the last activity, with the ability to click into it and view the data from that activity.
+- 
+
 # Ride Analysis
 - Map the ride. use Leaflet to show the route on a map.
   - use the gps data to show the route on a map.
@@ -61,6 +67,7 @@
 - Add a way to indicate a new waxing of a chain has occured. 
 - Add a way to indicate that a chain needs rewaxing or replacing.
 - Fix the total kms for a chain on a secondary bike, not showing the total kms for that chain, the kms since last waxing is higher than the total kms for that chain.
+- Save a tyre and wheel together, so that when wheels change the tyre is changed with it. 
 
 # Consider
 - [Done] change the way files are loaded again, as it is very slow, and there needs to be a simple way when running on a server to load the files into the application. 

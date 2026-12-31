@@ -95,6 +95,13 @@ public class wheelTest {
     }
 
     @Test
+    void anOlderRideChosenAfterTheKmWereStatedIsAdded() throws IOException {
+        store.setWheelKm("2", 50, 3500);
+        store.chooseRideWheel(1000, "2");
+        assertEquals("Race: 1051.0", page().getFirst().get(1));
+    }
+
+    @Test
     void statingTheKmStartsAgainFromThere() throws IOException {
         store.setWheelKm("2", 50, 3500);
         assertEquals(List.of(List.of("Training: 511.0", "Race: 1050.0"), List.of("Gravel wheels: 0.0")), page());

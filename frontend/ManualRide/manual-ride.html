@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BetterThanBasic · New ride</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../Shared/base.css">
+    <link rel="stylesheet" href="../Shared/InfoTip/info-tip.css">
+    <link rel="stylesheet" href="../Shared/AthleteMenu/athlete-menu.css">
+    <link rel="stylesheet" href="../Shared/AthleteSettings/athlete-settings.css">
+    <link rel="stylesheet" href="manual-ride.css">
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="../Home/home.html" title="Home">BetterThanBasic</a>
+    <nav class="nav">
+        <a class="nav-item" href="../Dashboard/dashboard.html">Dashboard</a>
+        <a class="nav-item" id="calendar-link" href="../Calendar/calendar.html">Calendar</a>
+        <a class="nav-item" href="../Equipment/equipment.html">Equipment</a>
+    </nav>
+    <div class="tools">
+        <div class="athlete-menu">
+            <button class="user-badge" id="athlete-button" type="button" aria-haspopup="menu" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 14a8 8 0 0 1-6.2-2.95C7.2 15.4 9.5 14.5 12 14.5s4.8.9 6.2 2.55A8 8 0 0 1 12 20z"/></svg>
+                <span id="athlete-name">Athlete</span> <span class="caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <!-- Filled by setupAthleteMenu() in Shared/AthleteMenu/athlete-menu.js -->
+            <div class="menu" id="athlete-dropdown" role="menu" hidden></div>
+        </div>
+    </div>
+</header>
+
+<div class="toolbar">
+    <div class="nav-buttons">
+        <a class="button" id="back" href="../Calendar/calendar.html">&lsaquo; Back to calendar</a>
+    </div>
+    <h1 id="manual-ride-title">New ride</h1>
+    <div class="status">Entered by hand</div>
+</div>
+
+<main class="manual-ride-page">
+    <!-- manual-ride.js sends what is typed in; the server checks it, saves the ride and works out the rest -->
+    <form class="manual-ride" id="manual-ride-form">
+        <p class="manual-ride-intro">
+            For a ride that was not recorded. Fill in what you know and leave the rest at 0: 0 means not known.
+            IF and TSS are worked out from the power, against your FTP or CP at the time of the ride.
+        </p>
+        <div class="manual-ride-groups">
+            <section class="manual-ride-group" aria-labelledby="manual-ride-when">
+                <h2 id="manual-ride-when">When</h2>
+                <label class="manual-ride-field"><span>Day</span>
+                    <span class="manual-ride-value"><input type="date" name="date" id="manual-ride-date" required></span>
+                </label>
+                <label class="manual-ride-field"><span>Start time</span>
+                    <span class="manual-ride-value"><input type="time" name="time" id="manual-ride-time" value="12:00" required></span>
+                </label>
+            </section>
+
+            <section class="manual-ride-group" aria-labelledby="manual-ride-time-title">
+                <h2 id="manual-ride-time-title">Time and distance</h2>
+                <div class="manual-ride-field" role="group" aria-labelledby="manual-ride-duration">
+                    <span id="manual-ride-duration">Duration</span>
+                    <span class="manual-ride-value manual-ride-duration">
+                        <input type="number" name="hours" min="0" max="99" step="1" value="0" aria-label="Hours" title="Hours">
+                        <span aria-hidden="true">:</span>
+                        <input type="number" name="minutes" min="0" max="59" step="1" value="0" aria-label="Minutes" title="Minutes">
+                        <span aria-hidden="true">:</span>
+                        <input type="number" name="seconds" min="0" max="59" step="1" value="0" aria-label="Seconds" title="Seconds">
+                    </span>
+                </div>
+                <p class="manual-ride-hint">Hours : minutes : seconds</p>
+                <label class="manual-ride-field"><span>Distance</span>
+                    <span class="manual-ride-value"><input type="number" name="distanceKm" min="0" max="2000" step="any" value="0"><small>km</small></span>
+                </label>
+            </section>
+
+            <section class="manual-ride-group" aria-labelledby="manual-ride-power">
+                <h2 id="manual-ride-power">Power</h2>
+                <label class="manual-ride-field"><span>Average power</span>
+                    <span class="manual-ride-value"><input type="number" name="avgPower" min="0" max="3000" step="any" value="0"><small>W</small></span>
+                </label>
+                <label class="manual-ride-field"><span>Normalized power</span>
+                    <span class="manual-ride-value"><input type="number" name="normalizedPower" min="0" max="3000" step="any" value="0"><small>W</small></span>
+                </label>
+                <p class="manual-ride-hint">Without a normalized power, the average power is used for it.</p>
+            </section>
+
+            <section class="manual-ride-group" aria-labelledby="manual-ride-heart">
+                <h2 id="manual-ride-heart">Heart rate</h2>
+                <label class="manual-ride-field"><span>Average heart rate</span>
+                    <span class="manual-ride-value"><input type="number" name="avgHeartRate" min="0" max="250" step="any" value="0"><small>bpm</small></span>
+                </label>
+                <label class="manual-ride-field"><span>Max heart rate</span>
+                    <span class="manual-ride-value"><input type="number" name="maxHeartRate" min="0" max="250" step="1" value="0"><small>bpm</small></span>
+                </label>
+            </section>
+
+            <section class="manual-ride-group" aria-labelledby="manual-ride-more">
+                <h2 id="manual-ride-more">Cadence and more</h2>
+                <label class="manual-ride-field"><span>Average cadence</span>
+                    <span class="manual-ride-value"><input type="number" name="avgCadence" min="0" max="250" step="any" value="0"><small>rpm</small></span>
+                </label>
+                <label class="manual-ride-field"><span>Calories</span>
+                    <span class="manual-ride-value"><input type="number" name="calories" min="0" max="50000" step="1" value="0"><small>kcal</small></span>
+                </label>
+                <label class="manual-ride-field"><span>Elevation gain</span>
+                    <span class="manual-ride-value"><input type="number" name="elevationGainM" min="0" max="30000" step="any" value="0"><small>m</small></span>
+                </label>
+            </section>
+        </div>
+
+        <p class="manual-ride-error" id="manual-ride-error" role="alert"></p>
+        <div class="manual-ride-buttons">
+            <a class="manual-ride-cancel" id="manual-ride-cancel" href="../Calendar/calendar.html">Cancel</a>
+            <button type="submit" class="manual-ride-save">Save ride</button>
+        </div>
+    </form>
+</main>
+
+<footer class="footer">
+    <span>BetterThanBasic</span>
+    <span>New ride, entered by hand</span>
+</footer>
+
+<!-- Shared by every page -->
+<script src="../Shared/format.js"></script>
+<script src="../Shared/api.js"></script>
+<script src="../Shared/toast.js"></script>
+<script src="../Shared/InfoTip/info-tip.js"></script>
+<script src="../Shared/icons.js"></script>
+<script src="../Shared/AthleteSettings/athlete-settings.js"></script>
+<script src="../Shared/Upload/upload.js"></script>
+<script src="../Shared/Session/session.js"></script>
+<script src="../Shared/AthleteMenu/athlete-menu.js"></script>
+<!-- Starts the page -->
+<script src="manual-ride.js"></script>
+</body>
+</html>

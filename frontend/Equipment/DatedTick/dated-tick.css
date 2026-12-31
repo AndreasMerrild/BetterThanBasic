@@ -1,0 +1,16 @@
+/* A tick box with a date next to it (dated-tick.html, dated-tick.js), used for chains and tyres. */
+
+/* Wide enough for the date, so nothing moves when the box is ticked. */
+.dated-tick { display: flex; align-items: center; gap: 12px; min-width: 275px; min-height: 29px; font-size: 13px; }
+.dated-tick-box { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.dated-tick-box input { accent-color: var(--red); margin: 0; flex-shrink: 0; }
+.dated-tick-date { display: flex; align-items: center; gap: 5px; color: var(--muted); }
+.dated-tick-date[hidden] { display: none; }
+.dated-tick-date input {
+    font: inherit;
+    padding: 4px 6px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    color: var(--ink);
+}
+.dated-tick input:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }

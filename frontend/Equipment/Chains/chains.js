@@ -74,11 +74,11 @@ function chainKm(chain, onKm, kind = "chain") {
     return wrapper;
 }
 
-/** Where the total comes from, e.g. "3882 km stated on 15 December 2026, plus 67.2 km on 1 ride since". */
+/** Where the total comes from: the km stated plus the rides since, or before that but chosen for it since. */
 function totalKmNote({ km, kmSince, ridden }, kind) {
     const stated = `${fixed(km, 1)} km stated on ${longDate.format(new Date(kmSince))}`;
     const since = ridden.rides === 0 ? `no rides with this ${kind} since`
-        : `plus ${fixed(ridden.km, 1)} km on ${ridden.rides} ${ridden.rides === 1 ? "ride" : "rides"} since`;
+        : `plus ${fixed(ridden.km, 1)} km on ${ridden.rides} ${ridden.rides === 1 ? "ride" : "rides"} ridden or chosen for it since`;
     return `${stated}, ${since}. Type the total to start again from it.`;
 }
 

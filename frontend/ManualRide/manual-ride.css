@@ -1,0 +1,71 @@
+/* The page that enters a ride by hand (manual-ride.html): cards of fields, like the ride page's Summary tab. */
+
+.manual-ride-page { flex: 1; min-height: 0; overflow: auto; }
+.manual-ride { padding: 14px 20px 24px; }
+.manual-ride-intro { margin: 0 0 12px; font-size: 13px; color: var(--muted); max-width: 760px; line-height: 1.45; }
+
+/* One card per group of fields (When, Time and distance, Power …). */
+.manual-ride-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+    align-items: start;
+}
+.manual-ride-group { border: 1px solid var(--line); border-radius: 4px; background: #fff; padding-bottom: 6px; }
+.manual-ride-group h2 {
+    margin: 0 0 4px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background: #fafafa;
+    border-bottom: 1px solid var(--line);
+    border-radius: 4px 4px 0 0;
+}
+
+/* A field: its name on the left, the input and unit on the right. */
+.manual-ride-field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 12px;
+    font-size: 13px;
+    color: var(--muted);
+}
+.manual-ride-value { display: flex; align-items: center; gap: 4px; color: var(--ink); }
+.manual-ride-value input {
+    width: 90px;
+    padding: 3px 6px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    font: inherit;
+    font-size: 14px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.manual-ride-value input[type="date"], .manual-ride-value input[type="time"] { width: auto; text-align: left; }
+.manual-ride-value input:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+.manual-ride-value input:disabled { background: #f4f4f4; color: var(--muted); }
+/* The units get one width, so the inputs above each other line up. */
+.manual-ride-value small { width: 30px; font-size: 12px; color: var(--muted); }
+.manual-ride-duration input { width: 52px; }
+.manual-ride-hint { margin: 0; padding: 0 12px 4px; font-size: 12px; color: var(--muted); }
+
+/* ---------- Saving ---------- */
+.manual-ride-error { margin: 14px 0 0; font-size: 13px; color: var(--red-dark); }
+.manual-ride-error:empty { display: none; }
+.manual-ride-buttons { display: flex; gap: 8px; margin-top: 14px; }
+.manual-ride-buttons button, .manual-ride-buttons a {
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 5px 16px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 14px;
+    text-decoration: none;
+}
+.manual-ride-buttons a:hover { border-color: var(--red); color: var(--red); }
+.manual-ride-buttons .manual-ride-save { background: var(--red); border-color: var(--red); color: #fff; }
+.manual-ride-buttons .manual-ride-save:hover { background: var(--red-dark); }
+.manual-ride-buttons button:disabled { opacity: .6; cursor: default; }
+.manual-ride-buttons :focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }

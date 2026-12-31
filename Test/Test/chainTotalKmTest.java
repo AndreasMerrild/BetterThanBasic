@@ -77,8 +77,47 @@ public class chainTotalKmTest {
         store.chooseRideChain(4000, EquipmentStore.NO_CHAIN);
         assertEquals(3892.0, chain(0).get("totalKm"));
         assertEquals(3915.0, chain(1).get("totalKm"));
-        store.chooseRideChain(1000, "2"); // before chain B's km were stated: already in them
-        assertEquals(3915.0, chain(1).get("totalKm"));
+        store.chooseRideChain(1000, "2"); // older than chain B's km, but only chosen for it now: not in them yet
+        assertEquals(3916.0, chain(1).get("totalKm"));
+        assertEquals(ridden(101, 2), chain(1).get("ridden"));
+    }
+
+    /** The case of a new chain that older rides are chosen for: the total can never be less than since the waxing. */
+    @Test
+    void olderRidesChosenForANewChainCountInItsTotalAsSinceItsWaxing() throws IOException {
+        store.addBike("Trek");
+        store.addChain("2", "New", 0, true, LocalDate.EPOCH, 3500);
+        store.useChain("3", 3600);
+        store.chooseRideBike(4000, "2");
+        store.chooseRideBike(2000, "2");
+        store.chooseRideChain(2000, "3");
+        store.chooseRideBike(3000, "2"); // the chain is not chosen: none was in use on that bike then
+        Map<?, ?> trek = (Map<?, ?>) ((List<?>) EquipmentView.of(store, RIDES, LocalDate.EPOCH, ZoneOffset.UTC).get("bikes")).get(1);
+        Map<?, ?> chain = (Map<?, ?>) ((List<?>) trek.get("chains")).getFirst();
+        assertEquals(1010.0, chain.get("totalKm"));
+        assertEquals(ridden(1010, 2), chain.get("sinceWax"));
+    }
+
+    @Test
+    void ridesChosenBeforeTheKmAreStatedAreInThem() throws IOException {
+        store.chooseRideChain(1000, "2");
+        store.chooseRideChain(2000, "2");
+        store.setChainKm("2", 5000, 2500);
+        assertEquals(5000.0, chain(1).get("totalKm"));
+        store.chooseRideChain(2000, "auto");
+        store.chooseRideChain(2000, "2"); // choosing it again does not add it twice
+        assertEquals(5000.0, chain(1).get("totalKm"));
+        store = new EquipmentStore(folder.resolve("equipment.json")); // remembered in the file
+        assertEquals(5000.0, chain(1).get("totalKm"));
+        store.chooseRideChain(3000, "2");
+        assertEquals(5100.0, chain(1).get("totalKm"));
+    }
+
+    @Test
+    void choosingTheChainThatWasOnAnywayAddsNothing() throws IOException {
+        assertEquals(4992.0, chain(0).get("totalKm"));
+        store.chooseRideChain(1000, "1"); // it was in use then, so the ride is in its stated km
+        assertEquals(4992.0, chain(0).get("totalKm"));
     }
 
     @Test

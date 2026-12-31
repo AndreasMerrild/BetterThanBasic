@@ -41,8 +41,8 @@ public class equipmentTest {
         store.addChain("1", "Kæde \"B\"", 0, false, null, 500);
         store.useChain("1", 1000);
         store.useChain("2", 2000);
-        List<Chain> expected = List.of(new Chain("1", "1", "Chain A", 1250.5, 500, List.of(new Period(1000, 2000L)), false, null),
-                new Chain("2", "1", "Kæde \"B\"", 0, 500, List.of(new Period(2000, null)), false, null));
+        List<Chain> expected = List.of(new Chain("1", "1", "Chain A", 1250.5, 500, List.of(), List.of(new Period(1000, 2000L)), false, null),
+                new Chain("2", "1", "Kæde \"B\"", 0, 500, List.of(), List.of(new Period(2000, null)), false, null));
         assertEquals(expected, store.chains());
         assertEquals(expected, new EquipmentStore(file).chains());
     }
@@ -53,8 +53,8 @@ public class equipmentTest {
         store.addChain("1", "Chain B", 200, false, null, 500);
         store.useChain("1", 1000);
         store.setChainKm("1", 350, 1500);
-        List<Chain> expected = List.of(new Chain("1", "1", "Chain A", 350, 1500, List.of(new Period(1000, null)), false, null),
-                new Chain("2", "1", "Chain B", 200, 500, List.of(), false, null));
+        List<Chain> expected = List.of(new Chain("1", "1", "Chain A", 350, 1500, List.of(), List.of(new Period(1000, null)), false, null),
+                new Chain("2", "1", "Chain B", 200, 500, List.of(), List.of(), false, null));
         assertEquals(expected, new EquipmentStore(file).chains());
     }
 
@@ -65,7 +65,7 @@ public class equipmentTest {
         assertThrows(IllegalArgumentException.class, () -> store.setChainKm("1", Double.NaN, 1500));
         assertThrows(IllegalArgumentException.class, () -> store.setChainKm("7", 5, 1500));
         assertThrows(IllegalArgumentException.class, () -> store.addChain("1", "Chain B", 100_001, false, null, 500));
-        assertEquals(List.of(new Chain("1", "1", "Chain A", 100, 500, List.of(), false, null)), store.chains());
+        assertEquals(List.of(new Chain("1", "1", "Chain A", 100, 500, List.of(), List.of(), false, null)), store.chains());
     }
 
     @Test
@@ -81,7 +81,7 @@ public class equipmentTest {
         Files.writeString(file, "{\"chains\":[{\"id\":\"1\",\"name\":\"Chain A\",\"inUse\":true}]}");
         store = new EquipmentStore(file);
         long savedAt = Files.getLastModifiedTime(file).toMillis(); // the km cannot have been stated later
-        assertEquals(List.of(new Chain("1", "1", "Chain A", 0, savedAt, List.of(new Period(0, null)), false, null)), store.chains());
+        assertEquals(List.of(new Chain("1", "1", "Chain A", 0, savedAt, List.of(), List.of(new Period(0, null)), false, null)), store.chains());
     }
 
     @Test
@@ -89,18 +89,18 @@ public class equipmentTest {
         LocalDate day = LocalDate.of(2026, 12, 1);
         store.addChain("1", "Chain A", 100, true, day, 500);
         store.addChain("1", "Chain B", 200, false, null, 500);
-        assertEquals(List.of(new Chain("1", "1", "Chain A", 100, 500, List.of(), true, day),
-                new Chain("2", "1", "Chain B", 200, 500, List.of(), false, null)), new EquipmentStore(file).chains());
+        assertEquals(List.of(new Chain("1", "1", "Chain A", 100, 500, List.of(), List.of(), true, day),
+                new Chain("2", "1", "Chain B", 200, 500, List.of(), List.of(), false, null)), new EquipmentStore(file).chains());
 
         store.setChainWax("1", true, day.plusDays(9));
         store.setChainWax("2", true, day);
         store.useChain("2", 1000); // choosing a chain or stating its km keeps the waxing
         store.setChainKm("2", 250, 1500);
-        assertEquals(List.of(new Chain("1", "1", "Chain A", 100, 500, List.of(), true, day.plusDays(9)),
-                new Chain("2", "1", "Chain B", 250, 1500, List.of(new Period(1000, null)), true, day)), new EquipmentStore(file).chains());
+        assertEquals(List.of(new Chain("1", "1", "Chain A", 100, 500, List.of(), List.of(), true, day.plusDays(9)),
+                new Chain("2", "1", "Chain B", 250, 1500, List.of(), List.of(new Period(1000, null)), true, day)), new EquipmentStore(file).chains());
 
         store.setChainWax("1", false, null);
-        assertEquals(new Chain("1", "1", "Chain A", 100, 500, List.of(), false, null), new EquipmentStore(file).chains().getFirst());
+        assertEquals(new Chain("1", "1", "Chain A", 100, 500, List.of(), List.of(), false, null), new EquipmentStore(file).chains().getFirst());
     }
 
     @Test
@@ -111,7 +111,7 @@ public class equipmentTest {
         store.addChain("1", "Chain A", 0, true, day, 500);
         assertThrows(IllegalArgumentException.class, () -> store.setChainWax("1", true, null));
         assertThrows(IllegalArgumentException.class, () -> store.setChainWax("7", true, day));
-        assertEquals(List.of(new Chain("1", "1", "Chain A", 0, 500, List.of(), true, day)), store.chains());
+        assertEquals(List.of(new Chain("1", "1", "Chain A", 0, 500, List.of(), List.of(), true, day)), store.chains());
     }
 
     @Test
@@ -130,7 +130,7 @@ public class equipmentTest {
         store.useChain("1", 1000);
         assertThrows(IllegalArgumentException.class, () -> store.useChain("7", 2000));
         assertThrows(IllegalArgumentException.class, () -> store.useChain(null, 2000));
-        assertEquals(List.of(new Chain("1", "1", "Chain A", 0, 500, List.of(new Period(1000, null)), false, null)), store.chains());
+        assertEquals(List.of(new Chain("1", "1", "Chain A", 0, 500, List.of(), List.of(new Period(1000, null)), false, null)), store.chains());
     }
 
     @Test

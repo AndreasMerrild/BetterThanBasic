@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
@@ -230,7 +231,8 @@ public final class EquipmentStore {
      */
     public void addChain(String bike, String name, double km, boolean waxed, LocalDate lastWaxed, long now)
             throws IOException {
-        addPart(CHAINS, bike, name, km, (id, clean) -> new Chain(id, bike, clean, km, now, List.of(), waxed, lastWaxed));
+        addPart(CHAINS, bike, name, km, (id, clean) -> new Chain(id, bike, clean, km, now, List.of(), List.of(),
+                waxed, lastWaxed));
     }
 
     /** Puts this chain in use on its bike instead of the one that was, from {@code now} (epoch ms). */
@@ -295,7 +297,7 @@ public final class EquipmentStore {
 
     /** Adds a wheelset to a bike, like {@link #addChain} but without waxing. */
     public void addWheel(String bike, String name, double km, long now) throws IOException {
-        addPart(WHEELS, bike, name, km, (id, clean) -> new Wheel(id, bike, clean, km, now, List.of()));
+        addPart(WHEELS, bike, name, km, (id, clean) -> new Wheel(id, bike, clean, km, now, List.of(), List.of()));
     }
 
     /** Puts this wheelset in use on its bike instead of the one that was, from {@code now} (epoch ms). */
@@ -369,7 +371,8 @@ public final class EquipmentStore {
      */
     public void addTyre(String bike, String name, double km, boolean tubeless, LocalDate sealantDate, long now)
             throws IOException {
-        addPart(TYRES, bike, name, km, (id, clean) -> new Tyre(id, bike, clean, km, now, List.of(), tubeless, sealantDate));
+        addPart(TYRES, bike, name, km, (id, clean) -> new Tyre(id, bike, clean, km, now, List.of(), List.of(),
+                tubeless, sealantDate));
     }
 
     /** Puts this set of tyres in use on its bike instead of the one that was, from {@code now} (epoch ms). */
@@ -449,7 +452,35 @@ public final class EquipmentStore {
 
     private <T extends BikePart<T>> void setPartKm(Kind<T> kind, String id, double km, long now) throws IOException {
         requireValidKm(km);
-        changePart(kind, id, part -> part.withKm(km, now));
+        List<Long> chosenBefore = ridesChosenFor(kind, requirePart(kind, id), now);
+        changePart(kind, id, part -> part.withKm(km, now, chosenBefore));
+    }
+
+    /** The rides before {@code now} that count for this part and whose bike or part was chosen by hand. */
+    private <T extends BikePart<T>> List<Long> ridesChosenFor(Kind<T> kind, T part, long now) throws IOException {
+        TreeSet<Long> chosen = new TreeSet<>(state().rideBikes().keySet());
+        chosen.addAll(kind.choices().apply(state()).keySet());
+        List<Long> rides = new ArrayList<>();
+        for (long rideStart : chosen.headSet(now)) {
+            if (part.equals(partOf(kind, rideStart))) {
+                rides.add(rideStart);
+            }
+        }
+        return rides;
+    }
+
+    /**
+     * Whether the km of a ride with this part are in the km the athlete stated for it, so they are not added again.
+     * They are for a ride before that which the part was on anyway, or was chosen for already. A ride before it that
+     * was only chosen for the part afterwards is not in them.
+     */
+    public boolean inStatedKm(BikePart<?> part, long rideStart) throws IOException {
+        if (rideStart >= part.kmSince()) {
+            return false;
+        }
+        Bike bike = automaticBikeOf(rideStart);
+        boolean wasOnAnyway = bike != null && bike.id().equals(part.bike()) && part.wasInUse(rideStart);
+        return wasOnAnyway || part.ridesInKm().contains(rideStart);
     }
 
     /** Saves a changed version of one part. */
