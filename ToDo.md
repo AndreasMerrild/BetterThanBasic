@@ -66,8 +66,8 @@
 - [Done] Add a way to show how old the sealent is if its a tubeless tyre. 
 - Add a way to indicate a new waxing of a chain has occured. 
 - Add a way to indicate that a chain needs rewaxing or replacing.
-- Fix the total kms for a chain on a secondary bike, not showing the total kms for that chain, the kms since last waxing is higher than the total kms for that chain.
-- Save a tyre and wheel together, so that when wheels change the tyre is changed with it. 
+- [Done] Fix the total kms for a chain on a secondary bike, not showing the total kms for that chain, the kms since last waxing is higher than the total kms for that chain.
+- [Done] Save a tyre and wheel together, so that when wheels change the tyre is changed with it. 
 
 # Consider
 - [Done] change the way files are loaded again, as it is very slow, and there needs to be a simple way when running on a server to load the files into the application. 

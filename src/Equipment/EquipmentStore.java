@@ -78,6 +78,10 @@ public final class EquipmentStore {
                     indoorOutdoor, rideIndoorOutdoor);
         }
 
+        State withChangedWheel(String id, UnaryOperator<Wheel> change) {
+            return withWheels(wheels.stream().map(wheel -> wheel.id().equals(id) ? change.apply(wheel) : wheel).toList());
+        }
+
         State withTyres(List<Tyre> changed) {
             return new State(bikes, chains, wheels, changed, rideBikes, rideChains, rideWheels, rideTyres,
                     indoorOutdoor, rideIndoorOutdoor);
@@ -297,12 +301,70 @@ public final class EquipmentStore {
 
     /** Adds a wheelset to a bike, like {@link #addChain} but without waxing. */
     public void addWheel(String bike, String name, double km, long now) throws IOException {
-        addPart(WHEELS, bike, name, km, (id, clean) -> new Wheel(id, bike, clean, km, now, List.of(), List.of()));
+        addPart(WHEELS, bike, name, km, (id, clean) -> new Wheel(id, bike, clean, km, now, List.of(), List.of(),
+                null));
     }
 
-    /** Puts this wheelset in use on its bike instead of the one that was, from {@code now} (epoch ms). */
+    /**
+     * Puts this wheelset in use on its bike instead of the one that was, from {@code now} (epoch ms), and the tyres
+     * on it with it; see {@link #setWheelTyre}.
+     */
     public void useWheel(String id, long now) throws IOException {
-        usePart(WHEELS, id, now);
+        String bike = requirePart(WHEELS, id).bike();
+        save(tyresWithWheels(putInUse(state(), WHEELS, bike, id, now), bike, now));
+    }
+
+    /**
+     * States at {@code now} (epoch ms) which set of tyres of the same bike is on this wheelset; null or empty for
+     * none. Tyres on a wheelset are in use exactly when it is, and can be on one wheelset only: they are taken off
+     * any other.
+     */
+    public void setWheelTyre(String id, String tyre, long now) throws IOException {
+        String bike = requirePart(WHEELS, id).bike();
+        String chosen = tyre == null || tyre.isBlank() ? null : tyre;
+        if (chosen != null && !requirePart(TYRES, chosen).bike().equals(bike)) {
+            throw new IllegalArgumentException("Those tyres do not belong to the bike of this wheelset");
+        }
+        save(tyresWithWheels(withTyreOnWheel(state(), id, chosen), bike, now));
+    }
+
+    /** The wheelset with this set of tyres on it; null for none. */
+    public Wheel wheelWith(Tyre tyre) throws IOException {
+        return wheelWithTyre(state(), tyre.id());
+    }
+
+    private static Wheel wheelWithTyre(State state, String tyre) {
+        return state.wheels().stream().filter(wheel -> tyre.equals(wheel.tyre())).findFirst().orElse(null);
+    }
+
+    /** The wheelset in use on this bike now; null for none. */
+    private static Wheel wheelInUse(State state, String bike) {
+        return state.wheels().stream().filter(wheel -> wheel.bike().equals(bike) && wheel.inUse()).findFirst().orElse(null);
+    }
+
+    /** With these tyres on this wheelset and no longer on any other; {@code tyre} null takes off the ones on it. */
+    private static State withTyreOnWheel(State state, String wheelId, String tyre) {
+        return withoutTyreOnWheels(state, tyre).withChangedWheel(wheelId, wheel -> wheel.withTyre(tyre));
+    }
+
+    /** With this set of tyres taken off the wheelset it is on, if any. */
+    private static State withoutTyreOnWheels(State state, String tyre) {
+        Wheel carrier = tyre == null ? null : wheelWithTyre(state, tyre);
+        return carrier == null ? state : state.withChangedWheel(carrier.id(), wheel -> wheel.withTyre(null));
+    }
+
+    /**
+     * After a change of the wheelsets of a bike: puts the tyres on the wheelset in use in use too. When none are
+     * saved on it, the tyres in use stay so, unless they are on a wheelset that is not in use.
+     */
+    private static State tyresWithWheels(State state, String bike, long now) {
+        Wheel inUse = wheelInUse(state, bike);
+        if (inUse != null && inUse.tyre() != null) {
+            return putInUse(state, TYRES, bike, inUse.tyre(), now);
+        }
+        boolean onAnotherWheel = state.tyres().stream().anyMatch(tyre -> tyre.bike().equals(bike) && tyre.inUse()
+                && wheelWithTyre(state, tyre.id()) != null);
+        return onAnotherWheel ? putInUse(state, TYRES, bike, null, now) : state;
     }
 
     /** States the distance on this wheelset at {@code now} (epoch ms): rides after that are added to it. */
@@ -348,9 +410,25 @@ public final class EquipmentStore {
         return rideChoice(WHEELS, rideStart);
     }
 
-    /** Chooses the wheelset of one ride: the id of one of the ride's bike, {@link #NONE} or {@link #AUTOMATIC}. */
+    /**
+     * Chooses the wheelset of one ride: the id of one of the ride's bike, {@link #NONE} or {@link #AUTOMATIC}. The
+     * tyres on a chosen wheelset are chosen with it, and are automatic again when it is changed to one without.
+     */
     public void chooseRideWheel(long rideStart, String choice) throws IOException {
-        chooseRidePart(WHEELS, rideStart, choice);
+        String tyresBefore = tyresOnWheel(rideWheelChoice(rideStart));
+        String tyres = tyresOnWheel(choice);
+        State changed = withRideChoice(WHEELS, rideStart, choice);
+        if (tyres != null) {
+            changed = changed.withRideTyres(chosen(changed.rideTyres(), rideStart, tyres));
+        } else if (rideTyreChoice(rideStart).equals(tyresBefore)) {
+            changed = automaticAgain(changed, TYRES, rideStart);
+        }
+        save(changed);
+    }
+
+    /** The id of the tyres on the wheelset chosen for a ride; null when it has none or no wheelset is chosen. */
+    private String tyresOnWheel(String wheelChoice) throws IOException {
+        return wheels().stream().filter(wheel -> wheel.id().equals(wheelChoice)).findFirst().map(Wheel::tyre).orElse(null);
     }
 
     // ---- Tyres ----
@@ -375,9 +453,21 @@ public final class EquipmentStore {
                 tubeless, sealantDate));
     }
 
-    /** Puts this set of tyres in use on its bike instead of the one that was, from {@code now} (epoch ms). */
+    /**
+     * Puts this set of tyres in use on its bike instead of the one that was, from {@code now} (epoch ms). Tyres on a
+     * wheelset (see {@link #setWheelTyre}) bring it into use with them; others replace the ones on the wheelset in
+     * use, when it has any saved.
+     */
     public void useTyre(String id, long now) throws IOException {
-        usePart(TYRES, id, now);
+        Tyre tyre = requirePart(TYRES, id);
+        Wheel carrier = wheelWith(tyre);
+        if (carrier != null) {
+            useWheel(carrier.id(), now);
+            return;
+        }
+        Wheel inUse = wheelInUse(state(), tyre.bike());
+        State changed = inUse == null || inUse.tyre() == null ? state() : withTyreOnWheel(state(), inUse.id(), id);
+        save(putInUse(changed, TYRES, tyre.bike(), id, now));
     }
 
     /** States the distance on this set of tyres at {@code now} (epoch ms): rides after that are added to it. */
@@ -390,14 +480,14 @@ public final class EquipmentStore {
         changePart(TYRES, id, tyre -> tyre.withTubeless(tubeless, sealantDate));
     }
 
-    /** Deletes a set of tyres, like {@link #deleteChain}. */
+    /** Deletes a set of tyres, like {@link #deleteChain}; the wheelset it is on has no tyres then. */
     public void deleteTyre(String id) throws IOException {
         save(withoutTyre(id).state());
     }
 
     /** What the equipment would be without this set of tyres, as an unsaved copy. */
     public EquipmentStore withoutTyre(String id) throws IOException {
-        return withoutPart(TYRES, id);
+        return new EquipmentStore(file, withoutTyreOnWheels(withoutPart(TYRES, id).state(), id), true);
     }
 
     /** The tyres the ride starting at {@code rideStart} (epoch ms) was ridden with, or null for none. */
@@ -445,9 +535,13 @@ public final class EquipmentStore {
 
     /** Puts a part in use on its bike instead of the one of its kind that was, from {@code now} (epoch ms). */
     private <T extends BikePart<T>> void usePart(Kind<T> kind, String id, long now) throws IOException {
-        String bike = requirePart(kind, id).bike();
-        save(kind.withParts().apply(state(), kind.parts().apply(state()).stream()
-                .map(part -> part.bike().equals(bike) ? part.withInUse(part.id().equals(id), now) : part).toList()));
+        save(putInUse(state(), kind, requirePart(kind, id).bike(), id, now));
+    }
+
+    /** With this part in use on the bike, and no other of its kind; {@code id} null for none at all. */
+    private static <T extends BikePart<T>> State putInUse(State state, Kind<T> kind, String bike, String id, long now) {
+        return kind.withParts().apply(state, kind.parts().apply(state).stream()
+                .map(part -> part.bike().equals(bike) ? part.withInUse(part.id().equals(id), now) : part).toList());
     }
 
     private <T extends BikePart<T>> void setPartKm(Kind<T> kind, String id, double km, long now) throws IOException {
@@ -523,13 +617,18 @@ public final class EquipmentStore {
 
     /** Chooses the part of this kind for one ride: one of the ride's bike, {@link #NONE} or {@link #AUTOMATIC}. */
     private <T extends BikePart<T>> void chooseRidePart(Kind<T> kind, long rideStart, String choice) throws IOException {
+        save(withRideChoice(kind, rideStart, choice));
+    }
+
+    /** With this part chosen for the ride, as in {@link #chooseRidePart}; refused when it is not of the ride's bike. */
+    private <T extends BikePart<T>> State withRideChoice(Kind<T> kind, long rideStart, String choice) throws IOException {
         if (!AUTOMATIC.equals(choice) && !NONE.equals(choice)) {
             Bike bike = bikeOf(rideStart);
             if (!requirePart(kind, choice).bike().equals(bike == null ? null : bike.id())) {
                 throw new IllegalArgumentException("That " + kind.name() + " does not belong to the bike of this ride");
             }
         }
-        save(kind.withChoices().apply(state(), chosen(kind.choices().apply(state()), rideStart, choice)));
+        return kind.withChoices().apply(state(), chosen(kind.choices().apply(state()), rideStart, choice));
     }
 
     private <T extends BikePart<T>> T requirePart(Kind<T> kind, String id) throws IOException {

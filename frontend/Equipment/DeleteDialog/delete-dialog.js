@@ -46,6 +46,8 @@ function deletionEffects(deletion) {
         const km = Math.round(deletion.totalKm * 10) / 10;
         const extra = { chain: " and its waxing", "set of tyres": " and its tubeless setup" }[deletion.kind] ?? "";
         effects.push(`Its ${km} km${extra} are deleted.`);
+        if (deletion.tyre != null) effects.push(`The tyres on it, ${deletion.tyre}, are kept.`);
+        if (deletion.wheel != null) effects.push(`The wheelset it is on, ${deletion.wheel}, is kept and has no tyres then.`);
         if (deletion.inUse) {
             effects.push(`It is the ${deletion.kind} in use on ${deletion.bike}: new rides there will have no ${deletion.kind} `
                 + "until you put another one in use.");

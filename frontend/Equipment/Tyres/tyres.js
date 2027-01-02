@@ -33,7 +33,8 @@ function tubelessWithAge(tyre, onTubeless) {
 }
 
 /**
- * Shows the sets of tyres [{id, name, km, kmSince, totalKm, ridden, inUse, tubeless, sealantDate, sealantDays}].
+ * Shows the sets of tyres [{id, name, km, kmSince, totalKm, ridden, inUse, wheel, tubeless, sealantDate,
+ * sealantDays}], wheel being the name of the wheelset they are on, or null.
  * {@code on} holds what to run: {@code use(id)} when another set of tyres is chosen, {@code km(tyre, km)} when its
  * total km are changed (answering the saved set of tyres), {@code tubeless(tyre, {tubeless, sealantDate})} when that
  * is changed (likewise), {@code delete(tyre)} to delete it (after asking) and
@@ -62,6 +63,12 @@ async function renderTyres(tyres, on) {
         name.className = "tyre-name";
         name.textContent = tyre.name; // typed by the user, so it goes in as text only
         choice.append(input, name);
+        if (tyre.wheel != null) {
+            const wheel = document.createElement("span");
+            wheel.className = "tyre-wheel";
+            wheel.textContent = `on ${tyre.wheel}`; // also typed by the user
+            name.append(wheel);
+        }
         if (tyre.inUse) {
             const badge = document.createElement("span");
             badge.className = "tyre-badge";

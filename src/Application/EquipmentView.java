@@ -47,8 +47,9 @@ public final class EquipmentView {
      *   <li>wheelsets and tyres leave out indoor rides, see {@link EquipmentStore#countsForWheels};</li>
      *   <li>for a chain also {@code sinceWax}: {@code {"km", "rides"}} of the rides with it from the day of its
      *   last waxing (that day included), or null for a chain that is not waxed;</li>
-     *   <li>for tyres also {@code sealantDays}: how many days ago the sealant was put in (0 = today), or null for
-     *   tyres that are not tubeless.</li>
+     *   <li>for a wheelset also {@code tyre}: the id of the tyres on it, or null;</li>
+     *   <li>for tyres also {@code wheel}: the name of the wheelset they are on, or null, and {@code sealantDays}: how
+     *   many days ago the sealant was put in (0 = today), or null for tyres that are not tubeless.</li>
      * </ul>
      * A ride counts for the part chosen for it, otherwise for the one in use on the ride's bike when it started.
      *
@@ -73,6 +74,7 @@ public final class EquipmentView {
             List<Map<String, Object>> tyreMaps = new ArrayList<>();
             for (Tyre tyre : equipment.tyresOf(bike)) {
                 Map<String, Object> map = partMap(tyre, equipment, equipment::tyreCountedFor, rides);
+                map.put("wheel", nameOf(equipment.wheelWith(tyre)));
                 map.put("sealantDays", daysSince(tyre.sealantDate(), today));
                 tyreMaps.add(map);
             }
@@ -135,6 +137,11 @@ public final class EquipmentView {
     /** How many days before {@code today} the date was (0 = today); null when there is no date. */
     private static Long daysSince(LocalDate date, LocalDate today) {
         return date == null ? null : Math.max(0, ChronoUnit.DAYS.between(date, today));
+    }
+
+    /** The name of a part; null when there is no part. */
+    private static String nameOf(BikePart<?> part) {
+        return part == null ? null : part.name();
     }
 
     private static Map<String, Object> nameAndKm(BikePart<?> part, EquipmentStore equipment, PartOfRide partOf,
@@ -217,7 +224,7 @@ public final class EquipmentView {
                                                   List<? extends BikePart<?>> options) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("choice", choice);
-        map.put("automatic", automatic == null ? null : automatic.name());
+        map.put("automatic", nameOf(automatic));
         map.put(listName, options.stream().map(option -> option(option.id(), option.name())).toList());
         return map;
     }
@@ -267,22 +274,32 @@ public final class EquipmentView {
     }
 
     /**
-     * What deleting this wheelset would do, like {@link #chainDeletion}, with {@code "kind": "wheelset"}; only
-     * outdoor rides counted for it.
+     * What deleting this wheelset would do, like {@link #chainDeletion}, with {@code "kind": "wheelset"} and
+     * {@code "tyre"}: the name of the tyres on it, which stay (null for none); only outdoor rides counted for it.
      */
     public static Map<String, Object> wheelDeletion(EquipmentStore equipment, String id, List<RideSummary> rides)
             throws IOException {
         EquipmentStore after = equipment.withoutWheel(id);
         Wheel wheel = equipment.wheels().stream().filter(candidate -> candidate.id().equals(id)).findFirst().orElseThrow();
-        return partDeletion("wheelset", wheel, equipment, equipment::wheelCountedFor, after::wheelCountedFor, rides);
+        Map<String, Object> result = partDeletion("wheelset", wheel, equipment, equipment::wheelCountedFor,
+                after::wheelCountedFor, rides);
+        result.put("tyre", equipment.tyres().stream().filter(tyre -> tyre.id().equals(wheel.tyre())).map(Tyre::name)
+                .findFirst().orElse(null));
+        return result;
     }
 
-    /** What deleting this set of tyres would do, like {@link #wheelDeletion}, with {@code "kind": "set of tyres"}. */
+    /**
+     * What deleting this set of tyres would do, like {@link #chainDeletion}, with {@code "kind": "set of tyres"} and
+     * {@code "wheel"}: the name of the wheelset it is on, which stays (null for none); only outdoor rides counted.
+     */
     public static Map<String, Object> tyreDeletion(EquipmentStore equipment, String id, List<RideSummary> rides)
             throws IOException {
         EquipmentStore after = equipment.withoutTyre(id);
         Tyre tyre = equipment.tyres().stream().filter(candidate -> candidate.id().equals(id)).findFirst().orElseThrow();
-        return partDeletion("set of tyres", tyre, equipment, equipment::tyreCountedFor, after::tyreCountedFor, rides);
+        Map<String, Object> result = partDeletion("set of tyres", tyre, equipment, equipment::tyreCountedFor,
+                after::tyreCountedFor, rides);
+        result.put("wheel", nameOf(equipment.wheelWith(tyre)));
+        return result;
     }
 
     private static Map<String, Object> partDeletion(String kind, BikePart<?> part, EquipmentStore equipment,

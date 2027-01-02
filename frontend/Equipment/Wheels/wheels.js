@@ -1,20 +1,22 @@
 "use strict";
 
 // The Wheels panel of the equipment page: the wheelsets of the shown bike, choosing the one in use, their
-// total km (the km stated plus the rides with them since, from the server), adding one and deleting one.
+// total km (the km stated plus the rides with them since, from the server), the tyres on each (see
+// WheelTyre/), adding one and deleting one.
 
 /** Puts wheels.html in the page, once. */
 const wheelsReady = loadPart("wheels-panel", "Wheels/wheels.html");
 
 /**
- * Shows the wheelsets [{id, name, km, kmSince, totalKm, ridden, inUse}]. {@code on} holds what to run:
+ * Shows the wheelsets [{id, name, km, kmSince, totalKm, ridden, inUse, tyre}], with {@code tyres} (those of the same
+ * bike) to choose the ones on each from. {@code on} holds what to run: {@code tyre(wheel, id)} for that ("" for none),
  * {@code use(id)} when another wheelset is chosen, {@code km(wheel, km)} when its total km are changed
  * (answering the saved wheelset), {@code delete(wheel)} to delete it (after asking) and {@code add({name, km})},
  * which answers whether the wheelset was added.
  */
-async function renderWheels(wheels, on) {
+async function renderWheels(wheels, tyres, on) {
     try {
-        await wheelsReady;
+        await Promise.all([wheelsReady, wheelTyreReady]);
     } catch (error) {
         showToast(`Could not show the wheels: ${error.message}`);
         return;
@@ -23,6 +25,7 @@ async function renderWheels(wheels, on) {
     el("wheels").replaceChildren(...wheels.map((wheel) => {
         const row = document.createElement("div");
         row.className = "wheel";
+        row.dataset.wheelId = wheel.id;
         const choice = document.createElement("label");
         choice.className = "wheel-choice";
         const input = document.createElement("input");
@@ -47,7 +50,8 @@ async function renderWheels(wheels, on) {
         remove.textContent = "Delete";
         remove.setAttribute("aria-label", `Delete ${wheel.name}`);
         remove.addEventListener("click", () => on.delete(wheel));
-        row.append(choice, chainKm(wheel, on.km, "wheelset"), remove); // the same km field as a chain's
+        row.append(choice, wheelTyre(wheel, tyres, (id) => on.tyre(wheel, id)),
+            chainKm(wheel, on.km, "wheelset"), remove); // the same km field as a chain's
         return row;
     }));
 

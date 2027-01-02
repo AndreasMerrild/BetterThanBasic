@@ -8,6 +8,8 @@
 .tyre-choice input { accent-color: var(--red); margin: 0; flex-shrink: 0; }
 .tyre-choice input:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
 .tyre-name { min-width: 0; overflow-wrap: anywhere; }
+/* The wheelset they are on, under their name. */
+.tyre-wheel { display: block; font-size: 12px; color: var(--muted); }
 .tyre-badge {
     margin-left: auto;
     flex-shrink: 0;

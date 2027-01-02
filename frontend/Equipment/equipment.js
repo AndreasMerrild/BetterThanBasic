@@ -3,7 +3,8 @@
 // Equipment page: the athlete's equipment from /api/equipment, grouped by bike (see Bikes/). Only the equipment
 // of the bike chosen there is shown: its chains can be added and chosen, with their total km and last waxing
 // (see Chains/), and each waxed chain shows its km since that waxing (see SinceWax/); its wheelsets and
-// tyres work the same, without waxing, but tyres can be tubeless (see Wheels/ and Tyres/). All of it can be
+// tyres work the same, without waxing, but tyres can be tubeless (see Wheels/ and Tyres/) and can be saved on a
+// wheelset, to go in and out of use with it (see WheelTyre/). All of it can be
 // deleted after a popup tells what that does (see DeleteDialog/).
 // Whether rides are indoor or outdoor by default (see IndoorOutdoor/) does not depend on the bike.
 
@@ -18,6 +19,7 @@ function shownBike() {
     return bikes.find((bike) => bike.id === shownBikeId) ?? bikes.find((bike) => bike.inUse) ?? bikes[0];
 }
 
+/** Draws the page; answers a promise for when the wheelsets and tyres are drawn too, e.g. to put the cursor there. */
 function showEquipment(equipment) {
     latestEquipment = equipment;
     const bike = shownBike();
@@ -28,9 +30,9 @@ function showEquipment(equipment) {
     const chains = bike ? bike.chains : [];
     renderChains(chains, { use: useChain, km: saveChainKm, wax: saveChainWax, delete: deleteChain });
     renderSinceWax(chains);
-    renderWheels(bike ? bike.wheels : [], wheelActions);
-    renderTyres(bike ? bike.tyres : [], tyreActions);
     renderIndoorOutdoor(equipment.indoorOutdoor, setIndoorOutdoorStandard);
+    const tyres = bike ? bike.tyres : [];
+    return Promise.all([renderWheels(bike ? bike.wheels : [], tyres, wheelActions), renderTyres(tyres, tyreActions)]);
 }
 
 /** Fetches and draws the page's data; runs again after the athlete settings change. */
@@ -203,9 +205,12 @@ function partActions(list, param, word) {
             }
         },
         async use(id) {
+            const before = latestEquipment;
             try {
-                showEquipment(await postChange(`${path}/use`, { id }));
-                document.querySelector(`#${list} input[type=radio]:checked`).focus(); // the list was drawn again
+                await showEquipment(await postChange(`${path}/use`, { id }));
+                document.querySelector(`#${list} input[type=radio]:checked`)?.focus(); // the list was drawn again
+                const changes = wheelTyreChanges(before, list === "wheels" ? "tyres" : "wheels");
+                if (changes) showToast(changes);
             } catch (error) {
                 showToast(`Could not choose the ${word}: ${error.message}`);
                 loadEquipment(); // back to the one that is still in use
@@ -236,7 +241,42 @@ function partActions(list, param, word) {
     };
 }
 
-const wheelActions = partActions("wheels", "wheel", "wheelset");
+/**
+ * What changed along with a choice, in sentences: another one of the parts in {@code list} ("wheels" or "tyres") in use
+ * on a bike, and the tyres now in use saved on another wheelset than {@code before} (the equipment until then).
+ */
+function wheelTyreChanges(before, list) {
+    const changes = [];
+    for (const bike of latestEquipment.bikes) {
+        const bikeBefore = before.bikes.find(({ id }) => id === bike.id);
+        if (!bikeBefore) continue;
+        const was = bikeBefore[list].find((part) => part.inUse);
+        const now = bike[list].find((part) => part.inUse);
+        if (now && now.id !== was?.id) changes.push(`${now.name} is now in use too.`);
+        if (was && !now) changes.push(`${was.name} is no longer in use, as it is on another wheelset.`);
+        const tyres = bike.tyres.find((tyre) => tyre.inUse);
+        if (list === "wheels" && tyres?.wheel && tyres.wheel !== bikeBefore.tyres.find(({ id }) => id === tyres.id)?.wheel) {
+            changes.push(`${tyres.name} is now saved on ${tyres.wheel}.`);
+        }
+    }
+    return changes.join(" ");
+}
+
+/** Saves which tyres (their id, "" for none) are on a wheelset. */
+async function saveWheelTyre(wheel, tyreId) {
+    const before = latestEquipment;
+    try {
+        await showEquipment(await postChange("/api/equipment/wheels/tyre", { id: wheel.id, tyre: tyreId }));
+        const tyres = allParts("tyres").find((tyre) => tyre.id === tyreId);
+        showToast(`${wheel.name}: ${tyres ? `${tyres.name} on it` : "no tyres on it"}, saved. ${wheelTyreChanges(before, "tyres")}`);
+        document.querySelector(`#wheels [data-wheel-id="${wheel.id}"] .wheel-tyre ${tyres ? "select" : "input"}`)?.focus();
+    } catch (error) {
+        showToast(`Could not save the tyres on ${wheel.name}: ${error.message}`);
+        loadEquipment(); // back to the saved tyres
+    }
+}
+
+const wheelActions = { ...partActions("wheels", "wheel", "wheelset"), tyre: saveWheelTyre };
 const tyreActions = { ...partActions("tyres", "tyre", "tyres"), tubeless: saveTyreTubeless };
 
 /** Saves whether tyres are tubeless and when the sealant was added; answers the tyres as saved, or nothing. */

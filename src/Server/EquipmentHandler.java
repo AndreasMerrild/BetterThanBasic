@@ -15,7 +15,7 @@ import java.time.ZoneId;
  * {@code GET /api/equipment?athlete=&tz=} — the athlete's equipment:
  * {@code {"bikes": [{id, name, inUse, periods, chains: [{id, bike, name, km, kmSince, totalKm, ridden: {km, rides},
  * inUse, periods, waxed, lastWaxed, sinceWax: {km, rides}}], wheels and tyres: [the same without waxing, but
- * tyres with tubeless, sealantDate and sealantDays]}],
+ * wheels with tyre (the id of the tyres on it), tyres with wheel (its name), tubeless, sealantDate and sealantDays]}],
  * indoorOutdoor: {standard}}} (lastWaxed and sinceWax are null unless it is waxed; totalKm is km plus the
  * rides with it that are not in those km yet, ridden; see {@link EquipmentView});
  * {@code GET /api/equipment/in-use?athlete=&tz=} — the bike, chain, wheelset and tyres in use now with their km (see
@@ -35,6 +35,8 @@ import java.time.ZoneId;
  * {@code …/wheels/km?id=&km=} and {@code …/wheels/delete?id=} do the same for wheelsets (without waxing), and
  * the same under {@code /api/equipment/tyres} for sets of tyres, which can be tubeless: adding them also takes
  * {@code tubeless=true|false&sealantDate=YYYY-MM-DD&tz=}, and {@code …/tyres/tubeless?id=} with those states it later;
+ * {@code POST /api/equipment/wheels/tyre?athlete=&id=&tyre=} states which tyres are on that wheelset (empty: none),
+ * which go in and out of use with it from then on (see {@link EquipmentStore#setWheelTyre});
  * {@code GET /api/equipment/deletion?athlete=&bike=|chain=|wheel=|tyre=} tells what deleting that would do, before it is
  * done (see {@link EquipmentView#bikeDeletion}, {@link EquipmentView#chainDeletion} and
  * {@link EquipmentView#wheelDeletion}, {@link EquipmentView#tyreDeletion});
@@ -103,6 +105,9 @@ final class EquipmentHandler implements HttpHandler {
                 equipment.useWheel(Http.query(exchange, "id"), System.currentTimeMillis());
             } else if (path.equals("/api/equipment/wheels/km")) {
                 equipment.setWheelKm(Http.query(exchange, "id"), EquipmentStore.parseKm(Http.query(exchange, "km")),
+                        System.currentTimeMillis());
+            } else if (path.equals("/api/equipment/wheels/tyre")) {
+                equipment.setWheelTyre(Http.query(exchange, "id"), Http.query(exchange, "tyre"),
                         System.currentTimeMillis());
             } else if (path.equals("/api/equipment/wheels/delete")) {
                 equipment.deleteWheel(Http.query(exchange, "id"));
